@@ -1,0 +1,8 @@
+# Stack de AKAMPAR. Cada servicio vive en su propio módulo;
+# para agregar uno nuevo, crea su compose.yaml y añádelo aquí.
+name: akampar
+
+include:
+  - database/compose.yaml
+  - backend/compose.yaml
+  - frontend/compose.yaml

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Akampar</string>
+    <string name="title_activity_main">Akampar</string>
+    <string name="package_name">com.akampar.app</string>
+    <string name="custom_url_scheme">com.akampar.app</string>
+</resources>

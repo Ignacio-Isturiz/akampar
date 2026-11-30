@@ -1,60 +1,77 @@
-# AKAMPAR V1
+# AKAMPAR
 
 Marketplace de artículos deportivos usados para Colombia.
 
-## Stack
-- Expo + React Native
-- Expo Router
-- TypeScript
-- Arquitectura preparada para conectar PostgreSQL/API posteriormente
+## Estructura
 
-La documentación oficial de Expo recomienda `create-expo-app` para proyectos nuevos y Expo Router para navegación basada en archivos.
+- `backend/` — API con FastAPI (Python)
+- `frontend/` — App web con React + Vite (TypeScript) + Capacitor
+- `database/` — PostgreSQL
+- `compose.yaml` — stack Docker `akampar`, une los módulos anteriores
 
-## Ejecutar
+## Docker (recomendado)
 
-Requisitos:
-- Node.js 22.13+ para Expo SDK 57
-- npm
-- Expo Go en el teléfono, o un emulador iOS/Android
+Cada servicio tiene su propio `compose.yaml` dentro de su carpeta; el `compose.yaml`
+de la raíz los incluye. Para agregar un servicio nuevo (redis, worker, etc.), crea su
+carpeta con su `compose.yaml` y añádelo a la lista `include`.
 
 ```bash
-npx create-expo-app@latest akampar
-cd akampar
+cp .env.example .env
+docker compose up --build
 ```
 
-Después reemplaza el contenido de `src/` y `app.json` por los archivos de este paquete.
+| Contenedor         | URL / puerto                     |
+| ------------------ | -------------------------------- |
+| `akampar-frontend` | http://localhost:5173            |
+| `akampar-backend`  | http://localhost:8000/docs       |
+| `akampar-db`       | `localhost:5433` (PostgreSQL 18) |
 
-Instala/ajusta las dependencias con:
+Backend y frontend montan el código fuente, así que los cambios se recargan solos.
+Los datos de la base viven en el volumen `akampar-db-data`
+(`docker compose down -v` lo borra).
+
+Para levantar solo una parte: `docker compose up db backend`.
+
+## Sin Docker
+
+## Backend
 
 ```bash
-npx expo install expo-router react-native-safe-area-context react-native-screens expo-linking expo-constants
+cd backend
+python -m venv .venv
+.venv\Scripts\activate        # Windows (en macOS/Linux: source .venv/bin/activate)
+pip install -r requirements.txt
+fastapi dev app/main.py
 ```
 
-Inicia:
+API en http://localhost:8000 — documentación en http://localhost:8000/docs
+
+## Frontend
 
 ```bash
-npx expo start
+cd frontend
+npm install
+npm run dev
 ```
 
-## V1 incluida
-- Splash / bienvenida
-- Inicio / explorar
-- Categorías, incluyendo **Tiro deportivo**
-- Búsqueda y filtros básicos
-- Detalle de producto
-- Chat / negociación
-- Publicar artículo
-- Perfil
-- Favoritos de demostración
-- Datos mock para probar el flujo
+App en http://localhost:5173. Las peticiones a `/api` se redirigen al backend.
 
-## Próxima fase
-1. API Node.js + TypeScript
-2. PostgreSQL
-3. Autenticación
-4. Subida real de fotografías
-5. Chat persistente
-6. Ofertas persistentes
-7. Moderación y reglas por categoría
-8. Pagos/envíos
-9. Panel administrativo
+## App móvil (Capacitor)
+
+El frontend se empaqueta como app nativa con Capacitor (`appId: com.akampar.app`).
+Los proyectos nativos están en `frontend/android` y `frontend/ios`. El mismo código de
+`frontend/src` sirve para web, Android e iOS (ver reglas en `CLAUDE.md`).
+
+```bash
+cd frontend
+npm run cap:sync      # build móvil (.env.mobile) + copia a android/ios
+npm run cap:android   # sync + abre Android Studio
+npm run cap:ios       # sync + abre Xcode (solo macOS)
+npm run check         # lint + cap:sync: verifica que el cambio funciona en todas
+```
+
+En móvil no existe el proxy de Vite: la app llama al backend con la URL de `VITE_API_URL`
+en `frontend/.env.mobile` (`http://10.0.2.2:8000` = tu PC vista desde el emulador). Para un
+teléfono físico crea `frontend/.env.mobile.local` con la IP de tu PC en la red local.
+
+Requisitos: Android Studio (con Android SDK) para Android; macOS + Xcode para iOS.
