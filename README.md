@@ -75,3 +75,6 @@ en `frontend/.env.mobile` (`http://10.0.2.2:8000` = tu PC vista desde el emulado
 teléfono físico crea `frontend/.env.mobile.local` con la IP de tu PC en la red local.
 
 Requisitos: Android Studio (con Android SDK) para Android; macOS + Xcode para iOS.
+
+CHECKLIST SEMANAS:
+https://cronograma-akampar.vercel.app/
