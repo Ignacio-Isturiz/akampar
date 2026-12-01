@@ -1,0 +1,1112 @@
+/* ============ Chat + negociación (diseño: págs. 6 y 15-16 del PDF) ============
+   Móvil: lista y conversación en pantallas separadas (/chat y /chat/:id).
+   Web (≥ 900 px): lista, conversación y producto a la vez. */
+
+.chat {
+  --chat-fondo: #edf2ee;
+  padding-top: 20px;
+}
+
+.chat ul,
+.oferta ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Avatar ---------- */
+.chat-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--musgo);
+  color: var(--bosque);
+}
+
+.chat-avatar svg {
+  width: 100%;
+  height: 100%;
+}
+
+.chat-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.chat-avatar--cabecera {
+  width: 44px;
+  height: 44px;
+}
+
+/* ---------- Lista de conversaciones ---------- */
+.chat__lista {
+  padding: 4px 0 0;
+}
+
+.chat__lista h1 {
+  margin: 0 0 14px 4px;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.chat__lista ul {
+  display: grid;
+  gap: 4px;
+}
+
+.chat-fila {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  padding: 8px 12px;
+  border-radius: 20px;
+  color: var(--noche);
+}
+
+.chat-fila--activa {
+  background: var(--musgo);
+}
+
+.chat-fila__texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.chat-fila__texto b {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.chat-fila__previa {
+  overflow: hidden;
+  color: var(--liquen);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-fila__previa--nueva {
+  color: var(--noche);
+  font-weight: 700;
+}
+
+.chat-fila__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  align-self: flex-start;
+  gap: 8px;
+  padding-top: 6px;
+  color: var(--liquen);
+  font-size: 12px;
+}
+
+.chat-fila__punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--fogata);
+}
+
+/* ---------- Conversación ---------- */
+.chat__conv {
+  display: none;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--blanco);
+}
+
+.chat--abierto .chat__lista {
+  display: none;
+}
+
+.chat--abierto .chat__conv {
+  display: flex;
+}
+
+.chat__cabecera {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(8px + env(safe-area-inset-top)) 12px 8px 4px;
+  background: var(--blanco);
+}
+
+.chat__atras,
+.chat__mas {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--noche);
+  cursor: pointer;
+}
+
+.chat__atras svg {
+  width: 24px;
+  height: 24px;
+}
+
+.chat__mas svg {
+  width: 22px;
+  height: 22px;
+}
+
+.chat__quien {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chat__quien b {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.chat__linea {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--bosque);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.chat__linea span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2fa866;
+}
+
+.chat__menu {
+  position: relative;
+}
+
+.chat__opciones {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 5;
+  min-width: 200px;
+  padding: 6px;
+  border: 1px solid var(--linea);
+  border-radius: 16px;
+  background: var(--blanco);
+  box-shadow: 0 14px 34px -12px rgb(20 32 26 / 0.3);
+}
+
+.chat__opciones button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--noche);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat__opciones button:hover {
+  background: var(--musgo);
+}
+
+/* Producto en la parte alta (móvil) */
+.chat__producto {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 16px 0;
+  padding: 10px 14px;
+  border-radius: 20px;
+  background: var(--blanco);
+  box-shadow: 0 6px 20px -10px rgb(31 92 58 / 0.3);
+  color: var(--noche);
+}
+
+.chat__producto-foto {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.chat__producto-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.chat__producto-datos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chat__producto-datos b {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat__producto-datos span {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.chat__disponible {
+  flex: none;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--musgo);
+  color: var(--bosque);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.chat__aviso {
+  margin: 8px 16px 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--arena);
+  color: var(--fogata-oscuro);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Hilo */
+.chat__hilo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 14px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--chat-fondo);
+}
+
+.chat__dia {
+  margin: 4px 0;
+  color: var(--liquen);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.chat__sistema {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 8px;
+  margin: 4px 0;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--blanco);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.chat__sistema svg {
+  width: 16px;
+  height: 16px;
+  color: var(--bosque);
+}
+
+.burbuja {
+  display: flex;
+  flex-direction: column;
+  align-self: flex-start;
+  gap: 2px;
+  max-width: min(82%, 460px);
+  padding: 12px 18px 8px;
+  border-radius: 22px 22px 22px 8px;
+  background: var(--blanco);
+  box-shadow: 0 2px 8px -4px rgb(20 32 26 / 0.18);
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.burbuja p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.burbuja time {
+  align-self: flex-end;
+  color: var(--liquen);
+  font-size: 12px;
+}
+
+.burbuja--yo {
+  align-self: flex-end;
+  border-radius: 22px 22px 8px 22px;
+  background: var(--bosque);
+  color: var(--blanco);
+}
+
+.burbuja--yo time {
+  color: rgb(255 255 255 / 0.7);
+}
+
+/* Tarjetas de oferta */
+.burbuja--oferta,
+.burbuja--contra {
+  gap: 4px;
+  max-width: 90%;
+  padding: 14px 18px;
+  border-radius: 20px;
+}
+
+.burbuja--oferta {
+  align-self: flex-end;
+  border: 2px solid var(--bosque);
+}
+
+.burbuja__rotulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--bosque);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.burbuja__rotulo svg {
+  width: 15px;
+  height: 15px;
+}
+
+.burbuja__rotulo--fogata {
+  color: var(--fogata);
+}
+
+.burbuja__monto {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.burbuja__monto s {
+  margin-left: 4px;
+  color: var(--liquen);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.burbuja--oferta small,
+.burbuja--contra small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--liquen);
+  font-size: 14px;
+}
+
+.burbuja--contra small svg {
+  width: 14px;
+  height: 14px;
+  color: var(--bosque);
+}
+
+.burbuja__acciones {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.burbuja__boton {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--linea);
+  white-space: nowrap;
+  border-radius: 999px;
+  background: var(--blanco);
+  color: var(--noche);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.burbuja__boton--ok {
+  border-color: var(--bosque);
+  background: var(--bosque);
+  color: var(--blanco);
+}
+
+.burbuja__boton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Compositor */
+.chat__compositor {
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--blanco);
+  border-top: 1px solid var(--linea);
+}
+
+.chat__atajos {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chat__atajos::-webkit-scrollbar {
+  display: none;
+}
+
+.chat__atajos button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--linea);
+  border-radius: 999px;
+  background: var(--blanco);
+  color: var(--noche);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* El primer atajo es la acción de negociar: va en naranja de acción */
+.chat__atajos button:first-child {
+  border-color: var(--fogata);
+  color: var(--fogata);
+  font-weight: 700;
+}
+
+.chat__form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chat__form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 20px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--chat-fondo);
+  color: var(--noche);
+  font: inherit;
+  font-size: 16px;
+}
+
+.chat__form input:focus-visible {
+  border-color: var(--bosque);
+  outline: 0;
+  background: var(--blanco);
+}
+
+.chat__enviar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bosque);
+  color: var(--blanco);
+  cursor: pointer;
+}
+
+.chat__enviar:disabled {
+  background: #8fb09d;
+  cursor: default;
+}
+
+.chat__enviar svg {
+  width: 22px;
+  height: 22px;
+}
+
+.chat__bloqueado {
+  margin: 0;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+  background: var(--blanco);
+  border-top: 1px solid var(--linea);
+  color: var(--liquen);
+  font-size: 14px;
+  text-align: center;
+}
+
+.chat__bloqueado button {
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--bosque);
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Producto lateral: solo web */
+.chat__aside {
+  display: none;
+}
+
+.etiqueta-negociable {
+  align-self: flex-start;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: var(--arena);
+  color: var(--fogata);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* ---------- Móvil: conversación en pantalla completa ---------- */
+@media (max-width: 899px) {
+  .app--pantalla .cabecera,
+  .app--pantalla .barra-inferior {
+    display: none;
+  }
+
+  .app--pantalla .app__contenido {
+    padding-bottom: 0;
+  }
+
+  .chat--abierto {
+    max-width: none;
+    padding: 0;
+  }
+
+  .chat--abierto .chat__conv {
+    height: 100dvh;
+  }
+}
+
+/* ---------- Web ---------- */
+@media (min-width: 900px) {
+  .app--chat .app__contenido {
+    display: flex;
+    padding-bottom: 28px;
+  }
+
+  .chat {
+    --alto: calc(100dvh - var(--cabecera) - 48px);
+    display: grid;
+    flex: 1;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 24px;
+    align-items: stretch;
+    height: var(--alto);
+    min-height: 520px;
+    max-height: 860px;
+    padding-top: 0;
+    margin-top: 24px;
+  }
+
+  .chat__lista,
+  .chat__conv,
+  .chat__aside {
+    border-radius: 28px;
+    background: var(--blanco);
+    box-shadow: var(--neo);
+  }
+
+  .chat__lista {
+    padding: 22px 12px;
+    overflow: hidden auto;
+  }
+
+  .chat__lista h1 {
+    margin-left: 10px;
+  }
+
+  .chat--abierto .chat__lista {
+    display: block;
+  }
+
+  .chat__conv,
+  .chat--abierto .chat__conv {
+    display: flex;
+    height: auto;
+    overflow: hidden;
+  }
+
+  .chat__cabecera {
+    padding: 14px 24px;
+  }
+
+  .chat__atras,
+  .chat__producto {
+    display: none;
+  }
+
+  .chat-avatar--cabecera {
+    width: 52px;
+    height: 52px;
+  }
+
+  .chat__hilo {
+    padding: 24px 28px;
+  }
+
+  .chat__compositor {
+    padding: 14px 24px 18px;
+    border-top: 0;
+  }
+
+  .chat__atajos button {
+    min-height: 40px;
+    border-color: var(--fogata);
+    color: var(--fogata);
+    font-weight: 700;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1099px) {
+  /* Sin la ficha lateral, el producto vuelve a mostrarse arriba de la conversación */
+  .chat__producto {
+    display: flex;
+    margin: 0 24px 12px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .chat {
+    grid-template-columns: 300px minmax(0, 1fr) 340px;
+  }
+
+  .chat__aside {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    overflow-y: auto;
+  }
+
+  .chat__aside-foto {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 3 / 2.1;
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  .chat__aside-foto img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .chat__aside h2 {
+    margin: 8px 0 0;
+    font-size: 20px;
+    font-weight: 800;
+  }
+
+  .chat__aside-precio {
+    margin: 0;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .chat__aside .btn {
+    width: 100%;
+    min-height: 56px;
+    margin-top: 4px;
+    font-size: 17px;
+  }
+
+  .chat__aside-nota {
+    margin: 8px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--linea);
+    color: var(--liquen);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+}
+
+/* ============ Hacer oferta ============ */
+.oferta {
+  padding-top: 0;
+  padding-bottom: 24px;
+}
+
+.oferta__movil {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: calc(10px + env(safe-area-inset-top)) 0 6px;
+}
+
+.oferta__movil h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.oferta__atras {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--noche);
+  cursor: pointer;
+}
+
+.oferta__atras svg {
+  width: 24px;
+  height: 24px;
+}
+
+.oferta__migas,
+.oferta__titulo {
+  display: none;
+}
+
+.oferta__grid {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.oferta__producto {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 22px;
+  background: var(--blanco);
+  box-shadow: 0 6px 20px -10px rgb(31 92 58 / 0.3);
+}
+
+.oferta__foto {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.oferta__foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.oferta__datos {
+  flex: 1;
+  min-width: 0;
+}
+
+.oferta__datos h2 {
+  margin: 0 0 2px;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.oferta__datos p {
+  margin: 0;
+  color: var(--liquen);
+  font-size: 14px;
+}
+
+.oferta__publicado {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--liquen);
+  font-size: 14px;
+}
+
+.oferta__publicado b {
+  color: var(--noche);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.oferta__form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.oferta__rotulo {
+  align-self: center;
+  margin-top: 10px;
+  color: var(--liquen);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.oferta__monto {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  width: min(100%, 360px);
+  margin: 4px auto 0;
+  border-bottom: 3px solid var(--bosque);
+}
+
+.oferta__monto span {
+  color: #8a9a91;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.oferta__monto input {
+  width: 8.5ch;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--noche);
+  font: inherit;
+  font-size: 48px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  outline: 0;
+}
+
+.oferta__monto:focus-within {
+  border-bottom-color: var(--fogata);
+}
+
+.oferta__nota {
+  margin: 8px 0 14px;
+  color: var(--bosque);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.oferta__nota--error {
+  color: var(--error);
+}
+
+.oferta__atajos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.oferta__atajos button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--linea);
+  border-radius: 999px;
+  background: var(--blanco);
+  color: var(--noche);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.oferta__atajos button.activo {
+  border-color: var(--bosque);
+  background: var(--musgo);
+  color: var(--bosque);
+}
+
+.oferta__etiqueta {
+  margin-bottom: 6px;
+  color: var(--liquen);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.oferta textarea {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1.5px solid var(--linea);
+  border-radius: 18px;
+  background: var(--blanco);
+  color: var(--noche);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  resize: none;
+}
+
+.oferta textarea:focus-visible {
+  border-color: var(--bosque);
+  outline: 0;
+}
+
+.oferta__info {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 20px;
+  color: var(--liquen);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.oferta__info svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  color: var(--bosque);
+}
+
+.oferta__enviar {
+  width: 100%;
+  min-height: 56px;
+  font-size: 17px;
+}
+
+.oferta__enviar:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 899px) {
+  /* Botón fijo abajo, como en el diseño móvil */
+  .oferta {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+
+  .oferta__grid {
+    flex: 1;
+  }
+
+  .oferta__form {
+    flex: 1;
+  }
+
+  .oferta__enviar {
+    position: sticky;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    margin-top: auto;
+  }
+}
+
+@media (min-width: 900px) {
+  .oferta {
+    padding-bottom: 0;
+  }
+
+  .oferta__movil {
+    display: none;
+  }
+
+  .oferta__migas {
+    display: flex;
+    max-width: 1020px;
+    margin: 28px auto 14px;
+  }
+
+  .oferta__grid {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 28px;
+    max-width: 1020px;
+    margin: 0 auto;
+  }
+
+  .oferta__producto,
+  .oferta__form {
+    flex: 1;
+    border-radius: 28px;
+    background: var(--blanco);
+    box-shadow: var(--neo);
+  }
+
+  .oferta__producto {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+    padding: 22px;
+  }
+
+  .oferta__foto {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2.1;
+    border-radius: 20px;
+  }
+
+  .oferta__datos h2 {
+    font-size: 24px;
+  }
+
+  .oferta__datos p {
+    font-size: 15px;
+  }
+
+  .oferta__publicado {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--linea);
+  }
+
+  .oferta__publicado b {
+    font-size: 26px;
+  }
+
+  .oferta__form {
+    padding: 32px;
+  }
+
+  .oferta__titulo {
+    display: block;
+    margin: 0 0 12px;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .oferta__monto input {
+    font-size: 64px;
+  }
+}

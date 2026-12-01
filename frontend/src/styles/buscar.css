@@ -1,0 +1,526 @@
+/* ============ Buscar ============
+   Web (≥900px): dos paneles a pantalla completa bajo la cabecera, cada uno con su scroll.
+   El cursor decide cuál se mueve. Móvil: la página hace scroll y los filtros van en un cajón. */
+.buscar {
+  /* −1px: el borde inferior de la cabecera */
+  --alto-util: calc(100vh - var(--cabecera) - env(safe-area-inset-top) - 1px);
+  --alto-util: calc(100dvh - var(--cabecera) - env(safe-area-inset-top) - 1px);
+}
+
+.buscar__resultados {
+  padding: 16px var(--gutter) 8px;
+}
+
+.buscar__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.buscar__cabeza h1 {
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.buscar__cabeza p {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--liquen);
+}
+
+.buscar__acciones {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.buscar__abrir,
+.buscar__orden select {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--blanco);
+  box-shadow: 0 0 0 1px var(--linea);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--noche);
+  cursor: pointer;
+}
+
+.buscar__abrir {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.buscar__abrir b {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--bosque);
+  color: var(--blanco);
+  font-size: 12px;
+}
+
+.buscar__orden select {
+  padding-right: 12px;
+}
+
+/* Lista: 2 columnas en móvil, 3 en tablet, máximo 4 en pantallas anchas */
+.buscar__lista {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+  margin-top: 16px;
+}
+
+.buscar__lista .producto {
+  padding: 8px 8px 10px;
+  border-radius: 20px;
+  background: var(--blanco);
+  box-shadow: 0 8px 22px -16px rgb(31 92 58 / 0.35);
+}
+
+.buscar__lista .producto__foto {
+  position: relative;
+  aspect-ratio: 1.28;
+  height: auto;
+}
+
+.buscar__lista .producto__titulo,
+.buscar__lista .producto__precio,
+.buscar__lista .producto__meta {
+  padding-inline: 4px;
+}
+
+.producto__etiqueta {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--blanco);
+  color: var(--fogata-oscuro);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.buscar__paginacion {
+  padding: 24px 0 16px;
+}
+
+.buscar__vacio {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 56px 16px;
+  text-align: center;
+}
+
+.buscar__vacio > span {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--musgo);
+  color: var(--bosque);
+}
+
+.buscar__vacio svg {
+  width: 28px;
+  height: 28px;
+}
+
+.buscar__vacio p {
+  max-width: 34ch;
+  color: var(--liquen);
+}
+
+.buscar__enlace {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--bosque);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---- Panel de filtros ---- */
+.buscar__filtros {
+  background: var(--blanco);
+}
+
+.buscar__filtros-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px 6px;
+}
+
+.buscar__filtros-cabeza h2 {
+  margin-right: auto;
+  font-size: 20px;
+}
+
+.buscar__limpiar {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--bosque);
+  cursor: pointer;
+}
+
+.buscar__limpiar:disabled {
+  color: var(--liquen);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.buscar__cerrar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fondo);
+  color: var(--noche);
+  cursor: pointer;
+}
+
+.buscar__cerrar svg {
+  width: 20px;
+  height: 20px;
+}
+
+.filtro {
+  min-width: 0;
+  margin: 0;
+  padding: 16px 20px;
+  border: 0;
+  border-top: 1px solid var(--linea);
+}
+
+.filtro__titulo {
+  float: left;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.filtro__titulo + * {
+  clear: both;
+}
+
+.filtro__lista {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.casilla input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--bosque);
+}
+
+.estrellas {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.estrellas svg {
+  width: 18px;
+  height: 18px;
+}
+
+.estrellas span {
+  margin-left: 6px;
+  font-size: 14px;
+}
+
+.estrellas__on {
+  color: #f0a020;
+}
+
+.estrellas__off {
+  color: var(--linea);
+}
+
+.filtro__fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ficha {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--blanco);
+  box-shadow: inset 0 0 0 1.5px var(--linea);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--noche);
+  cursor: pointer;
+}
+
+.ficha[aria-pressed='true'] {
+  background: var(--musgo);
+  box-shadow: inset 0 0 0 1.5px var(--bosque);
+  color: var(--bosque);
+}
+
+.filtro__nota {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--liquen);
+}
+
+.filtro__precio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filtro__precio label {
+  flex: 1;
+  min-width: 0;
+}
+
+.filtro__precio input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fondo);
+  box-shadow: var(--neo-hundido);
+  font: inherit;
+  font-size: 16px;
+}
+
+.filtro__precio input:focus-visible {
+  outline: 2px solid var(--bosque);
+}
+
+.filtro__colores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.color {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--c) 0 58%, transparent 60%);
+  cursor: pointer;
+}
+
+.color[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--bosque);
+}
+
+.filtro--interruptores {
+  display: grid;
+  gap: 4px;
+}
+
+.interruptor {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.interruptor input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.interruptor i {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  border-radius: 999px;
+  background: #cfd8d2;
+  transition: background-color 0.2s;
+}
+
+.interruptor i::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--blanco);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  transition: transform 0.2s;
+}
+
+.interruptor input:checked + i {
+  background: var(--bosque);
+}
+
+.interruptor input:checked + i::after {
+  transform: translateX(18px);
+}
+
+.interruptor input:focus-visible + i {
+  outline: 2px solid var(--bosque);
+  outline-offset: 2px;
+}
+
+.buscar__ver {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+  background: var(--blanco);
+  border-top: 1px solid var(--linea);
+}
+
+.buscar__ver .btn {
+  width: 100%;
+}
+
+/* ---- Móvil: filtros en cajón ---- */
+@media (max-width: 899px) {
+  .buscar__velo {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgb(20 32 26 / 0.45);
+  }
+
+  .buscar__filtros {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 61;
+    width: min(88vw, 360px);
+    padding-top: env(safe-area-inset-top);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition:
+      transform 0.28s ease,
+      visibility 0s 0.28s;
+  }
+
+  .buscar__filtros--abierto {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.28s ease;
+  }
+}
+
+@media (min-width: 600px) {
+  .buscar__lista {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ---- Web: dos paneles con scroll independiente ---- */
+@media (min-width: 900px) {
+  .buscar {
+    display: grid;
+    grid-template-columns: 290px minmax(0, 1fr);
+    height: var(--alto-util);
+  }
+
+  .buscar__filtros {
+    height: var(--alto-util);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-right: 1px solid var(--linea);
+    scrollbar-width: thin;
+  }
+
+  .buscar__resultados {
+    height: var(--alto-util);
+    padding: 22px 28px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .buscar__cabeza h1 {
+    font-size: 28px;
+  }
+
+  .buscar__abrir,
+  .buscar__cerrar,
+  .buscar__velo {
+    display: none;
+  }
+
+  .buscar__ver {
+    display: none;
+  }
+
+  .buscar__lista {
+    gap: 18px;
+  }
+
+  /* Sin pie de página: ocuparía una pantalla más sin aportar nada a la búsqueda */
+  .app--buscar .pie {
+    display: none;
+  }
+
+  .app--buscar .app__contenido {
+    padding-bottom: 0;
+  }
+}
+
+@media (min-width: 1200px) {
+  .buscar__lista {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

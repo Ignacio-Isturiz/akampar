@@ -6,6 +6,7 @@ Marketplace de artículos deportivos usados para Colombia.
 
 - `backend/` — API con FastAPI (Python)
 - `frontend/` — App web con React + Vite (TypeScript) + Capacitor
+- `landing/` — Landing de marca (React + Vite prerenderizada a HTML estático, sin Capacitor)
 - `database/` — PostgreSQL
 - `compose.yaml` — stack Docker `akampar`, une los módulos anteriores
 
@@ -23,6 +24,7 @@ docker compose up --build
 | Contenedor         | URL / puerto                     |
 | ------------------ | -------------------------------- |
 | `akampar-frontend` | http://localhost:5173            |
+| `akampar-landing`  | http://localhost:5174            |
 | `akampar-backend`  | http://localhost:8000/docs       |
 | `akampar-db`       | `localhost:5433` (PostgreSQL 18) |
 
@@ -55,6 +57,21 @@ npm run dev
 ```
 
 App en http://localhost:5173. Las peticiones a `/api` se redirigen al backend.
+
+## Landing
+
+```bash
+cd landing
+npm install
+npm run dev        # http://localhost:5174
+npm run build      # prerender a HTML estático en dist/ (+ sitemap.xml y robots.txt)
+npm run preview    # sirve dist/ en http://localhost:4174, como nginx en producción
+```
+
+Sitio de marca, separado de la app: no entra en el build de Capacitor ni en la PWA.
+Las URLs de la app web y del sitio salen de `.env.development` / `.env.production`
+(`VITE_APP_URL`, `VITE_SITE_URL`). Cifras, correo, redes y enlaces de tiendas se editan en
+`landing/src/config.ts`; las páginas legales, en `landing/src/pages/Legal.tsx`.
 
 ## App móvil (Capacitor)
 

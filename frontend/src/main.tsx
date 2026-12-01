@@ -1,10 +1,26 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
+import { RouterProvider } from 'react-router/dom'
+import { FavoritosProvider } from './components/FavoritosProvider'
+import { SesionProvider } from './components/SesionProvider'
+import { registrarBotonAtras } from './lib/botonAtras'
+import { router } from './router'
+import './styles/base.css'
+import './styles/app.css'
+import './styles/auth.css'
+import './styles/perfil.css'
+import './styles/buscar.css'
+import './styles/chat.css'
+import './styles/publicar.css'
+import './styles/notificaciones.css'
+registrarBotonAtras(router)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <SesionProvider>
+      <FavoritosProvider>
+        <RouterProvider router={router} />
+      </FavoritosProvider>
+    </SesionProvider>
   </StrictMode>,
 )

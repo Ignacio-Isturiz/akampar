@@ -1,0 +1,245 @@
+import { CONTACT_EMAIL } from '../config'
+import { SimplePage } from './SimplePage'
+
+// Textos legales base (Ley 1581 de 2012, Decreto 1377 de 2013 y políticas de App Store /
+// Google Play para contenido de usuarios y borrado de cuenta).
+// IMPORTANTE: deben revisarse con asesoría legal y completarse con la razón social y el NIT
+// antes del lanzamiento, y actualizarse cada vez que la app recoja un dato nuevo.
+
+export const ACTUALIZADO = '30 de noviembre de 2026'
+
+const Correo = () => <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+
+export function Privacidad() {
+  return (
+    <SimplePage>
+      <h1>Política de privacidad</h1>
+      <p className="documento__fecha">Última actualización: {ACTUALIZADO}</p>
+
+      <p>
+        En Akampar respetamos tu privacidad. Esta política explica qué datos recogemos cuando usas la landing, la app
+        web y las apps móviles de Akampar, para qué los usamos y cómo puedes ejercer tus derechos.
+      </p>
+
+      <h2>1. Responsable</h2>
+      <p>
+        Akampar, marketplace colombiano de artículos deportivos y outdoor usados. Contacto para privacidad: <Correo />.
+      </p>
+
+      <h2>2. Datos que recogemos</h2>
+      <ul>
+        <li>
+          <strong>Cuenta:</strong> nombre, correo electrónico y número de teléfono (para verificar tu perfil).
+        </li>
+        <li>
+          <strong>Publicaciones:</strong> fotos, descripción, precio, estado del artículo y la zona aproximada de entrega.
+        </li>
+        <li>
+          <strong>Mensajes y ofertas:</strong> el contenido del chat con otros usuarios, ofertas y contraofertas.
+        </li>
+        <li>
+          <strong>Ubicación aproximada:</strong> solo si la autorizas, para mostrarte artículos cerca. Nunca mostramos
+          tu ubicación exacta a otros usuarios.
+        </li>
+        <li>
+          <strong>Datos técnicos:</strong> tipo de dispositivo, sistema operativo y registros de errores necesarios para
+          que el servicio funcione y sea seguro.
+        </li>
+      </ul>
+      <p>Esta landing no usa cookies de publicidad ni de seguimiento.</p>
+
+      <h2>3. Para qué los usamos</h2>
+      <ul>
+        <li>Crear y verificar tu cuenta y mostrar tu perfil público (nombre, reseñas, ventas y compras).</li>
+        <li>Publicar tus artículos, mostrarte artículos cerca y permitirte negociar por chat.</li>
+        <li>Enviarte notificaciones de mensajes y ofertas, si las activas.</li>
+        <li>Prevenir fraudes, moderar contenido reportado y cumplir obligaciones legales.</li>
+      </ul>
+      <p>No vendemos tus datos personales ni los usamos para publicidad de terceros.</p>
+
+      <h2>4. Con quién los compartimos</h2>
+      <p>
+        Con otros usuarios, solo lo necesario para la compra-venta (tu perfil público y tus publicaciones), y con
+        proveedores que nos prestan servicios de alojamiento, envío de correos y notificaciones, bajo contratos que los
+        obligan a proteger tus datos. Podemos entregarlos a autoridades cuando la ley lo exija.
+      </p>
+
+      <h2>5. Cuánto tiempo los guardamos</h2>
+      <p>
+        Mientras tengas tu cuenta activa. Si la eliminas, borramos tu perfil, publicaciones, fotos, mensajes y reseñas en
+        un plazo máximo de 30 días, salvo los datos que debamos conservar por obligación legal (por ejemplo, contable),
+        que se guardan bloqueados solo por el tiempo exigido.
+      </p>
+
+      <h2 id="eliminar-cuenta">6. Eliminar tu cuenta y tus datos</h2>
+      <p>
+        Puedes eliminar tu cuenta en cualquier momento desde la app, en <strong>Perfil → Ajustes → Eliminar cuenta</strong>.
+        Si no tienes la app instalada, escríbenos a <Correo /> desde el correo de tu cuenta con el asunto «Eliminar mi
+        cuenta» y la eliminaremos en un plazo máximo de 15 días hábiles.
+      </p>
+
+      <h2>7. Tus derechos</h2>
+      <p>
+        Puedes conocer, actualizar, rectificar y suprimir tus datos, revocar la autorización y presentar quejas ante la
+        Superintendencia de Industria y Comercio. Consulta el procedimiento en la{' '}
+        <a href="/tratamiento-datos">Política de tratamiento de datos</a>.
+      </p>
+
+      <h2>8. Menores de edad</h2>
+      <p>Akampar está dirigido a mayores de 18 años. No recogemos a sabiendas datos de menores.</p>
+
+      <h2>9. Cambios</h2>
+      <p>Si cambiamos esta política te avisaremos en la app antes de que el cambio entre en vigor.</p>
+    </SimplePage>
+  )
+}
+
+export function Terminos() {
+  return (
+    <SimplePage>
+      <h1>Términos y condiciones</h1>
+      <p className="documento__fecha">Última actualización: {ACTUALIZADO}</p>
+
+      <p>
+        Al crear una cuenta o usar Akampar aceptas estos términos. Léelos con calma; si tienes dudas, escríbenos a{' '}
+        <Correo />.
+      </p>
+
+      <h2>1. Qué es Akampar</h2>
+      <p>
+        Akampar es una plataforma que conecta a personas que compran y venden artículos deportivos y outdoor usados en
+        Colombia. Akampar no es vendedor ni comprador de los artículos publicados: la compra-venta es un acuerdo entre
+        los usuarios.
+      </p>
+
+      <h2>2. Tu cuenta</h2>
+      <ul>
+        <li>Debes ser mayor de 18 años y dar datos reales. Verificamos tu teléfono y tu correo.</li>
+        <li>Eres responsable de lo que se haga con tu cuenta. Puedes eliminarla cuando quieras desde la app.</li>
+      </ul>
+
+      <h2>3. Publicaciones</h2>
+      <ul>
+        <li>Publica solo artículos propios, usados o nuevos, que existan y puedas entregar.</li>
+        <li>Describe con honestidad el estado del artículo y usa fotos reales del mismo artículo.</li>
+        <li>
+          Está prohibido publicar armas, municiones, drogas, medicamentos, productos robados, falsificados o ilegales,
+          animales y cualquier artículo cuya venta prohíba la ley colombiana.
+        </li>
+      </ul>
+
+      <h2>4. Negociación, pago y entrega</h2>
+      <p>
+        Compradores y vendedores acuerdan el precio, la forma de pago y la entrega (en persona o por envío) dentro del
+        chat. Para encuentros en persona, elige lugares públicos y concurridos y revisa el artículo antes de pagar.
+      </p>
+
+      <h2>5. Convivencia: tolerancia cero</h2>
+      <p>
+        No toleramos contenido ni comportamiento abusivo: acoso, amenazas, discriminación, contenido sexual o violento,
+        estafas, spam ni suplantación. Puedes <strong>reportar</strong> cualquier publicación, mensaje o usuario y{' '}
+        <strong>bloquear</strong> a quien no quieras que te contacte. Revisamos los reportes y podemos retirar contenido
+        y suspender cuentas sin previo aviso.
+      </p>
+
+      <h2>6. Fotos y contenido</h2>
+      <p>
+        Conservas los derechos sobre tus fotos y textos. Nos das permiso para mostrarlos y para procesar tus fotos
+        (recortar el fondo, cambiar tamaño) con el único fin de presentar tu publicación en Akampar.
+      </p>
+
+      <h2>7. Costos</h2>
+      <p>
+        Crear tu cuenta, publicar, buscar y negociar es gratis. Si ofrecemos servicios opcionales de pago, verás el
+        precio y sus condiciones antes de aceptarlos.
+      </p>
+
+      <h2>8. Responsabilidad</h2>
+      <p>
+        Akampar pone los medios para que la plataforma funcione de forma segura, pero no garantiza el estado de los
+        artículos ni el cumplimiento de los acuerdos entre usuarios. Esto no limita los derechos que te reconoce el
+        Estatuto del Consumidor (Ley 1480 de 2011).
+      </p>
+
+      <h2>9. Ley aplicable</h2>
+      <p>Estos términos se rigen por las leyes de la República de Colombia.</p>
+    </SimplePage>
+  )
+}
+
+export function TratamientoDatos() {
+  return (
+    <SimplePage>
+      <h1>Política de tratamiento de datos personales</h1>
+      <p className="documento__fecha">Última actualización: {ACTUALIZADO}</p>
+
+      <p>
+        En cumplimiento de la Ley 1581 de 2012 y el Decreto 1377 de 2013 (compilado en el Decreto 1074 de 2015),
+        Akampar informa cómo trata los datos personales de sus usuarios.
+      </p>
+
+      <h2>1. Responsable del tratamiento</h2>
+      <p>
+        Akampar. Correo para consultas y reclamos: <Correo />.
+      </p>
+
+      <h2>2. Finalidades</h2>
+      <ul>
+        <li>Crear, verificar y administrar las cuentas de usuario.</li>
+        <li>Permitir la publicación, búsqueda y negociación de artículos entre usuarios.</li>
+        <li>Enviar notificaciones de la actividad de la cuenta (mensajes, ofertas, ventas).</li>
+        <li>Atender solicitudes de soporte, reportes de contenido y prevenir fraudes.</li>
+        <li>Cumplir obligaciones legales y requerimientos de autoridades.</li>
+      </ul>
+
+      <h2>3. Autorización</h2>
+      <p>
+        Al registrarte, otorgas de manera previa, expresa e informada tu autorización para tratar tus datos con las
+        finalidades anteriores. Los datos sensibles no son obligatorios y no se piden para usar Akampar.
+      </p>
+
+      <h2>4. Derechos del titular</h2>
+      <ul>
+        <li>Conocer, actualizar y rectificar tus datos.</li>
+        <li>Solicitar prueba de la autorización otorgada.</li>
+        <li>Ser informado sobre el uso que se ha dado a tus datos.</li>
+        <li>Revocar la autorización y solicitar la supresión de tus datos.</li>
+        <li>Presentar quejas ante la Superintendencia de Industria y Comercio.</li>
+        <li>Acceder gratuitamente a tus datos.</li>
+      </ul>
+
+      <h2>5. Consultas y reclamos</h2>
+      <p>
+        Escribe a <Correo /> indicando tu nombre, el correo de tu cuenta y tu solicitud. Las consultas se responden en un
+        máximo de 10 días hábiles y los reclamos en un máximo de 15 días hábiles, prorrogables según la ley.
+      </p>
+
+      <h2>6. Seguridad</h2>
+      <p>
+        Aplicamos medidas técnicas y administrativas razonables para proteger tus datos: conexiones cifradas, control de
+        acceso y copias de seguridad.
+      </p>
+
+      <h2>7. Vigencia</h2>
+      <p>
+        Esta política rige desde su publicación. Los datos se tratan mientras exista la cuenta y durante el tiempo que
+        exijan las obligaciones legales.
+      </p>
+    </SimplePage>
+  )
+}
+
+export function NotFound() {
+  return (
+    <SimplePage>
+      <div className="no-encontrada">
+        <p className="no-encontrada__codigo">404</p>
+        <h1>Este sendero no lleva a ninguna parte</h1>
+        <p>La página que buscas no existe o cambió de lugar.</p>
+        <a className="btn btn--bosque" href="/">
+          Volver al inicio
+        </a>
+      </div>
+    </SimplePage>
+  )
+}

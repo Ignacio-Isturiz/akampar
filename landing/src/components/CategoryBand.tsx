@@ -1,0 +1,33 @@
+import { img } from '../images'
+
+const CATEGORIAS = [
+  { nombre: 'Pedalea', icono: img.iconBici },
+  { nombre: 'Acampa', icono: img.iconCarpa },
+  { nombre: 'Pesca', icono: img.iconPesca },
+  { nombre: 'Camina', icono: img.iconBotas },
+  { nombre: 'Escala', icono: img.iconEscalada },
+  { nombre: 'Rema', icono: img.iconKayak },
+]
+
+/** Cinta verde de categorías en movimiento continuo (se detiene con reduced-motion). */
+export function CategoryBand() {
+  const fila = (copia: boolean) => (
+    <ul className="cinta__fila" aria-hidden={copia || undefined}>
+      {CATEGORIAS.map((c) => (
+        <li key={c.nombre} className="cinta__chip">
+          <img src={c.icono} alt="" width={40} height={40} loading="lazy" />
+          {c.nombre}
+        </li>
+      ))}
+    </ul>
+  )
+
+  return (
+    <div className="cinta" role="region" aria-label="Categorías de equipo">
+      <div className="cinta__pista">
+        {fila(false)}
+        {fila(true)}
+      </div>
+    </div>
+  )
+}

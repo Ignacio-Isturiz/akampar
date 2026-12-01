@@ -1,0 +1,271 @@
+@import '@fontsource-variable/plus-jakarta-sans';
+
+/* Sistema visual de Akampar (docs/disenos/Akampar_Diseno.pdf, pág. 3) */
+:root {
+  --bosque: #1f5c3a;
+  --bosque-oscuro: #174a2e;
+  --fogata: #c2410c;
+  --fogata-oscuro: #a3360a;
+  --fogata-claro: #f6a15c;
+  --musgo: #eaf3ec;
+  --musgo-2: #e4ece6;
+  --arena: #fff1e8;
+  --noche: #14201a;
+  --liquen: #5b6b62;
+  --banda-verde: #cfe6d6;
+  --banda-naranja: #fad3b8;
+  --papel: #f5f7f5;
+  --blanco: #fff;
+  --linea: #dfe7e1;
+
+  --font: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --radio-tarjeta: 22px;
+  --sombra: 0 18px 40px -18px rgb(20 32 26 / 0.28);
+  --sombra-suave: 0 8px 24px -12px rgb(20 32 26 / 0.18);
+  --ancho: 1120px;
+  --gutter: 20px;
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 80px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--noche);
+  background: var(--blanco);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--fogata);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--blanco);
+  color: var(--bosque);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+.contenedor {
+  width: 100%;
+  max-width: calc(var(--ancho) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
+}
+
+/* Botones en relieve (estilo «Get started», igual que en la app): degradado vertical,
+   brillo interior arriba, borde interior abajo y halo del color. Hover: se eleva; al
+   presionar: se hunde. */
+.btn {
+  --btn-a: #2b7a4d;
+  --btn-b: var(--bosque);
+  --btn-halo: 31 92 58;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  border: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    filter 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.btn svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  transition: transform 0.18s ease;
+}
+
+.btn--fogata,
+.btn--bosque {
+  background: linear-gradient(180deg, var(--btn-a), var(--btn-b));
+  color: var(--blanco);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 0 -2px 0 rgb(0 0 0 / 0.16),
+    0 1px 2px rgb(20 32 26 / 0.2),
+    0 8px 18px -6px rgb(var(--btn-halo) / 0.55);
+}
+
+.btn--fogata {
+  --btn-a: #c9470f; /* 4,8:1 con blanco */
+  --btn-b: var(--fogata);
+  --btn-halo: 194 65 12;
+}
+
+.btn--contorno-claro {
+  color: var(--blanco);
+  background: rgb(255 255 255 / 0.08);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow:
+    inset 0 0 0 2px rgb(255 255 255 / 0.85),
+    inset 0 1px 0 rgb(255 255 255 / 0.4);
+}
+
+.btn--contorno-fogata {
+  color: var(--fogata);
+  background: linear-gradient(180deg, #fff, #fbf6f2);
+  box-shadow:
+    inset 0 0 0 2px var(--fogata),
+    inset 0 -2px 0 rgb(194 65 12 / 0.08),
+    0 6px 16px -8px rgb(194 65 12 / 0.35);
+}
+
+@media (hover: hover) {
+  .btn:hover {
+    transform: translateY(-2px);
+  }
+
+  .btn--fogata:hover,
+  .btn--bosque:hover {
+    filter: brightness(1.04);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      inset 0 -2px 0 rgb(0 0 0 / 0.16),
+      0 2px 4px rgb(20 32 26 / 0.18),
+      0 16px 30px -8px rgb(var(--btn-halo) / 0.6);
+  }
+
+  .btn--contorno-claro:hover {
+    background: rgb(255 255 255 / 0.18);
+  }
+
+  .btn--contorno-fogata:hover {
+    box-shadow:
+      inset 0 0 0 2px var(--fogata),
+      0 14px 26px -10px rgb(194 65 12 / 0.4);
+  }
+
+  .btn:hover svg:last-child {
+    transform: translateX(3px);
+  }
+}
+
+.btn:active {
+  transform: translateY(1px) scale(0.985);
+  filter: brightness(0.97);
+}
+
+.btn--fogata:active,
+.btn--bosque:active {
+  box-shadow:
+    inset 0 2px 4px rgb(0 0 0 / 0.18),
+    0 2px 6px -2px rgb(var(--btn-halo) / 0.45);
+}
+
+.eyebrow {
+  display: block;
+  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fogata);
+}
+
+.titulo-seccion {
+  font-size: clamp(32px, 5.2vw, 46px);
+}
+
+.texto-seccion {
+  margin-top: 18px;
+  max-width: 34em;
+  font-size: 17px;
+  color: var(--liquen);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

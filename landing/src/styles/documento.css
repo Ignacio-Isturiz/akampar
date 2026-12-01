@@ -1,0 +1,73 @@
+/* Páginas de texto: legales y 404 */
+.cabecera-simple {
+  padding: calc(16px + env(safe-area-inset-top)) 0 16px;
+  border-bottom: 1px solid var(--linea);
+}
+
+.cabecera-simple a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border-radius: 8px;
+}
+
+.documento {
+  max-width: calc(760px + var(--gutter) * 2);
+  padding-block: 48px 72px;
+}
+
+.documento h1 {
+  font-size: clamp(32px, 6vw, 44px);
+}
+
+.documento h2 {
+  margin-top: 36px;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.documento p,
+.documento ul {
+  margin-top: 14px;
+  color: #2c3a33;
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.documento ul {
+  padding-left: 22px;
+}
+
+.documento li + li {
+  margin-top: 6px;
+}
+
+.documento a {
+  color: var(--bosque);
+  font-weight: 600;
+}
+
+.documento__fecha {
+  font-size: 15px !important;
+  color: var(--liquen) !important;
+}
+
+.no-encontrada {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding-block: 40px;
+}
+
+.no-encontrada__codigo {
+  font-size: 88px !important;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1;
+  color: var(--fogata) !important;
+}
+
+.no-encontrada .btn {
+  color: var(--blanco);
+}

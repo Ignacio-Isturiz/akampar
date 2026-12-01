@@ -14,6 +14,9 @@ const config: CapacitorConfig = {
   },
   android: {
     allowMixedContent: !isProduction,
+    // El inicio usa unidades de contenedor (cqw) y dvh: WebView 105+ (Chrome 105, 2022).
+    // Con uno más antiguo Capacitor pide actualizar el WebView en vez de mostrar la app rota.
+    minWebViewVersion: 105,
   },
 };
 

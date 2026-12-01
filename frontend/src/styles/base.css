@@ -1,0 +1,281 @@
+@import '@fontsource-variable/plus-jakarta-sans';
+
+/* Sistema visual de Akampar (docs/disenos/Akampar_Diseno.pdf, pág. 3) */
+:root {
+  --bosque: #1f5c3a;
+  --bosque-claro: #2b7a4d;
+  --bosque-oscuro: #174a2e;
+  --fogata: #c2410c;
+  --fogata-claro: #c9470f; /* 4,8:1 con blanco */
+  --fogata-oscuro: #a3360a;
+  --musgo: #eaf3ec;
+  --musgo-2: #e4ece6;
+  --arena: #fff1e8;
+  --noche: #14201a;
+  --liquen: #5b6b62;
+  --banda-verde: #cfe6d6;
+  --banda-naranja: #fad3b8;
+  --fondo: #f4f6f4;
+  --blanco: #fff;
+  --linea: #dfe7e1;
+  --error: #b42318; /* 6,5:1 con blanco */
+
+  --font: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --radio: 22px;
+  --ancho: 1240px;
+  --gutter: 16px;
+  --cabecera: 64px;
+  --barra-inferior: 72px;
+
+  /* Neomorfismo suave sobre --fondo: luz arriba-izquierda, sombra abajo-derecha */
+  --neo: -6px -6px 14px rgb(255 255 255 / 0.95), 8px 10px 22px rgb(31 92 58 / 0.1);
+  --neo-hover: -8px -8px 18px rgb(255 255 255 / 1), 12px 16px 30px rgb(31 92 58 / 0.16);
+  --neo-hundido: inset 3px 3px 7px rgb(31 92 58 / 0.12), inset -3px -3px 7px rgb(255 255 255 / 0.9);
+
+  /* Glassmorfismo */
+  --vidrio: rgb(255 255 255 / 0.68);
+  --vidrio-borde: rgb(255 255 255 / 0.75);
+  --vidrio-blur: blur(18px) saturate(1.6);
+
+  color-scheme: light;
+}
+
+@media (min-width: 900px) {
+  :root {
+    --gutter: 32px;
+    --cabecera: 76px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh; /* WebView sin dvh */
+  min-height: 100dvh;
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--noche);
+  background: var(--fondo);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--fogata);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.contenedor {
+  width: 100%;
+  max-width: calc(var(--ancho) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
+}
+
+.saltar {
+  position: fixed;
+  left: 12px;
+  top: -80px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--blanco);
+  color: var(--bosque);
+  font-weight: 700;
+}
+
+.saltar:focus {
+  top: calc(12px + env(safe-area-inset-top));
+}
+
+/* ============ Botones en relieve (estilo «Get started») ============
+   Degradado vertical, brillo interior arriba, borde interior abajo y halo del color.
+   Hover: se eleva y el halo crece; al presionar: se hunde. */
+.btn {
+  --btn-a: var(--bosque-claro);
+  --btn-b: var(--bosque);
+  --btn-halo: 31 92 58;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--btn-a), var(--btn-b));
+  color: var(--blanco);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 0 -2px 0 rgb(0 0 0 / 0.16),
+    0 1px 2px rgb(20 32 26 / 0.2),
+    0 8px 18px -6px rgb(var(--btn-halo) / 0.55);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    filter 0.18s ease;
+}
+
+.btn svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  transition: transform 0.18s ease;
+}
+
+.btn--fogata {
+  --btn-a: var(--fogata-claro);
+  --btn-b: var(--fogata);
+  --btn-halo: 194 65 12;
+}
+
+/* Contorno: blanco en relieve suave con borde del color */
+.btn--contorno {
+  background: linear-gradient(180deg, #fff, #f6f8f6);
+  color: var(--bosque);
+  box-shadow:
+    inset 0 0 0 1.5px var(--bosque),
+    inset 0 -2px 0 rgb(31 92 58 / 0.08),
+    0 6px 16px -8px rgb(31 92 58 / 0.35);
+}
+
+@media (hover: hover) {
+  .btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.04);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      inset 0 -2px 0 rgb(0 0 0 / 0.16),
+      0 2px 4px rgb(20 32 26 / 0.18),
+      0 16px 30px -8px rgb(var(--btn-halo) / 0.6);
+  }
+
+  .btn--contorno:hover {
+    box-shadow:
+      inset 0 0 0 1.5px var(--bosque),
+      inset 0 -2px 0 rgb(31 92 58 / 0.08),
+      0 14px 26px -10px rgb(31 92 58 / 0.4);
+  }
+
+  .btn:hover svg:last-child {
+    transform: translateX(3px);
+  }
+}
+
+.btn:active {
+  transform: translateY(1px) scale(0.985);
+  filter: brightness(0.97);
+  box-shadow:
+    inset 0 2px 4px rgb(0 0 0 / 0.18),
+    0 2px 6px -2px rgb(var(--btn-halo) / 0.45);
+}
+
+.btn--contorno:active {
+  box-shadow:
+    inset 0 0 0 1.5px var(--bosque),
+    inset 0 2px 5px rgb(31 92 58 / 0.15);
+}
+
+/* Botón circular neomórfico (flechas, acciones de ícono) */
+.btn-neo {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #f8faf8, #e6ece8);
+  color: var(--noche);
+  box-shadow: -4px -4px 10px rgb(255 255 255 / 0.9), 5px 6px 14px rgb(31 92 58 / 0.16);
+  cursor: pointer;
+  transition:
+    transform 0.18s,
+    box-shadow 0.18s;
+}
+
+.btn-neo svg {
+  width: 20px;
+  height: 20px;
+}
+
+@media (hover: hover) {
+  .btn-neo:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.btn-neo:active {
+  transform: none;
+  box-shadow: var(--neo-hundido);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

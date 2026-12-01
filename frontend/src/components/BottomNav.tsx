@@ -1,0 +1,30 @@
+import { NavLink } from 'react-router'
+import { IconHeart, IconHome, IconMessage, IconUserLine } from './Icons'
+
+const ITEMS = [
+  { to: '/', label: 'Inicio', Icono: IconHome, end: true },
+  { to: '/chat', label: 'Chat', Icono: IconMessage, punto: true },
+  { to: '/favoritos', label: 'Favoritos', Icono: IconHeart },
+  { to: '/perfil', label: 'Perfil', Icono: IconUserLine },
+]
+
+/** Barra inferior flotante de vidrio (solo móvil). El activo se expande con su nombre. */
+export function BottomNav() {
+  return (
+    <nav className="barra-inferior" aria-label="Principal">
+      <ul>
+        {ITEMS.map(({ to, label, Icono, end, punto }) => (
+          <li key={to}>
+            <NavLink to={to} end={end} className="barra-inferior__item">
+              <span className="barra-inferior__icono">
+                <Icono />
+                {punto && <span className="punto" aria-hidden />}
+              </span>
+              <span className="barra-inferior__texto">{label}</span>
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}

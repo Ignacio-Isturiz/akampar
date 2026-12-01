@@ -1,0 +1,1508 @@
+/* ============ Cuenta: ingresar, registro, verificación y recuperación ============
+   Mobile first (360px): foto arriba y hoja con el formulario.
+   Web ≥ 900px: tarjeta centrada que cabe en la ventana (sin scroll de página) con la foto
+   en un panel redondeado. Entre «Iniciar sesión» y «Crear cuenta» el panel de la foto se
+   desliza al otro lado y el formulario ocupa su lugar (docs/disenos, págs. 5 y 10). */
+
+.auth {
+  --auth-curva: cubic-bezier(0.65, 0, 0.35, 1);
+  --auth-tiempo: 0.7s;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--blanco);
+}
+
+/* ---------- Foto del páramo ---------- */
+/* Móvil: la foto se funde a blanco y el logo queda centrado sobre el fundido. */
+.auth__foto {
+  position: relative;
+  height: calc(clamp(250px, 40dvh, 380px) + env(safe-area-inset-top));
+  overflow: hidden;
+  background: #3b4a3f;
+}
+
+.auth__foto img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 68% 62%;
+}
+
+.auth__foto::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgb(20 32 26 / 0.3), transparent 28%),
+    linear-gradient(0deg, var(--blanco) 4%, rgb(255 255 255 / 0.85) 16%, rgb(255 255 255 / 0) 50%);
+}
+
+.auth__lema {
+  position: absolute;
+  z-index: 1;
+  left: max(var(--gutter), env(safe-area-inset-left));
+  right: max(var(--gutter), env(safe-area-inset-right));
+  bottom: 46px;
+  color: var(--blanco);
+  animation: auth-lema 0.6s ease 0.2s both;
+}
+
+@keyframes auth-lema {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.auth__lema-titulo {
+  max-width: 19ch;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  text-wrap: balance;
+  text-shadow: 0 2px 16px rgb(0 0 0 / 0.3);
+}
+
+.auth__lema,
+.auth__cambio {
+  display: none;
+}
+
+.auth--compacto .auth__foto {
+  height: calc(clamp(128px, 19dvh, 170px) + env(safe-area-inset-top));
+}
+
+/* ---------- Hoja con el formulario ---------- */
+.auth__panel {
+  position: relative;
+  z-index: 1;
+  margin-top: -1px; /* sin línea de unión con la foto */
+  padding: 6px max(var(--gutter), env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom))
+    max(var(--gutter), env(safe-area-inset-left));
+  background: var(--blanco);
+}
+
+.auth__contenido {
+  width: min(100%, 440px);
+  margin-inline: auto;
+}
+
+.auth__logo {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+
+.auth__logo--barra {
+  display: none;
+}
+
+.auth__logo--centro {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+}
+
+.auth__logo--centro .logo__texto {
+  font-size: 40px;
+}
+
+.auth__logo--centro .logo__cumbre {
+  width: 46px;
+  height: 18px;
+  margin-bottom: -4px;
+}
+
+/* Móvil: la hoja ocupa el resto de la pantalla y el aviso legal baja al final */
+@media (max-width: 899.98px) {
+  .auth--compacto .auth__panel {
+    padding-top: 16px;
+  }
+
+  .auth__tarjeta {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .auth__foto {
+    flex: none;
+  }
+
+  .auth__panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .auth__contenido {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .acceso {
+    flex: 1;
+  }
+
+  .acceso__legal {
+    order: 99;
+    margin-top: auto;
+    padding-top: 20px;
+  }
+
+  /* Paso 1: opciones centradas. Paso 2: solo el formulario. */
+  .acceso--opciones {
+    text-align: center;
+  }
+
+  .acceso--opciones .acceso__form,
+  .acceso--correo .sociales,
+  .acceso--correo .separador,
+  .acceso--correo .acceso__cta,
+  .acceso--correo .acceso__legal,
+  .acceso--correo .acceso__texto-opciones {
+    display: none;
+  }
+
+  .acceso--correo .acceso__texto-correo {
+    display: inline;
+  }
+
+  .separador__resto {
+    display: none;
+  }
+}
+
+/* Acceso (login y registro): bloques en columna para poder reordenarlos en móvil */
+.acceso {
+  display: flex;
+  flex-direction: column;
+}
+
+.acceso__texto-correo,
+.acceso__cta {
+  display: none;
+}
+
+@media (max-width: 899.98px) {
+  .acceso--opciones .acceso__cta {
+    display: inline-flex;
+    margin-top: 2px;
+  }
+}
+
+/* Entrada del contenido en el sentido del cambio: el registro llega desde la derecha, el
+   login desde la izquierda y los demás pasos desde abajo. */
+.auth__contenido {
+  animation: auth-entrar 0.45s ease backwards; /* backwards: sin transform al terminar (no ancla los fixed) */
+}
+
+.auth--registro .auth__contenido {
+  animation-name: auth-desde-derecha;
+}
+
+.auth--ingresar .auth__contenido {
+  animation-name: auth-desde-izquierda;
+}
+
+@keyframes auth-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes auth-desde-derecha {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+@keyframes auth-desde-izquierda {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+.auth__icono {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 16px;
+  border-radius: 18px;
+  background: var(--musgo);
+  color: var(--bosque);
+}
+
+.auth__icono svg {
+  width: 26px;
+  height: 26px;
+}
+
+.auth__icono--peligro {
+  background: #fdecea;
+  color: var(--error);
+}
+
+.auth__titulo {
+  font-size: 28px;
+}
+
+.auth__titulo:focus {
+  outline: none;
+}
+
+.auth__subtitulo {
+  margin: 8px 0 22px;
+  color: var(--liquen);
+  font-size: 15px;
+}
+
+.auth__subtitulo strong {
+  color: var(--noche);
+  word-break: break-all;
+}
+
+.auth__enviar {
+  width: 100%;
+  min-height: 52px;
+}
+
+.auth__pie {
+  margin-top: 18px;
+  color: var(--liquen);
+  font-size: 15px;
+  text-align: center;
+}
+
+.auth__pie .enlace {
+  display: inline-block;
+  padding-block: 11px;
+}
+
+/* ---------- Web: tarjeta sin scroll ---------- */
+@media (min-width: 900px) {
+  .auth {
+    display: grid;
+    place-items: center;
+    height: 100vh;
+    height: 100dvh;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    overflow: hidden;
+    background:
+      radial-gradient(60% 50% at 15% 10%, rgb(207 230 214 / 0.55), transparent 70%),
+      radial-gradient(50% 45% at 90% 95%, rgb(250 211 184 / 0.35), transparent 70%),
+      var(--fondo);
+  }
+
+  .auth__tarjeta {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 30px;
+    background: var(--blanco);
+    box-shadow:
+      0 0 0 1px rgb(20 32 26 / 0.04),
+      0 40px 90px -40px rgb(20 32 26 / 0.4);
+  }
+
+  /* El panel de la foto se mueve cambiando sus bordes izquierdo y derecho con un pequeño
+     desfase: el borde que va delante sale primero, así se estira en el camino y se recoge
+     al llegar. */
+  .auth__logo--barra {
+    display: inline-flex;
+  }
+
+  .auth__logo--centro {
+    display: none;
+  }
+
+  .auth__contenido {
+    flex: none;
+  }
+
+  .auth__foto,
+  .auth--compacto .auth__foto {
+    position: absolute;
+    z-index: 2;
+    top: 12px;
+    bottom: 12px;
+    left: 12px;
+    right: 50%;
+    height: auto;
+    border-radius: 26px;
+    transition:
+      left var(--auth-tiempo) var(--auth-curva),
+      right var(--auth-tiempo) var(--auth-curva) 0.12s;
+  }
+
+  .auth--registro .auth__foto {
+    left: 50%;
+    right: 12px;
+    transition:
+      right var(--auth-tiempo) var(--auth-curva),
+      left var(--auth-tiempo) var(--auth-curva) 0.12s;
+  }
+
+  .auth__foto img {
+    object-position: 62% 60%;
+  }
+
+  .auth__foto::after {
+    background:
+      linear-gradient(0deg, rgb(20 32 26 / 0.85), rgb(20 32 26 / 0.15) 55%, transparent 75%),
+      linear-gradient(180deg, rgb(20 32 26 / 0.25), transparent 30%);
+  }
+
+  .auth__lema {
+    display: block;
+    left: clamp(32px, 4vw, 64px);
+    right: clamp(32px, 4vw, 64px);
+    bottom: clamp(32px, 5vh, 64px);
+    animation-delay: 0.35s;
+  }
+
+  .auth__lema-titulo {
+    max-width: 15ch;
+    font-size: clamp(32px, 3.2vw, 56px);
+  }
+
+  .auth__lema-texto {
+    display: block;
+    max-width: 36ch;
+    margin-top: 12px;
+    font-size: 16px;
+    opacity: 0.92;
+  }
+
+  .auth__cambio {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin-top: 24px;
+    font-weight: 600;
+  }
+
+  .auth__cambio-btn {
+    --btn-a: #fff;
+    --btn-b: #eef4f0;
+    --btn-halo: 0 0 0;
+    color: var(--bosque);
+  }
+
+  .auth__panel {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 24px clamp(28px, 4vw, 56px);
+    overflow-y: auto; /* respaldo si la ventana es muy baja: nunca scroll de página */
+    border-radius: 0;
+    background: transparent;
+    transition:
+      left var(--auth-tiempo) var(--auth-curva),
+      right var(--auth-tiempo) var(--auth-curva);
+  }
+
+  .auth--registro .auth__panel {
+    left: 0;
+    right: 50%;
+  }
+
+  .auth__contenido {
+    margin-block: auto;
+    padding-bottom: 12px;
+    animation-delay: 0.22s;
+  }
+
+  .auth__titulo {
+    font-size: 30px;
+  }
+
+  .auth__subtitulo {
+    margin: 6px 0 18px;
+  }
+
+  /* En web, el cambio entre login y registro está en el panel de la foto */
+  .auth__pie--cambio {
+    display: none;
+  }
+}
+
+@media (min-width: 900px) and (max-height: 720px) {
+  .auth__lema-texto {
+    display: none;
+  }
+
+  .auth__titulo {
+    font-size: 26px;
+  }
+
+  .auth__subtitulo {
+    margin-bottom: 14px;
+  }
+}
+
+/* ---------- Botones de Google y Apple ---------- */
+.sociales,
+.sociales__fila {
+  display: grid;
+  gap: 10px;
+}
+
+/* Google y Apple lado a lado si caben; si no, uno debajo del otro */
+.sociales__fila {
+  grid-template-columns: repeat(auto-fit, minmax(208px, 1fr));
+}
+
+.social {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.social svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.social--google {
+  background: var(--blanco);
+  color: var(--noche);
+  box-shadow:
+    inset 0 0 0 1.5px var(--linea),
+    0 4px 12px -6px rgb(20 32 26 / 0.18);
+}
+
+/* Apple: botón negro con logo blanco (Human Interface Guidelines) */
+.social--apple {
+  background: #000;
+  color: var(--blanco);
+  box-shadow: 0 6px 16px -8px rgb(0 0 0 / 0.5);
+}
+
+@media (hover: hover) {
+  .social:not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+}
+
+.social:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+.social:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.sociales__legal {
+  color: var(--liquen);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.sociales__legal a,
+.casilla__texto a {
+  color: var(--bosque);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.separador {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 4px;
+  color: var(--liquen);
+  font-size: 13px;
+}
+
+.separador::before,
+.separador::after {
+  content: '';
+  height: 1px;
+  background: var(--linea);
+}
+
+/* ---------- Formularios ---------- */
+.formulario {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.formulario__cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.campo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.campo__etiqueta {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.campo__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  border-radius: 16px;
+  background: var(--blanco);
+  box-shadow: inset 0 0 0 1.5px var(--linea);
+  transition:
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.campo__control:focus-within {
+  box-shadow:
+    inset 0 0 0 2px var(--bosque),
+    0 0 0 4px rgb(31 92 58 / 0.14);
+}
+
+.campo--error .campo__control {
+  background: #fffafa;
+  box-shadow: inset 0 0 0 2px var(--error);
+}
+
+.campo--error .campo__control:focus-within {
+  box-shadow:
+    inset 0 0 0 2px var(--error),
+    0 0 0 4px rgb(180 35 24 / 0.14);
+}
+
+.campo__input {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  font-size: 16px; /* ≥ 16px: iOS no hace zoom al enfocar */
+  outline: none; /* el foco se dibuja en .campo__control */
+}
+
+.campo__input::placeholder {
+  color: #8b978f;
+}
+
+.campo__prefijo {
+  flex: none;
+  padding: 0 12px 0 16px;
+  border-right: 1.5px solid var(--linea);
+  color: var(--liquen);
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.campo__prefijo + .campo__input {
+  padding-left: 12px;
+}
+
+.campo__check {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-right: 14px;
+  color: var(--bosque-claro);
+}
+
+.campo__ojo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: 4px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--liquen);
+  cursor: pointer;
+}
+
+.campo__ojo svg {
+  width: 21px;
+  height: 21px;
+}
+
+.campo__ojo:focus-visible {
+  outline-offset: -3px;
+}
+
+.campo__error,
+.campo__ayuda {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.campo__error {
+  display: flex;
+  gap: 6px;
+  color: var(--error);
+  font-weight: 600;
+}
+
+.campo__error svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 1px;
+}
+
+.campo__ayuda {
+  color: var(--liquen);
+}
+
+.campo__mensaje:empty {
+  display: none;
+}
+
+.formulario__fila-contrasena {
+  display: grid;
+}
+
+.formulario__olvido {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  min-height: 44px;
+  margin-bottom: -10px;
+  font-size: 14px;
+}
+
+.formulario__centrado {
+  justify-self: center;
+  padding: 12px 0;
+  font-size: 14px;
+}
+
+/* Requisitos de la contraseña */
+.reglas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: -4px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--liquen);
+  font-size: 13px;
+}
+
+.reglas__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: color 0.2s;
+}
+
+.reglas__punto {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px #c3cec7;
+  transition: background-color 0.2s;
+}
+
+.reglas__punto svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 3;
+  color: var(--blanco);
+}
+
+.reglas__item--ok {
+  color: var(--bosque);
+  font-weight: 600;
+}
+
+.reglas__item--ok .reglas__punto {
+  background: var(--bosque-claro);
+  box-shadow: none;
+}
+
+/* Código de 6 dígitos */
+.codigo__marco {
+  position: relative;
+  max-width: 380px;
+}
+
+.codigo__input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: transparent;
+  font-size: 16px;
+  outline: none;
+  cursor: text;
+}
+
+.codigo__input::selection {
+  background: transparent;
+}
+
+.codigo__cajas {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.codigo__caja {
+  display: grid;
+  place-items: center;
+  height: 58px;
+  border-radius: 14px;
+  background: var(--blanco);
+  box-shadow: inset 0 0 0 1.5px var(--linea);
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  transition: box-shadow 0.15s ease;
+}
+
+.codigo__caja--llena {
+  box-shadow: inset 0 0 0 1.5px var(--bosque-claro);
+}
+
+.codigo__caja--activa {
+  box-shadow:
+    inset 0 0 0 2px var(--bosque),
+    0 0 0 4px rgb(31 92 58 / 0.14);
+}
+
+.codigo__caja--activa:empty::after {
+  content: '';
+  width: 2px;
+  height: 24px;
+  background: var(--bosque);
+  animation: parpadeo 1s steps(1) infinite;
+}
+
+@keyframes parpadeo {
+  50% {
+    opacity: 0;
+  }
+}
+
+.campo--error .codigo__caja {
+  box-shadow: inset 0 0 0 2px var(--error);
+}
+
+.codigo__input:disabled + .codigo__cajas {
+  opacity: 0.6;
+}
+
+/* Casilla (términos, confirmaciones) */
+.casilla {
+  position: relative;
+  display: grid;
+  gap: 6px;
+}
+
+.casilla__input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  opacity: 0;
+}
+
+.casilla__texto {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.casilla__caja {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--blanco);
+  box-shadow: inset 0 0 0 1.5px #c3cec7;
+  transition: background-color 0.15s;
+}
+
+.casilla__caja svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+  color: var(--blanco);
+  opacity: 0;
+}
+
+.casilla__input:checked + .casilla__texto .casilla__caja {
+  background: var(--bosque);
+  box-shadow: none;
+}
+
+.casilla__input:checked + .casilla__texto .casilla__caja svg {
+  opacity: 1;
+}
+
+.casilla__input:focus-visible + .casilla__texto .casilla__caja {
+  outline: 3px solid var(--fogata);
+  outline-offset: 2px;
+}
+
+.casilla--error .casilla__caja {
+  box-shadow: inset 0 0 0 2px var(--error);
+}
+
+/* Avisos */
+.aviso-contenedor:empty {
+  display: none;
+}
+
+.aviso {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  font-size: 14px;
+}
+
+.aviso svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.aviso--error {
+  background: #fdecea;
+  color: #8a1c12;
+}
+
+.aviso__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 4px;
+}
+
+.aviso__acciones .enlace {
+  padding-block: 12px;
+}
+
+/* Enlaces de texto y botones con aspecto de enlace */
+.enlace {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bosque);
+  font-size: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: text-decoration-color 0.15s;
+}
+
+.enlace--fuerte {
+  font-weight: 800;
+}
+
+@media (hover: hover) {
+  .enlace:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+.reenviar {
+  color: var(--liquen);
+  font-size: 14px;
+  text-align: center;
+}
+
+.reenviar .enlace {
+  padding-block: 12px;
+  font-weight: 700;
+}
+
+.reenviar__aviso {
+  margin-bottom: 4px;
+  color: var(--bosque);
+  font-weight: 600;
+}
+
+.reenviar__espera {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Botones: estados de envío y peligro */
+.btn:disabled {
+  opacity: 0.8;
+  cursor: progress;
+  transform: none;
+}
+
+.btn--peligro {
+  --btn-a: #c62f20;
+  --btn-b: var(--error);
+  --btn-halo: 180 35 24;
+}
+
+.girando {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 2.5px solid rgb(31 92 58 / 0.2);
+  border-top-color: var(--bosque);
+  border-radius: 50%;
+  animation: girar 0.8s linear infinite;
+}
+
+.girando--claro {
+  border-color: rgb(255 255 255 / 0.35);
+  border-top-color: var(--blanco);
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Pantallas de éxito */
+.exito {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.exito__icono {
+  margin-bottom: 14px;
+  color: var(--bosque-claro);
+  animation: exito-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.exito__icono svg {
+  width: 72px;
+  height: 72px;
+}
+
+@keyframes exito-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.exito__acciones {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+/* Solo en desarrollo: pistas del modo simulado */
+.nota-dev {
+  margin-top: 18px;
+  padding: 10px 12px;
+  border: 1px dashed #c9b37a;
+  border-radius: 12px;
+  background: #fffbea;
+  color: #6b5a1e;
+  font-size: 12.5px;
+}
+
+/* ============ Mi cuenta (dentro del layout de la tienda) ============ */
+.cuenta {
+  display: grid;
+  gap: 16px;
+  max-width: calc(640px + var(--gutter) * 2);
+  padding-block: 20px 40px;
+}
+
+.cuenta__tarjeta {
+  padding: 22px 20px;
+  border-radius: 24px;
+  background: linear-gradient(145deg, #fff, #f7f9f7);
+  box-shadow: var(--neo);
+}
+
+.cuenta__formulario {
+  padding: 26px 20px 28px;
+}
+
+@media (min-width: 600px) {
+  .cuenta__tarjeta,
+  .cuenta__formulario {
+    padding: 30px 32px;
+  }
+}
+
+.cuenta__invitado {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.cuenta__invitado h1 {
+  font-size: 28px;
+}
+
+.cuenta__invitado p {
+  color: var(--liquen);
+}
+
+.cuenta__botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.cuenta__avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--musgo);
+  color: var(--bosque);
+}
+
+.cuenta__avatar svg {
+  width: 30px;
+  height: 30px;
+}
+
+.cuenta__avatar--iniciales {
+  background: linear-gradient(180deg, var(--bosque-claro), var(--bosque));
+  color: var(--blanco);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.cuenta__perfil {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.cuenta__perfil > div {
+  min-width: 0;
+}
+
+.cuenta__perfil h1 {
+  font-size: 22px;
+}
+
+.cuenta__perfil p {
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--liquen);
+  font-size: 14px;
+  text-overflow: ellipsis;
+}
+
+.cuenta__nota {
+  margin-top: 14px;
+  color: var(--liquen);
+  font-size: 13.5px;
+}
+
+.cuenta__seccion {
+  margin-bottom: 4px;
+  color: var(--liquen);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cuenta__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cuenta__lista > li:not(:last-child) {
+  border-bottom: 1px solid var(--linea);
+}
+
+.cuenta__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cuenta__item svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--bosque);
+}
+
+.cuenta__item .cuenta__flecha {
+  margin-left: auto;
+  color: var(--liquen);
+}
+
+.cuenta__item--peligro,
+.cuenta__item--peligro svg:first-child {
+  color: var(--error);
+}
+
+.cuenta__item--info {
+  align-items: flex-start;
+  padding-block: 14px;
+  color: var(--liquen);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: default;
+}
+
+.cuenta__volver {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--bosque);
+  font-weight: 700;
+}
+
+.cuenta__volver svg {
+  width: 18px;
+  height: 18px;
+}
+
+.lista-borrado {
+  margin: -10px 0 0;
+  padding-left: 20px;
+  font-size: 15px;
+}
+
+.lista-borrado li {
+  margin: 4px 0;
+}
+
+.cuenta__formulario .cuenta__nota {
+  margin-bottom: 18px;
+}
+
+/* Web: formularios más compactos para que la tarjeta quepa sin scroll (al final para
+   ganar a los estilos base de arriba). */
+@media (min-width: 900px) {
+  .formulario {
+    gap: 12px;
+  }
+
+  .formulario__cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .campo__control,
+  .campo__input {
+    min-height: 48px;
+    height: 48px;
+  }
+
+  .social {
+    min-height: 46px;
+  }
+
+  .codigo__caja {
+    height: 54px;
+  }
+
+  .separador {
+    margin: 2px 0 0;
+  }
+
+  .reglas {
+    gap: 4px 12px;
+    font-size: 12.5px;
+  }
+
+  /* Solo en desarrollo: flota en una esquina para no ocupar espacio en la tarjeta */
+  .nota-dev {
+    position: fixed;
+    z-index: 10;
+    left: 16px;
+    bottom: 16px;
+    max-width: 340px;
+    margin: 0;
+    padding: 8px 12px;
+    font-size: 12px;
+    box-shadow: 0 8px 20px -10px rgb(20 32 26 / 0.3);
+  }
+}
+
+/* Volver y logo sobre la foto (en web viajan con ella) */
+.auth__foto-barra {
+  position: absolute;
+  z-index: 1;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: max(var(--gutter), env(safe-area-inset-left));
+  right: max(var(--gutter), env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.auth__volver-foto {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--blanco);
+  color: var(--noche);
+  box-shadow: 0 4px 14px -4px rgb(20 32 26 / 0.35);
+  cursor: pointer;
+  transition: background-color 0.18s;
+}
+
+.auth__volver-foto svg {
+  width: 20px;
+  height: 20px;
+}
+
+@media (hover: hover) {
+  .auth__volver-foto:hover {
+    background: #eef4f0;
+  }
+
+  @media (min-width: 900px) {
+    .auth__volver-foto:hover {
+      background: rgb(20 32 26 / 0.5);
+    }
+  }
+}
+
+@media (min-width: 900px) {
+  .auth__foto-barra {
+    top: 20px;
+    left: 20px;
+    right: 20px;
+    gap: 14px;
+  }
+
+  /* Sobre la foto en web: cristal oscuro con el icono en claro */
+  .auth__volver-foto {
+    border: 1px solid rgb(255 255 255 / 0.4);
+    background: rgb(20 32 26 / 0.3);
+    color: var(--blanco);
+    box-shadow: none;
+  }
+}
+
+/* Ventanas bajas (laptops de 768px con la barra del navegador): ayudas y requisitos de la
+   contraseña aparecen al enfocar el campo, para que todo quepa sin scroll. */
+@media (min-width: 900px) and (max-height: 760px) {
+  .formulario,
+  .formulario__cols {
+    gap: 10px;
+  }
+
+  .campo__ayuda,
+  .reglas {
+    display: none;
+  }
+
+  .campo:focus-within .campo__ayuda,
+  .campo:focus-within + .reglas,
+  .campo--error + .reglas {
+    display: flex;
+  }
+
+  .campo:focus-within .campo__ayuda {
+    display: block;
+  }
+
+  .campo__control,
+  .campo__input {
+    min-height: 44px;
+    height: 44px;
+  }
+
+  .social {
+    min-height: 44px;
+  }
+
+  .auth__enviar {
+    min-height: 48px;
+  }
+
+  .auth__panel {
+    padding-block: 16px;
+  }
+
+  .auth__contenido {
+    padding-bottom: 0;
+  }
+}
+
+@media (min-width: 900px) and (max-height: 680px) {
+  .auth__subtitulo {
+    display: none;
+  }
+
+  .auth__titulo {
+    margin-bottom: 12px;
+  }
+}
+
+/* ---------- Autocompletar (ciudad) ---------- */
+.campo__icono {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-left: 16px;
+  color: var(--liquen);
+}
+
+.campo__input--icono {
+  padding-left: 10px;
+}
+
+.sugerencias {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: 16px;
+  background: var(--blanco);
+  box-shadow:
+    0 0 0 1px var(--linea),
+    0 18px 40px -16px rgb(20 32 26 / 0.35);
+  animation: sugerencias-abrir 0.16s ease both;
+}
+
+.sugerencias[hidden] {
+  display: none;
+}
+
+@keyframes sugerencias-abrir {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.sugerencias__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.sugerencias__item svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--liquen);
+}
+
+.sugerencias__item span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  min-width: 0;
+}
+
+.sugerencias__item strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.sugerencias__item small {
+  color: var(--liquen);
+  font-size: 12.5px;
+}
+
+.sugerencias__item--activa {
+  background: var(--musgo);
+}
+
+.sugerencias__item--activa svg {
+  color: var(--bosque);
+}
+
+.sugerencias__item--propia {
+  border-top: 1px solid var(--linea);
+  border-radius: 0 0 10px 10px;
+}

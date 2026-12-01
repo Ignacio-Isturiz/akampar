@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Hook "Stop" de Claude Code. Al terminar cada turno con cambios sin verificar:
 //   1. Si cambió frontend/: lint + build móvil + cap sync (web, Android, iOS).
+//      Si cambió landing/: lint + build + prerender.
 //      Si falla, bloquea el cierre del turno para que Claude lo corrija.
 //   2. Cruza el cambio con los disparadores de PUBLICACION.md y pide a Claude
 //      revisar y actualizar los requisitos afectados (Web, Play Store, App Store).
@@ -17,6 +18,7 @@ import { affectedItems, changedFiles, formatAffected } from './checklist-publica
 
 const projectDir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd()
 const frontendDir = join(projectDir, 'frontend')
+const landingDir = join(projectDir, 'landing')
 const cacheFile = join(projectDir, '.claude', '.cache', 'verificacion.json')
 
 const readStdin = () => {
@@ -84,6 +86,18 @@ if (frontendChanged) {
   }
 }
 
+// 1b. Verificación de la landing (sitio de marca aparte: lint + build con prerender)
+const landingChanged = delta.some((f) => f.startsWith('landing/'))
+if (landingChanged) {
+  const { ok, out } = run('npm run check', landingDir)
+  if (!ok) {
+    const tail = out.trim().split(/\r?\n/).slice(-40).join('\n')
+    const reason = `Verificación de la landing falló (npm run check en landing/: lint + build + prerender):\n\n${tail}`
+    if (input.stop_hook_active) output({ systemMessage: `⚠️ ${reason.split('\n')[0]}` })
+    output({ decision: 'block', reason })
+  }
+}
+
 // cap sync puede regenerar archivos nativos: la huella guardada es la posterior
 const saveCache = () => {
   mkdirSync(dirname(cacheFile), { recursive: true })
@@ -94,7 +108,12 @@ const saveCache = () => {
 // 2. Checklist de publicación: solo con lo que cambió desde la última verificación
 const affected = affectedItems(projectDir, delta)
 saveCache()
-const okMsg = frontendChanged ? '✅ Frontend verificado: lint, build y cap sync OK (web · Android · iOS)' : ''
+const okMsg = [
+  frontendChanged && '✅ Frontend verificado: lint, build y cap sync OK (web · Android · iOS)',
+  landingChanged && '✅ Landing verificada: lint, build y prerender OK',
+]
+  .filter(Boolean)
+  .join(' · ')
 
 if (affected.length === 0 || input.stop_hook_active) {
   if (okMsg) output({ systemMessage: okMsg })

@@ -1,0 +1,14 @@
+services:
+  landing:
+    build:
+      context: .
+      target: dev
+    image: akampar-landing
+    container_name: akampar-landing
+    environment:
+      VITE_USE_POLLING: "true"  # recarga en caliente sobre volúmenes de Windows
+    ports:
+      - "5174:5174"
+    volumes:
+      - ./:/app
+      - /app/node_modules

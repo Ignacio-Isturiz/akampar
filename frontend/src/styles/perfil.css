@@ -1,0 +1,591 @@
+/* ============ Mi perfil y Mis operaciones ============ */
+
+/* Portada a todo el ancho; en móvil lleva el botón «atrás» encima. */
+.perfil__portada {
+  position: relative;
+  height: 150px;
+  overflow: hidden;
+  background: var(--banda-verde);
+}
+
+.perfil__portada img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 40% center;
+}
+
+.perfil__atras {
+  position: absolute;
+  top: 12px;
+  left: max(var(--gutter), env(safe-area-inset-left));
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--vidrio-borde);
+  border-radius: 50%;
+  background: var(--vidrio);
+  -webkit-backdrop-filter: var(--vidrio-blur);
+  backdrop-filter: var(--vidrio-blur);
+  color: var(--noche);
+  cursor: pointer;
+  box-shadow: 0 6px 14px -6px rgb(20 32 26 / 0.35);
+}
+
+.perfil__atras svg {
+  width: 22px;
+  height: 22px;
+}
+
+.perfil__cuerpo {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+}
+
+/* Tarjeta: el avatar sube sobre la portada */
+.perfil__tarjeta {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-top: -52px;
+  padding: 0 0 4px;
+  text-align: center;
+}
+
+.perfil__avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  border: 4px solid var(--blanco);
+  border-radius: 50%;
+  background: var(--musgo);
+  color: var(--bosque);
+  box-shadow: var(--neo);
+}
+
+.perfil__avatar > svg:first-child {
+  width: 100%;
+  height: 100%;
+}
+
+.perfil__avatar-ok {
+  position: absolute;
+  right: -2px;
+  bottom: 4px;
+  width: 26px;
+  height: 26px;
+  padding: 5px;
+  border: 2px solid var(--blanco);
+  border-radius: 50%;
+  background: var(--bosque);
+  color: var(--blanco);
+}
+
+.perfil__tarjeta h1 {
+  margin-top: 8px;
+  font-size: 24px;
+}
+
+.perfil__ciudad {
+  color: var(--liquen);
+  font-size: 14px;
+}
+
+.perfil__cifras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin: 14px 0 0;
+}
+
+.perfil__cifras > div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 6px;
+  border-radius: 16px;
+  background: var(--blanco);
+  box-shadow: var(--neo);
+}
+
+.perfil__cifras dd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.perfil__cifras dd svg {
+  width: 16px;
+  height: 16px;
+  color: #e8a317;
+}
+
+.perfil__cifras dt {
+  color: var(--liquen);
+  font-size: 12px;
+}
+
+.perfil__acciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+  margin-top: 14px;
+}
+
+.perfil__acciones .btn {
+  padding-inline: 10px;
+}
+
+/* Pestañas (mismo lenguaje que «Por tu zona») */
+.perfil__pestanas {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  overflow-x: auto;
+  border-radius: 999px;
+  background: var(--fondo);
+  box-shadow: var(--neo-hundido);
+  scrollbar-width: none;
+}
+
+.perfil__pestana {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--liquen);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
+}
+
+.perfil__pestana[aria-selected='true'] {
+  background: var(--blanco);
+  color: var(--noche);
+  box-shadow: 0 4px 10px -4px rgb(20 32 26 / 0.25);
+}
+
+/* El contador solo se ve en pantallas anchas, como en el diseño web */
+.perfil__pestana-total {
+  display: none;
+}
+
+.perfil__panel {
+  margin-top: 16px;
+  animation: aparecer 0.35s ease;
+}
+
+.perfil__lista {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.perfil__lista > li {
+  position: relative;
+}
+
+/* El alto de la foto en el inicio depende de un contenedor propio; aquí vuelve a la proporción. */
+.perfil__lista .producto__foto {
+  aspect-ratio: 1.28;
+  height: auto;
+}
+
+.perfil__vendido {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bosque);
+  color: var(--blanco);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.perfil__lista--vendidos .producto__foto img {
+  opacity: 0.8;
+}
+
+.perfil__ver-mas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 48px;
+  margin-top: 8px;
+  color: var(--bosque);
+  font-weight: 700;
+}
+
+.perfil__ver-mas svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Reseñas */
+.resenas {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resena {
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--blanco);
+  box-shadow: var(--neo);
+}
+
+.resena__cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.resena__estrellas {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.resena__estrellas svg {
+  width: 14px;
+  height: 14px;
+  color: var(--linea);
+}
+
+.resena__estrellas svg.activa {
+  color: #e8a317;
+}
+
+.resena p {
+  margin: 6px 0;
+  font-size: 14px;
+}
+
+.resena small {
+  color: var(--liquen);
+  font-size: 12px;
+}
+
+@media (min-width: 900px) {
+  .perfil__portada {
+    height: clamp(150px, 20vw, 230px);
+  }
+
+  .perfil__atras {
+    display: none;
+  }
+
+  /* Web: portada más baja; se ancla arriba para que se vea el sol y no solo el pasto */
+  .perfil__portada img {
+    object-position: 50% 0;
+  }
+
+  .perfil__cuerpo {
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  /* Web: la tarjeta sube sobre la portada y el avatar queda dentro de ella */
+  .perfil__tarjeta {
+    position: relative;
+    z-index: 1;
+    margin-top: -64px;
+    padding: 22px 22px 22px;
+    border-radius: 24px;
+    /* Mismo verde de la banda del inicio, que se aclara hacia abajo, con brillo verde */
+    background: linear-gradient(165deg, #dce6da 0%, #e7ede6 55%, #f4f8f4 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.7),
+      0 20px 44px -18px rgb(43 122 77 / 0.5),
+      0 0 0 1px rgb(43 122 77 / 0.08);
+  }
+
+  .perfil__contenido {
+    padding-top: 22px;
+  }
+
+  .perfil__pestanas {
+    width: fit-content;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    border-bottom: 1px solid var(--linea);
+    gap: 18px;
+    overflow: visible;
+    width: 100%;
+  }
+
+  .perfil__pestana {
+    flex: none;
+    min-height: 48px;
+    padding: 0 2px;
+    border-radius: 0;
+    margin-bottom: -1px;
+    border-bottom: 3px solid transparent;
+  }
+
+  .perfil__pestana[aria-selected='true'] {
+    background: none;
+    box-shadow: none;
+    border-bottom-color: var(--bosque);
+    color: var(--bosque);
+  }
+
+  .perfil__pestana-total {
+    display: inline;
+  }
+
+  .perfil__lista {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+
+/* ============ Mis operaciones ============ */
+.operaciones {
+  display: grid;
+  gap: 14px;
+  max-width: calc(640px + var(--gutter) * 2);
+  padding-block: 8px 40px;
+}
+
+.operaciones__cabeza {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.operaciones__cabeza h1 {
+  font-size: 22px;
+}
+
+.operaciones__pestanas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--fondo);
+  box-shadow: var(--neo-hundido);
+}
+
+.operaciones__pestanas button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--liquen);
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.operaciones__pestanas button[aria-selected='true'] {
+  background: var(--bosque);
+  color: var(--blanco);
+  box-shadow: 0 6px 14px -6px rgb(31 92 58 / 0.6);
+}
+
+.operaciones__lista {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  animation: aparecer 0.35s ease;
+}
+
+.operacion {
+  display: flex;
+  gap: 14px;
+  padding: 12px;
+  border-radius: 20px;
+  background: var(--blanco);
+  box-shadow: var(--neo);
+}
+
+.operacion__foto {
+  display: block;
+  flex: none;
+  width: 104px;
+  height: 104px;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.operacion__foto img {
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  object-fit: contain;
+}
+
+.operacion__datos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.operacion__datos h3 {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.operacion__precio {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.operacion__datos small {
+  color: var(--liquen);
+  font-size: 12.5px;
+}
+
+/* Estado: texto + color (nunca solo color) */
+.estado {
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.estado--ok {
+  background: var(--musgo);
+  color: var(--bosque);
+}
+
+.estado--info {
+  background: #e3f0fb;
+  color: #17507f;
+}
+
+.estado--alerta {
+  background: var(--arena);
+  color: var(--fogata-oscuro);
+}
+
+/* Acción pendiente: contorno naranja */
+.operacion__accion {
+  min-height: 44px;
+  margin-block: 2px;
+  padding-inline: 18px;
+  background: var(--blanco);
+  color: var(--fogata);
+  font-size: 14px;
+  box-shadow: inset 0 0 0 1.5px var(--fogata);
+}
+
+.operaciones__vacio {
+  padding: 32px 16px;
+  color: var(--liquen);
+  text-align: center;
+}
+
+@media (min-width: 900px) {
+  .operaciones {
+    max-width: calc(760px + var(--gutter) * 2);
+    padding-top: 28px;
+  }
+
+  .operacion__foto {
+    width: 120px;
+    height: 120px;
+  }
+}
+
+/* Favoritos */
+.favoritos {
+  display: grid;
+  gap: 14px;
+  padding-block: 8px 40px;
+}
+
+.favoritos__cabeza h1 {
+  font-size: 22px;
+}
+
+.favoritos__cabeza p {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--liquen);
+}
+
+@media (min-width: 900px) {
+  .favoritos__lista .producto__foto {
+    aspect-ratio: 4 / 3;
+    height: auto;
+  }
+}
+
+.favoritos__vacio {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 360px;
+  margin: 32px auto;
+  padding: 0 16px;
+  text-align: center;
+}
+
+.favoritos__vacio > span {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--fondo);
+  box-shadow: var(--neo-hundido);
+  color: var(--fogata);
+}
+
+.favoritos__vacio svg {
+  width: 28px;
+  height: 28px;
+}
+
+.favoritos__vacio h2 {
+  font-size: 18px;
+}
+
+.favoritos__vacio p {
+  color: var(--liquen);
+}
