@@ -15,3 +15,6 @@ keystore.properties
 # Documentación local de trabajo con Claude (no se versiona)
 CLAUDE.md
 PUBLICACION.md
+
+# Documentación y diseños locales (no se versionan)
+docs/
