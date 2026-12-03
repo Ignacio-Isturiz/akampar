@@ -5,6 +5,8 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 EXPOSE 5174
+# Etapa solo de desarrollo (no se despliega): necesita escribir en los volúmenes montados
+# nosemgrep: dockerfile.security.missing-user.missing-user
 CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 
 # --- Build de producción (prerender a HTML estático) ---
