@@ -10,6 +10,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 
+# El API no corre como root
+RUN useradd --system --no-create-home akampar
+USER akampar
+
 EXPOSE 8000
 
 # Producción por defecto; en desarrollo compose lo sobrescribe con `fastapi dev`
