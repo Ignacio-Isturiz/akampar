@@ -7,6 +7,7 @@ Marketplace de artículos deportivos usados para Colombia.
 - `backend/` — API con FastAPI (Python)
 - `frontend/` — App web con React + Vite (TypeScript) + Capacitor
 - `landing/` — Landing de marca (React + Vite prerenderizada a HTML estático, sin Capacitor)
+- `admin/` — Panel de administración (sitio aparte, React + Vite)
 - `database/` — PostgreSQL
 - `compose.yaml` — stack Docker `akampar`, une los módulos anteriores
 
@@ -33,6 +34,47 @@ Los datos de la base viven en el volumen `akampar-db-data`
 (`docker compose down -v` lo borra).
 
 Para levantar solo una parte: `docker compose up db backend`.
+
+## Cuentas y seguridad
+
+El login es propio (FastAPI + PostgreSQL): Argon2id, sesiones con token de acceso de 15 minutos y
+renovación que rota, códigos de 6 dígitos y límites contra fuerza bruta. Las tablas se crean con
+Alembic al arrancar el backend (`alembic upgrade head`).
+
+Variables en `.env` (ver `.env.example`):
+
+- `JWT_SECRET` y `CODE_SECRET`: obligatorios y propios en producción.
+- `SMTP_USER` y `SMTP_PASSWORD` (contraseña de aplicación de Google). Sin contraseña, en
+  desarrollo el código sale en `docker logs akampar-backend`. Tras cambiar `.env`:
+  `docker compose up -d backend`.
+- `APP_ENV=production`: cookie `Secure` (requiere HTTPS). Detrás de un proxy, define
+  `FORWARDED_ALLOW_IPS` con su IP para que los límites usen la IP real del cliente.
+
+## Panel de administración
+
+Sitio aparte (`admin/`), solo web: su código no viaja en las apps de las tiendas. Permite ver,
+buscar, suspender, reactivar y eliminar usuarios, y gestionar categorías, subcategorías y atributos
+(se reordenan arrastrando). La app toma esos cambios en «Vender» y «Buscar» al navegar, al volver a
+ella o en menos de un minuto; la fila de categorías del inicio va por código.
+
+```bash
+cd admin
+npm install
+npm run dev        # http://localhost:5177 (el backend debe estar arriba)
+```
+
+Los administradores solo se nombran desde el servidor. Si el correo ya tiene cuenta, conserva su
+contraseña; si no, indica el nombre y el comando pide una contraseña:
+
+```bash
+docker compose exec backend python -m app.admin_cli crear correo@dominio.com "Nombre Apellido"
+docker compose exec backend python -m app.admin_cli quitar correo@dominio.com
+```
+
+Cada ingreso pide además un código enviado al correo (sin `SMTP_PASSWORD`, sale en
+`docker logs akampar-backend`). La sesión dura 8 horas y es independiente de la de la app.
+En producción publícalo en su propio subdominio con HTTPS (`admin/nginx.conf` solo deja pasar
+`/api/v1/admin/`).
 
 ## Sin Docker
 

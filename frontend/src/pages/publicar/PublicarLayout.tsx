@@ -2,6 +2,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { EsqueletoPagina } from '../../components/Esqueletos'
 import { IconArrowLeft } from '../../components/Icons'
+import { useCatalogo } from '../../hooks/useCatalogo'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { destinoSeguro } from '../../lib/validacion'
 import { useSesion } from '../../lib/sesion'
@@ -14,9 +15,11 @@ export type Entrega = 'persona' | 'envio' | 'ambas'
 export type Borrador = {
   fotos: Foto[]
   titulo: string
+  /** Identificadores estables (slug) de lo elegido en el catálogo del panel. */
   categoria: string
-  marca: string
-  talla: string
+  subcategoria: string
+  /** Valores por identificador de atributo. */
+  atributos: Record<string, string>
   estado: string
   descripcion: string
   precio: number
@@ -27,6 +30,7 @@ export type Borrador = {
 
 export type ContextoPublicar = {
   borrador: Borrador
+  catalogo: ReturnType<typeof useCatalogo>
   cambiar: (parcial: Partial<Borrador>) => void
   agregarFotos: (archivos: File[]) => void
   quitarFoto: (id: string) => void
@@ -39,8 +43,8 @@ const INICIAL: Borrador = {
   fotos: [],
   titulo: '',
   categoria: '',
-  marca: '',
-  talla: '',
+  subcategoria: '',
+  atributos: {},
   estado: '',
   descripcion: '',
   precio: 0,
@@ -67,6 +71,7 @@ export function PublicarLayout() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const { usuario } = useSesion()
+  const catalogo = useCatalogo()
   const [borrador, setBorrador] = useState<Borrador>(INICIAL)
   const [publicado, setPublicado] = useState(false)
   const urls = useRef(new Set<string>())
@@ -109,8 +114,8 @@ export function PublicarLayout() {
   }, [navigate])
 
   const contexto = useMemo<ContextoPublicar>(
-    () => ({ borrador, cambiar, agregarFotos, quitarFoto, hacerPrincipal, publicado, publicar }),
-    [borrador, cambiar, agregarFotos, quitarFoto, hacerPrincipal, publicado, publicar],
+    () => ({ borrador, catalogo, cambiar, agregarFotos, quitarFoto, hacerPrincipal, publicado, publicar }),
+    [borrador, catalogo, cambiar, agregarFotos, quitarFoto, hacerPrincipal, publicado, publicar],
   )
 
   if (!usuario) return <Navigate to={`/ingresar?volver=${encodeURIComponent(destinoSeguro('/publicar'))}`} replace />

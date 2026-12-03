@@ -17,7 +17,7 @@ describe('validaciones de los formularios', () => {
     [validarCorreo, 'ana@correo.com'],
     [validarNombre, 'Ana María'],
     [validarTelefono, '300 123 4567'],
-    [validarContrasenaNueva, 'Segura123'],
+    [validarContrasenaNueva, 'Segura123*'],
     [validarCodigo, '123456'],
   ])('%o acepta «%s»', (validar, valor) => {
     expect(validar(valor)).toBeUndefined()
@@ -35,7 +35,9 @@ describe('validaciones de los formularios', () => {
     [validarTelefono, '1234567890'],
     [validarContrasenaNueva, ''],
     [validarContrasenaNueva, 'corta'],
-    [validarContrasenaNueva, 'sinmayuscula1'],
+    [validarContrasenaNueva, 'sinmayuscula1*'],
+    [validarContrasenaNueva, 'SinEspecial123'],
+    [validarContrasenaNueva, 'Con espacio123'],
     [validarCodigo, ''],
     [validarCodigo, '12a456'],
   ])('%o rechaza «%s»', (validar, valor) => {

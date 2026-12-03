@@ -6,7 +6,7 @@ import { SimplePage } from './SimplePage'
 // IMPORTANTE: deben revisarse con asesoría legal y completarse con la razón social y el NIT
 // antes del lanzamiento, y actualizarse cada vez que la app recoja un dato nuevo.
 
-export const ACTUALIZADO = '30 de noviembre de 2026'
+export const ACTUALIZADO = '3 de diciembre de 2026'
 
 const Correo = () => <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
 
@@ -29,7 +29,12 @@ export function Privacidad() {
       <h2>2. Datos que recogemos</h2>
       <ul>
         <li>
-          <strong>Cuenta:</strong> nombre, correo electrónico y número de teléfono (para verificar tu perfil).
+          <strong>Cuenta:</strong> nombre, correo electrónico, número de celular, ciudad y contraseña (guardada solo
+          como huella irreversible, que nadie puede leer).
+        </li>
+        <li>
+          <strong>Seguridad de la cuenta:</strong> fechas de tus sesiones y huellas de tu correo y dirección IP para
+          frenar intentos de acceso abusivos; estas últimas se borran en pocos días.
         </li>
         <li>
           <strong>Publicaciones:</strong> fotos, descripción, precio, estado del artículo y la zona aproximada de entrega.
@@ -61,7 +66,8 @@ export function Privacidad() {
       <p>
         Con otros usuarios, solo lo necesario para la compra-venta (tu perfil público y tus publicaciones), y con
         proveedores que nos prestan servicios de alojamiento, envío de correos y notificaciones, bajo contratos que los
-        obligan a proteger tus datos. Podemos entregarlos a autoridades cuando la ley lo exija.
+        obligan a proteger tus datos. Los correos de verificación se envían a través de Google (Gmail), cuyos
+        servidores pueden estar fuera de Colombia. Podemos entregar datos a autoridades cuando la ley lo exija.
       </p>
 
       <h2>5. Cuánto tiempo los guardamos</h2>
@@ -114,7 +120,7 @@ export function Terminos() {
 
       <h2>2. Tu cuenta</h2>
       <ul>
-        <li>Debes ser mayor de 18 años y dar datos reales. Verificamos tu teléfono y tu correo.</li>
+        <li>Debes ser mayor de 18 años y dar datos reales. Verificamos tu correo.</li>
         <li>Eres responsable de lo que se haga con tu cuenta. Puedes eliminarla cuando quieras desde la app.</li>
       </ul>
 

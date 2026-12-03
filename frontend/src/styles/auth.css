@@ -718,6 +718,16 @@
   font-size: 14px;
 }
 
+/* Autocompletado del navegador: sin esto pinta un rectángulo azul dentro de la casilla y tapa
+   el borde redondeado. Como su color no se puede sobrescribir, se aplaza indefinidamente. */
+.campo__input:-webkit-autofill,
+.campo__input:-webkit-autofill:hover,
+.campo__input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--noche);
+  caret-color: var(--noche);
+  transition: background-color 600000s step-end;
+}
+
 /* Requisitos de la contraseña */
 .reglas {
   display: flex;
@@ -1262,6 +1272,11 @@
   .formulario__cols {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+  }
+
+  /* Nombre y correo a todo el ancho: en media columna quedaban cortados. */
+  .formulario__cols > .campo:nth-child(-n + 2) {
+    grid-column: 1 / -1;
   }
 
   .campo__control,

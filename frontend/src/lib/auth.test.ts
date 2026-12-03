@@ -1,93 +1,85 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './api'
 import * as auth from './auth'
+import { olvidarTokens } from './sesionApi'
+
+const usuario = { id: '1', nombre: 'Ana', correo: 'ana@correo.com', telefono: null, ciudad: 'Bogotá', proveedor: 'correo' }
+const sesion = { usuario, token: 'acceso', tokenRenovacion: null }
+
+let peticiones: { url: string; init: RequestInit }[]
+let cuerpo: unknown
 
 beforeEach(() => {
-  vi.useFakeTimers()
+  peticiones = []
+  cuerpo = sesion
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    peticiones.push({ url, init })
+    return Response.json(cuerpo)
+  })
 })
-afterEach(() => {
-  vi.useRealTimers()
-})
+afterEach(() => olvidarTokens())
 
-/** Resuelve la espera simulada del servicio. */
-async function resolver<T>(promesa: Promise<T>): Promise<T> {
-  const resultado = promesa.then(
-    (valor) => ({ valor }),
-    (error: unknown) => ({ error }),
-  )
-  await vi.runAllTimersAsync()
-  const r = await resultado
-  if ('error' in r) throw r.error
-  return r.valor
+const ultima = () => {
+  const { url, init } = peticiones.at(-1)!
+  return { url, metodo: init.method, datos: JSON.parse(String(init.body)) }
 }
 
-describe('servicio de cuentas simulado', () => {
-  it('registra, verifica el correo y permite iniciar sesión con los mismos datos', async () => {
-    await resolver(
-      auth.registrar({
-        nombre: ' Ana ',
-        correo: 'Ana@Correo.com',
-        telefono: '3001234567',
-        ciudad: 'Bogotá',
-        contrasena: 'Segura123',
-        aceptaTerminos: '2026-01-01',
-      }),
-    )
-
-    await expect(resolver(auth.verificarCorreo('ana@correo.com', auth.CODIGO_SIMULADO))).resolves.toMatchObject({
+describe('servicio de cuentas', () => {
+  it('inicia sesión y quita los datos vacíos del perfil', async () => {
+    await expect(auth.iniciarSesion(' ana@correo.com ', 'Segura123')).resolves.toMatchObject({
       nombre: 'Ana',
-      ciudad: 'Bogotá',
+      telefono: undefined,
     })
-    await expect(resolver(auth.iniciarSesion('ana@correo.com', 'x'))).resolves.toMatchObject({ nombre: 'Ana' })
-  })
-
-  it('crea un nombre a partir del correo cuando no hubo registro', async () => {
-    await expect(resolver(auth.iniciarSesion('luis.perez@correo.com', 'x'))).resolves.toMatchObject({
-      nombre: 'Luis perez',
-    })
-    await expect(resolver(auth.verificarCorreo('eva@correo.com', auth.CODIGO_SIMULADO))).resolves.toMatchObject({
-      nombre: 'Eva',
+    expect(ultima()).toEqual({
+      url: '/api/v1/auth/login',
+      metodo: 'POST',
+      datos: { correo: 'ana@correo.com', contrasena: 'Segura123', cliente: 'web' },
     })
   })
 
-  it.each(['google', 'apple'] as const)('entra con %s', async (proveedor) => {
-    await expect(resolver(auth.entrarConProveedor(proveedor))).resolves.toMatchObject({ proveedor })
+  it('registra, reenvía y confirma el código', async () => {
+    cuerpo = { registroId: 'r1' }
+    await expect(auth.registrar({} as auth.DatosRegistro)).resolves.toBe('r1')
+    await auth.reenviarCodigoRegistro('ana@correo.com', 'r1')
+    expect(ultima().datos).toEqual({ correo: 'ana@correo.com', registroId: 'r1' })
+    cuerpo = sesion
+    await auth.verificarCorreo('r1', '123456')
+    expect(ultima().datos).toEqual({ registroId: 'r1', codigo: '123456', cliente: 'web' })
   })
 
-  it.each([
-    ['credenciales incorrectas', () => auth.iniciarSesion('error@akampar.com', 'x'), 401],
-    ['correo sin verificar', () => auth.iniciarSesion('sinverificar@akampar.com', 'x'), 403],
-    ['correo en uso', () => auth.registrar({ correo: 'existe@akampar.com' } as auth.DatosRegistro), 409],
-    ['código de correo errado', () => auth.verificarCorreo('a@b.com', '000000'), 400],
-    ['código de recuperación errado', () => auth.verificarCodigoRecuperacion('a@b.com', '000000'), 400],
-    ['contraseña actual errada', () => auth.cambiarContrasena('incorrecta', 'x'), 400],
-    ['borrar cuenta con contraseña errada', () => auth.eliminarCuenta('incorrecta'), 400],
-  ])('falla con %s', async (_caso, accion: () => Promise<unknown>, status) => {
-    await expect(resolver(accion())).rejects.toMatchObject({ status })
+  it('recupera la contraseña en tres pasos', async () => {
+    await auth.solicitarRecuperacion('ana@correo.com')
+    cuerpo = { token: 't' }
+    await expect(auth.verificarCodigoRecuperacion('ana@correo.com', '123456')).resolves.toBe('t')
+    await auth.restablecerContrasena('t', 'Nueva1234')
+    expect(ultima().url).toBe('/api/v1/auth/recuperar/nueva')
   })
 
-  it('completa las operaciones válidas', async () => {
-    await expect(resolver(auth.reenviarCodigo('a@b.com', 'verificacion'))).resolves.toBeUndefined()
-    await expect(resolver(auth.solicitarRecuperacion('a@b.com'))).resolves.toBeUndefined()
-    await expect(resolver(auth.verificarCodigoRecuperacion('a@b.com', auth.CODIGO_SIMULADO))).resolves.toEqual(
-      expect.any(String),
-    )
-    await expect(resolver(auth.restablecerContrasena('token', 'x'))).resolves.toBeUndefined()
-    await expect(resolver(auth.cambiarContrasena('actual', 'x'))).resolves.toBeUndefined()
-    await expect(resolver(auth.eliminarCuenta())).resolves.toBeUndefined()
+  it('cambia la contraseña y elimina la cuenta con la sesión', async () => {
+    await auth.iniciarSesion('ana@correo.com', 'x')
+    await auth.cambiarContrasena('Actual123', 'Nueva1234')
+    expect(new Headers(peticiones.at(-1)!.init.headers).get('Authorization')).toBe('Bearer acceso')
+    await auth.eliminarCuenta('Nueva1234')
+    expect(ultima()).toMatchObject({ url: '/api/v1/cuenta', metodo: 'DELETE' })
+  })
+
+  it('no ofrece todavía Google ni Apple', async () => {
+    expect(auth.SOCIAL_DISPONIBLE).toBe(false)
+    await expect(auth.entrarConProveedor('google')).rejects.toMatchObject({ status: 503 })
   })
 
   it('traduce los errores a mensajes legibles', () => {
     expect(auth.mensajeDeError(new ApiError(400, 'detalle', null))).toBe('detalle')
+    expect(auth.mensajeDeError(new ApiError(503, 'sin cupo', { codigo: 'limite_correos' }))).toBe('sin cupo')
+    expect(auth.mensajeDeError(new ApiError(500, 'Internal Server Error', 'texto'))).toContain('Algo salió mal')
     expect(auth.mensajeDeError(new TypeError('red'))).toContain('conectarnos')
     expect(auth.mensajeDeError(new Error('x'))).toContain('Algo salió mal')
   })
 
-  it('extrae el código de error', () => {
-    expect(auth.codigoDeError(new ApiError(403, 'x', { codigo: auth.CORREO_NO_VERIFICADO }))).toBe(
-      auth.CORREO_NO_VERIFICADO,
-    )
-    expect(auth.codigoDeError(new ApiError(400, 'x', null))).toBeUndefined()
-    expect(auth.codigoDeError(new Error('x'))).toBeUndefined()
+  it('lee los datos del error', () => {
+    expect(auth.datoDeError(new ApiError(403, 'x', { registroId: 'r' }), 'registroId')).toBe('r')
+    expect(auth.datoDeError(new ApiError(400, 'x', { codigo: null }), 'codigo')).toBeUndefined()
+    expect(auth.datoDeError(new ApiError(400, 'x', null), 'codigo')).toBeUndefined()
+    expect(auth.datoDeError(new Error('x'), 'codigo')).toBeUndefined()
   })
 })

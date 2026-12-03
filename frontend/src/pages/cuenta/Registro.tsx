@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { AvisoLegalSocial, BotonesSociales, SeparadorO } from '../../components/auth/BotonesSociales'
 import { EnlaceExterno } from '../../components/EnlaceExterno'
@@ -6,8 +5,7 @@ import { AvisoError, Campo, CampoCiudad, CampoContrasena, Casilla } from '../../
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useFormulario, type Errores } from '../../hooks/useFormulario'
 import { usePasoCorreo } from '../../hooks/usePasoCorreo'
-import { ApiError } from '../../lib/api'
-import { ES_SIMULADO, registrar } from '../../lib/auth'
+import { SOCIAL_DISPONIBLE, registrar } from '../../lib/auth'
 import { URL_PRIVACIDAD, URL_TERMINOS, URL_TRATAMIENTO_DATOS } from '../../lib/legal'
 import { useSesion } from '../../lib/sesion'
 import {
@@ -61,45 +59,41 @@ export function Registro() {
   const [params] = useSearchParams()
   const destino = destinoSeguro(params.get('volver'))
   const f = useFormulario<Valores>(INICIAL, validar)
-  const [correoEnUso, setCorreoEnUso] = useState(false)
   const { enCorreo, irACorreo } = usePasoCorreo()
+  const soloCorreo = enCorreo || !SOCIAL_DISPONIBLE
 
   if (usuario) return <Navigate to={destino} replace />
 
   const crear = f.enviar(async (v) => {
-    setCorreoEnUso(false)
-    try {
-      await registrar({
-        nombre: v.nombre.trim(),
-        correo: v.correo.trim(),
-        telefono: soloDigitosTelefono(v.telefono),
-        ciudad: v.ciudad,
-        contrasena: v.contrasena,
-        aceptaTerminos: new Date().toISOString(),
-      })
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 409) setCorreoEnUso(true)
-      throw e
-    }
-    navigate('/verificar-correo', {
-      state: { correo: v.correo.trim(), volver: destino },
+    const registroId = await registrar({
+      nombre: v.nombre.trim(),
+      correo: v.correo.trim(),
+      telefono: soloDigitosTelefono(v.telefono),
+      ciudad: v.ciudad,
+      contrasena: v.contrasena,
+      aceptaTerminos: new Date().toISOString(),
     })
+    navigate('/verificar-correo', { state: { correo: v.correo.trim(), registroId, volver: destino } })
   })
 
   return (
-    <div className={`acceso ${enCorreo ? 'acceso--correo' : 'acceso--opciones'}`}>
+    <div className={`acceso ${soloCorreo ? 'acceso--correo' : 'acceso--opciones'}`}>
       <h1 className="auth__titulo">Crea tu cuenta</h1>
       <p className="auth__subtitulo">
         <span className="acceso__texto-opciones">Compra, vende y negocia equipo outdoor cerca de ti.</span>
         <span className="acceso__texto-correo">Cuéntanos un poco sobre ti.</span>
       </p>
 
-      <BotonesSociales deshabilitado={f.enviando} />
-      <AvisoLegalSocial className="acceso__legal" />
-      <SeparadorO />
-      <button type="button" className="btn auth__enviar acceso__cta" onClick={irACorreo}>
-        Crear cuenta con correo
-      </button>
+      {SOCIAL_DISPONIBLE && (
+        <>
+          <BotonesSociales deshabilitado={f.enviando} />
+          <AvisoLegalSocial className="acceso__legal" />
+          <SeparadorO />
+          <button type="button" className="btn auth__enviar acceso__cta" onClick={irACorreo}>
+            Crear cuenta con correo
+          </button>
+        </>
+      )}
 
       <form className="formulario acceso__form" onSubmit={crear} noValidate>
         <div className="formulario__cols">
@@ -187,18 +181,7 @@ export function Registro() {
           <EnlaceExterno href={URL_TRATAMIENTO_DATOS}>tratamiento de mis datos</EnlaceExterno> (Ley 1581).
         </Casilla>
 
-        <AvisoError mensaje={f.errorGeneral}>
-          {correoEnUso && (
-            <p className="aviso__acciones">
-              <Link to="/ingresar" className="enlace enlace--fuerte">
-                Iniciar sesión
-              </Link>
-              <Link to="/recuperar" state={{ correo: f.valores.correo.trim() }} className="enlace enlace--fuerte">
-                Recuperar contraseña
-              </Link>
-            </p>
-          )}
-        </AvisoError>
+        <AvisoError mensaje={f.errorGeneral} />
 
         <button type="submit" className="btn auth__enviar" disabled={f.enviando} aria-busy={f.enviando}>
           {f.enviando && <span className="girando girando--claro" aria-hidden />}
@@ -217,11 +200,6 @@ export function Registro() {
         </Link>
       </p>
 
-      {ES_SIMULADO && import.meta.env.DEV && (
-        <p className="nota-dev">
-          Modo simulado: <strong>existe@akampar.com</strong> ya está registrado.
-        </p>
-      )}
     </div>
   )
 }

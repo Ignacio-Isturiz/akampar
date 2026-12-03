@@ -1,11 +1,12 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Usuario } from '../lib/auth'
+import { mantenerAlDia } from '../lib/actualizacion'
 import { SesionContexto } from '../lib/sesion'
+import { cerrarSesion, comprobarSesion, escucharExpiracion, renovarSesion } from '../lib/sesionApi'
 
-// Simulación: el usuario se guarda en localStorage para sobrevivir recargas.
-// Con backend real: web → cookie httpOnly (nada sensible en JS); app nativa → token en
-// almacenamiento seguro del sistema (Keychain / Keystore), no en localStorage.
-const CLAVE = 'akampar:sesion-simulada'
+// Solo se guarda el perfil, para pintar la app al abrirla (también sin conexión). Los tokens
+// no pasan por localStorage: ver `lib/sesionApi.ts`.
+const CLAVE = 'akampar:sesion'
 
 function leer(): Usuario | null {
   try {
@@ -21,23 +22,51 @@ function guardar(usuario: Usuario | null) {
     if (usuario) localStorage.setItem(CLAVE, JSON.stringify(usuario))
     else localStorage.removeItem(CLAVE)
   } catch {
-    // Sin almacenamiento (modo privado): la sesión dura lo que dure la pestaña.
+    // Sin almacenamiento (modo privado): el perfil dura lo que dure la pestaña.
   }
 }
 
 export function SesionProvider({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(leer)
+  const [terminada, setTerminada] = useState(false)
 
   const abrir = useCallback((u: Usuario) => {
     guardar(u)
     setUsuario(u)
+    setTerminada(false)
   }, [])
 
-  const cerrar = useCallback(() => {
+  const olvidar = useCallback(() => {
     guardar(null)
     setUsuario(null)
   }, [])
 
-  const valor = useMemo(() => ({ usuario, abrir, cerrar }), [usuario, abrir, cerrar])
+  const cerrar = useCallback(() => {
+    olvidar()
+    // Sin conexión no se puede avisar al servidor; la sesión local ya quedó cerrada.
+    cerrarSesion().catch(() => {})
+  }, [olvidar])
+
+  // Al abrir la app se confirma con el servidor que la sesión guardada sigue viva.
+  useEffect(() => {
+    const dejar = escucharExpiracion(() => {
+      olvidar()
+      setTerminada(true)
+    })
+    if (leer()) {
+      renovarSesion()
+        .then((u) => {
+          if (u) abrir(u) // si terminó, ya avisó `escucharExpiracion`
+        })
+        .catch(() => {})
+    }
+    return dejar
+  }, [abrir, olvidar])
+
+  // Con sesión abierta se confirma cada tanto: el panel puede suspender o eliminar la cuenta.
+  const conSesion = usuario !== null
+  useEffect(() => (conSesion ? mantenerAlDia(() => void comprobarSesion()) : undefined), [conSesion])
+
+  const valor = useMemo(() => ({ usuario, terminada, abrir, cerrar }), [usuario, terminada, abrir, cerrar])
   return <SesionContexto.Provider value={valor}>{children}</SesionContexto.Provider>
 }

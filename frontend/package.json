@@ -23,6 +23,7 @@
     "@capacitor/core": "^9.0.0",
     "@capacitor/ios": "^9.0.0",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+    "capacitor-secure-storage-plugin": "^0.15.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^7.18.7"

@@ -1,0 +1,20 @@
+services:
+  admin:
+    # Como la app web, no arranca por defecto: en desarrollo usa `npm run dev` en admin/.
+    #   docker compose --profile docker up admin
+    profiles: ["docker"]
+    build:
+      context: .
+      target: dev
+    image: akampar-admin
+    container_name: akampar-admin
+    environment:
+      API_PROXY_TARGET: http://backend:8000
+      VITE_USE_POLLING: "true"
+    ports:
+      - "5177:5177"
+    volumes:
+      - ./:/app
+      - /app/node_modules
+    depends_on:
+      - backend

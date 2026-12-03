@@ -34,6 +34,7 @@ jobs:
           cache-dependency-path: |
             frontend/package-lock.json
             landing/package-lock.json
+            admin/package-lock.json
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.14'
@@ -43,6 +44,8 @@ jobs:
         working-directory: frontend
       - run: npm ci
         working-directory: landing
+      - run: npm ci
+        working-directory: admin
       - run: pip install -r backend/requirements-dev.txt
       - id: gate
         run: node calidad/gate.mjs

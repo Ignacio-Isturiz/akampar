@@ -1,19 +1,7 @@
-import { ApiError } from './api'
+import { api, ApiError } from './api'
+import { aplicarSesion, apiConSesion, olvidarTokens, tipoCliente, type RespuestaSesion } from './sesionApi'
 
-/**
- * Servicio de cuentas — HOY SIMULADO (no hay backend de autenticación todavía).
- *
- * Las vistas solo hablan con estas funciones. Cuando exista el backend, cada una pasa a
- * llamar a `api('/api/auth/...')` (ver el comentario «Backend:» de cada función) sin tocar
- * las pantallas. Los errores ya se lanzan como `ApiError`, igual que lo hará `api()`.
- *
- * Casos de prueba de la simulación:
- * - Código de verificación / recuperación válido: `123456`.
- * - `error@akampar.com` → credenciales incorrectas.
- * - `sinverificar@akampar.com` → cuenta con el correo sin confirmar.
- * - `existe@akampar.com` → al registrarse, el correo ya está en uso.
- * - Contraseña actual `incorrecta` → falla el cambio de contraseña.
- */
+/** Servicio de cuentas: las pantallas solo hablan con estas funciones. */
 
 export type Proveedor = 'correo' | 'google' | 'apple'
 
@@ -36,123 +24,80 @@ export type DatosRegistro = {
   aceptaTerminos: string
 }
 
-export const CODIGO_SIMULADO = '123456'
-export const ES_SIMULADO = true
+/**
+ * Google y Apple: el backend ya verifica sus tokens, pero faltan las credenciales y el plugin
+ * nativo. Hasta entonces sus botones no se muestran.
+ */
+export const SOCIAL_DISPONIBLE: boolean = false
 
-/** Código de error que el backend devolverá en `body.codigo`. */
+/** Código de error que el backend devuelve en `body.codigo`. */
 export const CORREO_NO_VERIFICADO = 'correo_no_verificado'
 
-// randomUUID solo existe en contextos seguros (HTTPS o localhost); al probar por IP en HTTP no.
-const nuevoId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
-const esperar = (ms = 700) => new Promise((r) => setTimeout(r, ms))
-const normalizar = (correo: string) => correo.trim().toLowerCase()
-const fallo = (status: number, mensaje: string, codigo?: string) => new ApiError(status, mensaje, { detail: mensaje, codigo })
-const nombreDesdeCorreo = (correo: string) => {
-  const base = correo.split('@')[0].replace(/[._-]+/g, ' ')
-  return base.charAt(0).toUpperCase() + base.slice(1)
+const enviar = <T>(path: string, datos: object) => api<T>(path, { method: 'POST', body: JSON.stringify(datos) })
+
+async function abrirSesion(path: string, datos: object): Promise<Usuario> {
+  return aplicarSesion(await enviar<RespuestaSesion>(path, { ...datos, cliente: tipoCliente() }))
 }
 
-// Registros esperando confirmar el correo (solo en memoria mientras se simula).
-const pendientes = new Map<string, Usuario>()
-
-/** Backend: POST /api/auth/login { correo, contrasena } → { usuario, token } */
-export async function iniciarSesion(correo: string, _contrasena: string): Promise<Usuario> {
-  await esperar()
-  const c = normalizar(correo)
-  if (c === 'error@akampar.com') throw fallo(401, 'Correo o contraseña incorrectos.')
-  if (c === 'sinverificar@akampar.com') {
-    throw fallo(403, 'Confirma tu correo para continuar.', CORREO_NO_VERIFICADO)
-  }
-  return pendientes.get(c) ?? { id: nuevoId(), nombre: nombreDesdeCorreo(c), correo: c, proveedor: 'correo' }
+export function iniciarSesion(correo: string, contrasena: string): Promise<Usuario> {
+  return abrirSesion('/api/v1/auth/login', { correo: correo.trim(), contrasena })
 }
 
-/**
- * Backend: Google Identity Services / Sign in with Apple (web) o el plugin nativo de cada
- * uno en Capacitor → POST /api/auth/{proveedor} { id_token } → { usuario, token }.
- * Apple solo entrega el nombre la primera vez y puede ocultar el correo (relay).
- */
-export async function entrarConProveedor(proveedor: Exclude<Proveedor, 'correo'>): Promise<Usuario> {
-  await esperar(900)
-  return {
-    id: nuevoId(),
-    nombre: proveedor === 'google' ? 'Juan Pérez' : 'Usuario de Apple',
-    correo: proveedor === 'google' ? 'juan@gmail.com' : 'oculto@privaterelay.appleid.com',
-    proveedor,
-  }
+export async function entrarConProveedor(_proveedor: Exclude<Proveedor, 'correo'>): Promise<Usuario> {
+  throw new ApiError(503, 'Esta forma de ingreso todavía no está disponible.', null)
 }
 
-/** Backend: POST /api/auth/registro DatosRegistro → 201 (envía el código al correo) */
-export async function registrar(datos: DatosRegistro): Promise<void> {
-  await esperar()
-  const correo = normalizar(datos.correo)
-  if (correo === 'existe@akampar.com') throw fallo(409, 'Ya existe una cuenta con este correo. Inicia sesión o recupera tu contraseña.')
-  pendientes.set(correo, {
-    id: nuevoId(),
-    nombre: datos.nombre.trim(),
-    correo,
-    telefono: datos.telefono,
-    ciudad: datos.ciudad,
-    proveedor: 'correo',
-  })
+/** Envía el código al correo y devuelve el identificador necesario para confirmarlo. */
+export async function registrar(datos: DatosRegistro): Promise<string> {
+  return (await enviar<{ registroId: string }>('/api/v1/auth/registro', datos)).registroId
 }
 
-/** Backend: POST /api/auth/verificar-correo { correo, codigo } → { usuario, token } */
-export async function verificarCorreo(correo: string, codigo: string): Promise<Usuario> {
-  await esperar()
-  if (codigo !== CODIGO_SIMULADO) throw fallo(400, 'El código no es correcto o ya venció. Revisa el correo o pide uno nuevo.')
-  const c = normalizar(correo)
-  return pendientes.get(c) ?? { id: nuevoId(), nombre: nombreDesdeCorreo(c), correo: c, proveedor: 'correo' }
+export function verificarCorreo(registroId: string, codigo: string): Promise<Usuario> {
+  return abrirSesion('/api/v1/auth/verificar-correo', { registroId, codigo })
 }
 
-/** Backend: POST /api/auth/reenviar-codigo { correo, motivo } (con límite de envíos) */
-export async function reenviarCodigo(_correo: string, _motivo: 'verificacion' | 'recuperacion'): Promise<void> {
-  await esperar(500)
+export async function reenviarCodigoRegistro(correo: string, registroId: string): Promise<void> {
+  await enviar('/api/v1/auth/reenviar-codigo', { correo, registroId })
 }
 
-/**
- * Backend: POST /api/auth/recuperar { correo } → 202 siempre, exista o no la cuenta,
- * para no revelar qué correos están registrados.
- */
-export async function solicitarRecuperacion(_correo: string): Promise<void> {
-  await esperar()
+/** Responde igual exista o no la cuenta. También sirve para reenviar el código. */
+export async function solicitarRecuperacion(correo: string): Promise<void> {
+  await enviar('/api/v1/auth/recuperar', { correo })
 }
 
-/** Backend: POST /api/auth/recuperar/verificar { correo, codigo } → { token } (de un solo uso, corta duración) */
-export async function verificarCodigoRecuperacion(_correo: string, codigo: string): Promise<string> {
-  await esperar()
-  if (codigo !== CODIGO_SIMULADO) throw fallo(400, 'El código no es correcto o ya venció. Pide uno nuevo si lo necesitas.')
-  return nuevoId()
+/** Devuelve el token de un solo uso para crear la contraseña nueva. */
+export async function verificarCodigoRecuperacion(correo: string, codigo: string): Promise<string> {
+  return (await enviar<{ token: string }>('/api/v1/auth/recuperar/verificar', { correo, codigo })).token
 }
 
-/** Backend: POST /api/auth/recuperar/nueva { token, contrasena } (cierra las demás sesiones) */
-export async function restablecerContrasena(_token: string, _contrasena: string): Promise<void> {
-  await esperar()
+/** Cierra todas las sesiones de la cuenta. */
+export async function restablecerContrasena(token: string, contrasena: string): Promise<void> {
+  await enviar('/api/v1/auth/recuperar/nueva', { token, contrasena })
 }
 
-/** Backend: POST /api/cuenta/contrasena { actual, nueva } (requiere sesión) */
-export async function cambiarContrasena(actual: string, _nueva: string): Promise<void> {
-  await esperar()
-  if (actual === 'incorrecta') throw fallo(400, 'La contraseña actual no es correcta.')
+export async function cambiarContrasena(actual: string, nueva: string): Promise<void> {
+  await apiConSesion('/api/v1/cuenta/contrasena', { method: 'POST', body: JSON.stringify({ actual, nueva }) })
 }
 
-/**
- * Backend: DELETE /api/cuenta { contrasena? } (requiere sesión). Borra perfil, publicaciones,
- * fotos, mensajes, favoritos y reseñas; conserva solo lo que exige la ley (ver privacidad).
- */
+/** Borra la cuenta y sus datos en el servidor. */
 export async function eliminarCuenta(contrasena?: string): Promise<void> {
-  await esperar(900)
-  if (contrasena === 'incorrecta') throw fallo(400, 'La contraseña no es correcta.')
+  await apiConSesion('/api/v1/cuenta', { method: 'DELETE', body: JSON.stringify({ contrasena }) })
+  await olvidarTokens()
 }
 
 /** Mensaje legible para cualquier error de las funciones de arriba. */
 export function mensajeDeError(error: unknown): string {
-  if (error instanceof ApiError) return error.message
+  if (error instanceof ApiError && error.status < 500) return error.message
+  if (error instanceof ApiError && datoDeError(error, 'codigo')) return error.message
   if (error instanceof TypeError) return 'No pudimos conectarnos. Revisa tu conexión e inténtalo de nuevo.'
   return 'Algo salió mal. Inténtalo de nuevo en un momento.'
 }
 
-export function codigoDeError(error: unknown): string | undefined {
+/** Campo de texto del cuerpo de un error del API. */
+export function datoDeError(error: unknown, campo: 'codigo' | 'registroId'): string | undefined {
   if (!(error instanceof ApiError)) return undefined
   const body = error.body
-  return typeof body === 'object' && body !== null && 'codigo' in body && typeof body.codigo === 'string' ? body.codigo : undefined
+  if (typeof body !== 'object' || body === null) return undefined
+  const valor = (body as Record<string, unknown>)[campo]
+  return typeof valor === 'string' ? valor : undefined
 }

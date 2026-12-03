@@ -7,3 +7,4 @@ include:
   - backend/compose.yaml
   - frontend/compose.yaml
   - landing/compose.yaml
+  - admin/compose.yaml

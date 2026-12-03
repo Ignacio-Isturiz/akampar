@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { IconArrowLeft, IconArrowRight, IconClose, IconSearch, IconStar } from '../components/Icons'
 import { ListingCard } from '../components/ListingCard'
 import {
-  CATEGORIAS_BUSQUEDA,
+  CATEGORIAS_EJEMPLO,
   COLORES,
   contarActivos,
   DISTANCIAS,
@@ -17,6 +17,7 @@ import {
   type Orden,
 } from '../data/busqueda'
 import { UBICACION } from '../data/mock'
+import { useCatalogo } from '../hooks/useCatalogo'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 // Web: 4 columnas × 8 filas (32); móvil: 8 (2 × 4).
@@ -49,14 +50,16 @@ function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
   )
 }
 
-function Casillas({ valores, marcadas, onCambio }: { valores: readonly string[]; marcadas: string[]; onCambio: (v: string) => void }) {
+type CasillasProps = { valores: readonly string[]; marcadas: string[]; onCambio: (v: string) => void; nombre?: (v: string) => string }
+
+function Casillas({ valores, marcadas, onCambio, nombre = (v) => v }: CasillasProps) {
   return (
     <ul className="filtro__lista">
       {valores.map((v) => (
         <li key={v}>
           <label className="casilla">
             <input type="checkbox" checked={marcadas.includes(v)} onChange={() => onCambio(v)} />
-            <span>{v}</span>
+            <span>{nombre(v)}</span>
           </label>
         </li>
       ))}
@@ -87,25 +90,46 @@ function Interruptor({ texto, activo, onCambio }: { texto: string; activo: boole
   )
 }
 
+/** Las categorías activas del panel; mientras llegan, las de las publicaciones de ejemplo. */
+function useCategorias() {
+  const categorias = useCatalogo().categorias ?? CATEGORIAS_EJEMPLO
+  return {
+    slugs: categorias.map((c) => c.slug),
+    nombreDe: (slug: string) => categorias.find((c) => c.slug === slug)?.nombre ?? '',
+  }
+}
+
+/**
+ * Filtros elegidos. Otra categoría en la dirección empieza de cero; si solo cambió el catálogo
+ * (llegó, o el panel quitó algo), se conserva lo demás que la persona marcó.
+ */
+function useOpciones(pedida: string | null, categoria: string | undefined) {
+  const inicial = (): Opciones => ({ ...FILTROS_VACIOS, categorias: categoria ? [categoria] : [] })
+  const [opc, setOpc] = useState<Opciones>(inicial)
+  const [aplicada, setAplicada] = useState({ pedida, categoria })
+  if (pedida !== aplicada.pedida || categoria !== aplicada.categoria) {
+    setAplicada({ pedida, categoria })
+    if (pedida !== aplicada.pedida) setOpc(inicial())
+    else if (categoria) setOpc((o) => ({ ...o, categorias: [categoria] }))
+  }
+  return [opc, setOpc] as const
+}
+
 /** Buscar: filtros a la izquierda (panel con scroll propio) y resultados a la derecha (otro scroll). En móvil, los filtros van en un cajón. */
 export function Buscar() {
   const [params] = useSearchParams()
   const q = params.get('q')?.slice(0, 80) ?? ''
-  // `?categoria=` llega desde categorías, colecciones y banners; solo se aceptan nombres conocidos
-  const categoria = CATEGORIAS_BUSQUEDA.find((c) => c === params.get('categoria'))
-  const inicial = (): Opciones => ({ ...FILTROS_VACIOS, categorias: categoria ? [categoria] : [] })
-  const [opc, setOpc] = useState<Opciones>(inicial)
-  const [categoriaAplicada, setCategoriaAplicada] = useState(categoria)
-  if (categoria !== categoriaAplicada) {
-    setCategoriaAplicada(categoria)
-    setOpc(inicial())
-  }
+  const { slugs, nombreDe } = useCategorias()
+  // `?categoria=` llega desde categorías, colecciones y banners; solo se aceptan las conocidas
+  const categoria = slugs.find((c) => c === params.get('categoria'))
+  const [opc, setOpc] = useOpciones(params.get('categoria'), categoria)
   const [orden, setOrden] = useState<Orden>('cercanos')
   const [cajon, setCajon] = useState(false)
   const idOrden = useId()
   useDocumentTitle(q ? `${q} · Buscar · Akampar` : 'Buscar · Akampar')
 
-  const filtros: Filtros = { q, ...opc }
+  // Una categoría que el panel quitó deja de filtrar.
+  const filtros: Filtros = { q, ...opc, categorias: opc.categorias.filter((c) => slugs.includes(c)) }
   const resultados = buscar(filtros, orden)
   const activos = contarActivos(filtros)
 
@@ -155,7 +179,7 @@ export function Buscar() {
         </div>
 
         <Grupo titulo="Categoría">
-          <Casillas valores={CATEGORIAS_BUSQUEDA} marcadas={opc.categorias} onCambio={(v) => cambiar({ categorias: alternar(opc.categorias, v) })} />
+          <Casillas valores={slugs} nombre={nombreDe} marcadas={filtros.categorias} onCambio={(v) => cambiar({ categorias: alternar(filtros.categorias, v) })} />
         </Grupo>
 
         <Grupo titulo="Precio (COP)">
@@ -261,7 +285,7 @@ export function Buscar() {
       <section ref={panel} className="buscar__resultados" aria-labelledby="buscar-titulo">
         <header className="buscar__cabeza">
           <div>
-            <h1 id="buscar-titulo">{q || (opc.categorias.length === 1 ? opc.categorias[0] : 'Todo el equipo')}</h1>
+            <h1 id="buscar-titulo">{q || (filtros.categorias.length === 1 ? nombreDe(filtros.categorias[0]) : 'Todo el equipo')}</h1>
             <p aria-live="polite">
               {resultados.length} {resultados.length === 1 ? 'resultado' : 'resultados'} cerca de {UBICACION.zona.split(',')[0]}
             </p>

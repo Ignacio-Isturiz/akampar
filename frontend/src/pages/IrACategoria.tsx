@@ -5,5 +5,6 @@ import { categoriaDeSlug } from '../data/busqueda'
 export function IrACategoria() {
   const categoria = categoriaDeSlug(useParams().slug)
   // `replace`: «atrás» vuelve a la pantalla anterior, no a esta redirección
+  // «Buscar» ignora la categoría si el panel ya no la tiene.
   return <Navigate to={categoria ? `/buscar?categoria=${encodeURIComponent(categoria)}` : '/buscar'} replace />
 }
