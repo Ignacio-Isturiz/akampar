@@ -37,21 +37,25 @@ const montar = (rutas) => rutas.map((r) => `-v "${raiz}/${r}:/src/${r}:ro"`).joi
 const docker = (montajes, argumentos) => `docker run --rm ${montajes} -w /src ${argumentos}`
 
 // Semgrep solo recibe lo que analiza: montar todo el repositorio (node_modules incluido) lo atasca.
-const CODIGO = ['backend/app', 'frontend/src', 'landing/src', '.github']
-const CONFIG = ['backend/Dockerfile', 'frontend/Dockerfile', 'landing/Dockerfile', 'frontend/nginx.conf', 'landing/nginx.conf']
+const CODIGO = ['backend/app', 'frontend/src', 'landing/src', 'admin/src', '.github']
+const CONFIG = ['backend/Dockerfile', 'frontend/Dockerfile', 'landing/Dockerfile', 'frontend/nginx.conf', 'landing/nginx.conf', 'admin/Dockerfile', 'admin/nginx.conf']
 
 // `aviso: true` informa pero no bloquea. `docker: true` necesita Docker en marcha.
 const PASOS = [
   { area: 'Calidad', nombre: 'Lint frontend (bugs, complejidad, reglas peligrosas)', carpeta: 'frontend', comando: 'npm run lint' },
   { area: 'Calidad', nombre: 'Lint landing', carpeta: 'landing', comando: 'npm run lint' },
+  { area: 'Calidad', nombre: 'Lint panel de administración', carpeta: 'admin', comando: 'npm run lint' },
   { area: 'Calidad', nombre: 'Lint backend (ruff: bugs, bandit, complejidad)', carpeta: 'backend', comando: `${python} -m ruff check .` },
   { area: 'Compilación', nombre: 'Tipos y build frontend', carpeta: 'frontend', comando: 'npm run build' },
   { area: 'Compilación', nombre: 'Tipos y build landing', carpeta: 'landing', comando: 'npm run build' },
+  { area: 'Compilación', nombre: 'Tipos y build panel', carpeta: 'admin', comando: 'npm run build' },
+  { area: 'Pruebas', nombre: 'Pruebas unitarias panel (cobertura ≥ 80 %)', carpeta: 'admin', comando: 'npm run test:cov' },
   { area: 'Pruebas', nombre: 'Pruebas unitarias frontend (cobertura ≥ 80 %)', carpeta: 'frontend', comando: 'npm run test:cov' },
   { area: 'Pruebas', nombre: 'Pruebas unitarias backend (cobertura ≥ 80 %)', carpeta: 'backend', comando: `${python} -m pytest -q --cov` },
-  { area: 'Duplicación', nombre: 'Código duplicado ≤ 3 %', comando: `npx --yes ${JSCPD} frontend/src landing/src backend/app` },
+  { area: 'Duplicación', nombre: 'Código duplicado ≤ 3 %', comando: `npx --yes ${JSCPD} frontend/src landing/src admin/src backend/app` },
   { area: 'Vulnerabilidades', nombre: 'Dependencias de producción frontend (alta o crítica)', carpeta: 'frontend', comando: 'npm audit --omit=dev --audit-level=high' },
   { area: 'Vulnerabilidades', nombre: 'Dependencias de producción landing (alta o crítica)', carpeta: 'landing', comando: 'npm audit --omit=dev --audit-level=high' },
+  { area: 'Vulnerabilidades', nombre: 'Dependencias de producción panel (alta o crítica)', carpeta: 'admin', comando: 'npm audit --omit=dev --audit-level=high' },
   { area: 'Vulnerabilidades', nombre: 'Dependencias backend (pip-audit)', carpeta: 'backend', comando: `${python} -m pip_audit -r requirements.txt` },
   {
     area: 'Seguridad',

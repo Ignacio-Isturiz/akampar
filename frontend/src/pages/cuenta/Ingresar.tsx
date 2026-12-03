@@ -4,7 +4,7 @@ import { AvisoError, Campo, CampoContrasena } from '../../components/auth/Campos
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useFormulario, type Errores } from '../../hooks/useFormulario'
 import { usePasoCorreo } from '../../hooks/usePasoCorreo'
-import { CORREO_NO_VERIFICADO, ES_SIMULADO, codigoDeError, iniciarSesion, reenviarCodigo } from '../../lib/auth'
+import { CORREO_NO_VERIFICADO, SOCIAL_DISPONIBLE, datoDeError, iniciarSesion } from '../../lib/auth'
 import { useSesion } from '../../lib/sesion'
 import { destinoSeguro, validarCorreo } from '../../lib/validacion'
 
@@ -18,12 +18,13 @@ const validar = (v: Valores): Errores<Valores> => ({
 
 export function Ingresar() {
   useDocumentTitle('Iniciar sesión · Akampar')
-  const { usuario, abrir } = useSesion()
+  const { usuario, terminada, abrir } = useSesion()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const destino = destinoSeguro(params.get('volver'))
   const f = useFormulario<Valores>({ correo: '', contrasena: '' }, validar)
   const { enCorreo, irACorreo } = usePasoCorreo()
+  const soloCorreo = enCorreo || !SOCIAL_DISPONIBLE
 
   // Con sesión (o al terminar de entrar) se va a donde quería ir.
   if (usuario) return <Navigate to={destino} replace />
@@ -32,28 +33,33 @@ export function Ingresar() {
     try {
       abrir(await iniciarSesion(correo, contrasena))
     } catch (e) {
-      if (codigoDeError(e) !== CORREO_NO_VERIFICADO) throw e
-      await reenviarCodigo(correo, 'verificacion')
-      navigate('/verificar-correo', { state: { correo: correo.trim(), volver: destino } })
+      if (datoDeError(e, 'codigo') !== CORREO_NO_VERIFICADO) throw e
+      // El servidor ya envió un código nuevo junto con este aviso.
+      const registroId = datoDeError(e, 'registroId')
+      navigate('/verificar-correo', { state: { correo: correo.trim(), registroId, volver: destino } })
     }
   })
 
   const conVolver = (ruta: string) => (destino !== '/' ? `${ruta}?volver=${encodeURIComponent(destino)}` : ruta)
 
   return (
-    <div className={`acceso ${enCorreo ? 'acceso--correo' : 'acceso--opciones'}`}>
+    <div className={`acceso ${soloCorreo ? 'acceso--correo' : 'acceso--opciones'}`}>
       <h1 className="auth__titulo">Bienvenido</h1>
       <p className="auth__subtitulo">
         <span className="acceso__texto-opciones">Compra, vende y negocia equipo outdoor.</span>
         <span className="acceso__texto-correo">Ingresa con tu correo y contraseña.</span>
       </p>
 
-      <BotonesSociales deshabilitado={f.enviando} />
-      <AvisoLegalSocial className="acceso__legal" />
-      <SeparadorO />
-      <button type="button" className="btn auth__enviar acceso__cta" onClick={irACorreo}>
-        Iniciar sesión con correo
-      </button>
+      {SOCIAL_DISPONIBLE && (
+        <>
+          <BotonesSociales deshabilitado={f.enviando} />
+          <AvisoLegalSocial className="acceso__legal" />
+          <SeparadorO />
+          <button type="button" className="btn auth__enviar acceso__cta" onClick={irACorreo}>
+            Iniciar sesión con correo
+          </button>
+        </>
+      )}
 
       <form className="formulario acceso__form" onSubmit={entrar} noValidate>
         <Campo
@@ -88,7 +94,7 @@ export function Ingresar() {
           </Link>
         </div>
 
-        <AvisoError mensaje={f.errorGeneral} />
+        <AvisoError mensaje={f.errorGeneral || (terminada ? 'Tu sesión terminó. Inicia sesión de nuevo.' : null)} />
 
         <button type="submit" className="btn auth__enviar" disabled={f.enviando} aria-busy={f.enviando}>
           {f.enviando && <span className="girando girando--claro" aria-hidden />}
@@ -102,12 +108,6 @@ export function Ingresar() {
           Crea una
         </Link>
       </p>
-      {ES_SIMULADO && import.meta.env.DEV && (
-        <p className="nota-dev">
-          Modo simulado: cualquier correo entra. <strong>error@akampar.com</strong> falla y{' '}
-          <strong>sinverificar@akampar.com</strong> pide confirmar el correo.
-        </p>
-      )}
     </div>
   )
 }

@@ -36,7 +36,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   const response = await fetch(apiUrl(path), { ...init, headers })
   const isJson = response.headers.get('Content-Type')?.includes('application/json') ?? false
-  const body: unknown = isJson ? await response.json() : await response.text()
+  // Un 204 no trae cuerpo, aunque anuncie JSON.
+  const body: unknown = response.status === 204 ? undefined : isJson ? await response.json() : await response.text()
 
   if (!response.ok) {
     const detail =

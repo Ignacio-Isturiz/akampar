@@ -94,13 +94,12 @@ export function RecuperarCodigo() {
       <h1 className="auth__titulo">Revisa tu correo</h1>
       {/* Mismo texto exista o no la cuenta: no revela qué correos están registrados. */}
       <p className="auth__subtitulo">
-        Si hay una cuenta con <strong>{ocultarCorreo(correo)}</strong>, te llegará un código de 6 dígitos. Vence en 15
+        Si hay una cuenta con <strong>{ocultarCorreo(correo)}</strong>, te llegará un código de 6 dígitos. Vence en 10
         minutos.
       </p>
 
       <PasoCodigo
-        correo={correo}
-        motivo="recuperacion"
+        onReenviar={() => solicitarRecuperacion(correo)}
         textoBoton="Continuar"
         onVerificar={async (codigo) => {
           const token = await verificarCodigoRecuperacion(correo, codigo)

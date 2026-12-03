@@ -133,14 +133,8 @@
   outline: 0;
 }
 
-.publicar__campo [aria-invalid='true'] {
+.publicar__campo :is(input, select, textarea)[aria-invalid='true'] {
   border-color: var(--error);
-}
-
-.publicar__fila {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
 }
 
 .publicar__error {
@@ -172,17 +166,29 @@
 }
 
 .publicar__chip {
+  /* Contiene el radio oculto: suelto, ensanchaba toda la página en el celular. */
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: 8px;
+  /* El panel admite nombres largos: se parten en dos líneas y asoma la ficha siguiente. */
+  max-width: 85%;
   min-height: 48px;
-  padding: 0 16px 0 10px;
+  padding: 6px 16px;
   border: 1.5px solid var(--linea);
   border-radius: 999px;
   background: var(--blanco);
   font-weight: 700;
+  text-align: center;
   cursor: pointer;
+}
+
+/* Datos que pide cada categoría: en columnas cuando caben. */
+.publicar__atributos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 16px 12px;
 }
 
 .publicar__chip input {

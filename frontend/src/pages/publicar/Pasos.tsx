@@ -1,9 +1,13 @@
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react'
-import { Link, Navigate, useNavigate, useOutletContext } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate, useOutletContext } from 'react-router'
 import { EnlaceExterno } from '../../components/EnlaceExterno'
 import { IconArrowLeft, IconCheckCircle, IconClose, IconInfo, IconPin, IconPlus } from '../../components/Icons'
-import { CATEGORIAS, UBICACION, formatoPrecio } from '../../data/mock'
+import { UBICACION, formatoPrecio } from '../../data/mock'
+import { elegida, ficha as fichaCatalogo, seleccionValida, type Categoria } from '../../lib/catalogo'
 import { URL_PRIVACIDAD, URL_TERMINOS } from '../../lib/legal'
+import { PROHIBIDO } from '../../lib/prohibido'
+import { CamposCategoria } from './CamposCategoria'
+import { MensajeError } from './MensajeError'
 import { MAX_FOTOS, type Borrador, type ContextoPublicar, type Entrega } from './PublicarLayout'
 
 const ESTADOS = ['Como nuevo', 'Buen estado', 'Usado', 'Para reparar']
@@ -14,20 +18,16 @@ const ENTREGAS: { valor: Entrega; etiqueta: string }[] = [
 ]
 const ETIQUETA_ENTREGA: Record<Entrega, string> = { persona: 'Entrega en persona', envio: 'Envío', ambas: 'Entrega y envío' }
 
-// Filtro básico de catálogo prohibido (Apple 1.2 / Google UGC). La moderación real va en el backend.
-const PROHIBIDO = /\b(armas? de fuego|pistolas?|revolver|revólver|rifles?|municion(?:es)?|munición|marihuana|cocaina|cocaína|drogas?|falsificad[oa]s?|replicas? de marca|réplicas? de marca)\b/i
-
 const puntos = (n: number) => (n ? new Intl.NumberFormat('es-CO').format(n) : '')
 const soloNumero = (v: string) => Number(v.replace(/\D/g, '').slice(0, 9))
 
 function erroresInfo(b: Borrador) {
-  const e: Partial<Record<'titulo' | 'categoria' | 'estado' | 'descripcion', string>> = {}
+  const e: Partial<Record<'titulo' | 'estado' | 'descripcion', string>> = {}
   if (b.titulo.trim().length < 5) e.titulo = 'Escribe un título de al menos 5 caracteres'
   else if (PROHIBIDO.test(b.titulo)) e.titulo = 'Este tipo de artículo no está permitido en Akampar'
-  if (!b.categoria) e.categoria = 'Elige una categoría'
   if (!b.estado) e.estado = 'Elige el estado del artículo'
   if (b.descripcion.trim().length < 10) e.descripcion = 'Cuenta un poco más (mínimo 10 caracteres)'
-  else if (PROHIBIDO.test(b.descripcion)) e.descripcion = 'La descripción incluye contenido no permitido en Akampar'
+  else if (PROHIBIDO.test(b.descripcion)) e.descripcion = 'La publicación incluye contenido no permitido en Akampar'
   return e
 }
 
@@ -39,8 +39,23 @@ function erroresPrecio(b: Borrador) {
 }
 
 const useCtx = () => useOutletContext<ContextoPublicar>()
-const nombreCategoria = (slug: string) => CATEGORIAS.find((c) => c.slug === slug)?.nombre ?? ''
-const tituloCompleto = (b: Borrador) => (b.talla.trim() ? `${b.titulo.trim()}, talla ${b.talla.trim()}` : b.titulo.trim())
+/** Falta algo del paso 2. Sin catálogo aún (null) no se puede juzgar la categoría. */
+const infoIncompleta = (b: Borrador, categorias: Categoria[] | null) =>
+  Object.keys(erroresInfo(b)).length > 0 || (categorias !== null && !seleccionValida(categorias, b))
+
+/** Las categorías se piden al servidor: mientras llegan, o si no hay conexión, se explica. */
+function SinCategorias({ fallo, vacio, reintentar }: { fallo: boolean; vacio: boolean; reintentar: () => void }) {
+  if (vacio) return <p className="publicar__nota">Por ahora no hay categorías disponibles para publicar.</p>
+  if (!fallo) return <p className="publicar__nota" role="status">Cargando categorías…</p>
+  return (
+    <div role="alert">
+      <p className="publicar__error">No pudimos cargar las categorías. Revisa tu conexión.</p>
+      <button type="button" className="btn btn--contorno" onClick={reintentar}>
+        Reintentar
+      </button>
+    </div>
+  )
+}
 
 /** Tarjeta «Así lo verán los compradores» (solo web, a la derecha de los pasos). */
 function TarjetaPrevia({ b }: { b: Borrador }) {
@@ -62,14 +77,6 @@ function TarjetaPrevia({ b }: { b: Borrador }) {
 
 function Pie({ children }: { children: ReactNode }) {
   return <div className="publicar__pie">{children}</div>
-}
-
-function MensajeError({ id, texto }: { id: string; texto?: string }) {
-  return (
-    <p id={id} className="publicar__error" role="alert" hidden={!texto}>
-      {texto}
-    </p>
-  )
 }
 
 /* ---------------------------------- Paso 1 ---------------------------------- */
@@ -138,16 +145,19 @@ export function PasoFotos() {
 /* ---------------------------------- Paso 2 ---------------------------------- */
 
 export function PasoInformacion() {
-  const { borrador: b, cambiar } = useCtx()
+  const { borrador: b, cambiar, catalogo } = useCtx()
+  const { categorias } = catalogo
   const navigate = useNavigate()
-  const [intentado, setIntentado] = useState(false)
+  // Si otro paso devolvió aquí, lo que falta se marca desde el principio.
+  const devuelto = Boolean((useLocation().state as { revisar?: boolean } | null)?.revisar)
+  const [intentado, setIntentado] = useState(devuelto)
   if (b.fotos.length === 0) return <Navigate to="/publicar" replace />
 
   const e = erroresInfo(b)
   const ver = (k: keyof typeof e) => (intentado ? e[k] : undefined)
   const siguiente = () => {
     setIntentado(true)
-    if (Object.keys(e).length === 0) void navigate('/publicar/precio')
+    if (categorias?.length && !infoIncompleta(b, categorias)) void navigate('/publicar/precio')
   }
 
   return (
@@ -168,30 +178,11 @@ export function PasoInformacion() {
           <MensajeError id="pub-titulo-e" texto={ver('titulo')} />
         </div>
 
-        <fieldset className="publicar__campo">
-          <legend>Categoría</legend>
-          <div className="publicar__chips" role="radiogroup" aria-describedby="pub-cat-e">
-            {CATEGORIAS.map((c) => (
-              <label key={c.slug} className={`publicar__chip${b.categoria === c.slug ? ' activo' : ''}`}>
-                <input type="radio" name="categoria" value={c.slug} checked={b.categoria === c.slug} onChange={() => cambiar({ categoria: c.slug })} />
-                <img src={c.icono} alt="" width={28} height={28} />
-                {c.nombre}
-              </label>
-            ))}
-          </div>
-          <MensajeError id="pub-cat-e" texto={ver('categoria')} />
-        </fieldset>
-
-        <div className="publicar__fila">
-          <div className="publicar__campo">
-            <label htmlFor="pub-marca">Marca</label>
-            <input id="pub-marca" value={b.marca} maxLength={40} autoComplete="off" onChange={(ev) => cambiar({ marca: ev.target.value })} />
-          </div>
-          <div className="publicar__campo">
-            <label htmlFor="pub-talla">Talla</label>
-            <input id="pub-talla" value={b.talla} maxLength={12} autoComplete="off" onChange={(ev) => cambiar({ talla: ev.target.value })} />
-          </div>
-        </div>
+        {categorias?.length ? (
+          <CamposCategoria categorias={categorias} borrador={b} cambiar={cambiar} intentado={intentado} />
+        ) : (
+          <SinCategorias fallo={catalogo.fallo} vacio={categorias !== null} reintentar={catalogo.reintentar} />
+        )}
 
         <div className="publicar__campo">
           <label htmlFor="pub-estado">Estado</label>
@@ -235,11 +226,11 @@ export function PasoInformacion() {
 /* ---------------------------------- Paso 3 ---------------------------------- */
 
 export function PasoPrecio() {
-  const { borrador: b, cambiar } = useCtx()
+  const { borrador: b, cambiar, catalogo } = useCtx()
   const navigate = useNavigate()
   const [intentado, setIntentado] = useState(false)
   if (b.fotos.length === 0) return <Navigate to="/publicar" replace />
-  if (Object.keys(erroresInfo(b)).length > 0) return <Navigate to="/publicar/informacion" replace />
+  if (infoIncompleta(b, catalogo.categorias)) return <Navigate to="/publicar/informacion" state={{ revisar: true }} replace />
 
   const e = erroresPrecio(b)
   const ver = (k: keyof typeof e) => (intentado ? e[k] : undefined)
@@ -327,16 +318,18 @@ export function PasoPrecio() {
 /* ------------------------------- Vista previa ------------------------------- */
 
 export function VistaPrevia() {
-  const { borrador: b, publicar } = useCtx()
+  const { borrador: b, publicar, catalogo } = useCtx()
+  const categorias = catalogo.categorias ?? []
   const navigate = useNavigate()
   if (b.fotos.length === 0) return <Navigate to="/publicar" replace />
-  if (Object.keys(erroresInfo(b)).length > 0) return <Navigate to="/publicar/informacion" replace />
+  // Si el panel cambió la categoría o sus datos mientras tanto, se vuelve a completar.
+  if (infoIncompleta(b, categorias)) return <Navigate to="/publicar/informacion" state={{ revisar: true }} replace />
   if (Object.keys(erroresPrecio(b)).length > 0) return <Navigate to="/publicar/precio" replace />
 
   const volver = () => void navigate('/publicar/precio')
+  const { principal, sub } = elegida(categorias, b)
   const ficha: [string, string][] = [
-    ['Marca', b.marca.trim() || '—'],
-    ['Talla', b.talla.trim() || '—'],
+    ...fichaCatalogo(categorias, b),
     ['Estado', b.estado],
     ...(b.aceptaOfertas && b.precioMinimo ? ([['Precio mínimo (solo tú)', formatoPrecio(b.precioMinimo)]] as [string, string][]) : []),
   ]
@@ -375,10 +368,10 @@ export function VistaPrevia() {
       <div className="publicar__detalle">
         <div className="publicar__gran-foto producto__foto--verde">
           <img src={b.fotos[0].url} alt={b.titulo.trim()} />
-          <span className="publicar__cat">{nombreCategoria(b.categoria)}</span>
+          <span className="publicar__cat">{[principal?.nombre, sub?.nombre].filter(Boolean).join(' · ')}</span>
         </div>
         <div className="publicar__info">
-          <h2>{tituloCompleto(b)}</h2>
+          <h2>{b.titulo.trim()}</h2>
           <p className="publicar__linea-precio">
             <b>{formatoPrecio(b.precio)}</b>
             {b.aceptaOfertas && <span className="publicar__negociable publicar__negociable--linea">Negociable</span>}

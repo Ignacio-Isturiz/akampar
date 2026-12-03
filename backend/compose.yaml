@@ -4,7 +4,7 @@ services:
       context: .
     image: akampar-backend
     container_name: akampar-backend
-    command: ["fastapi", "dev", "app/main.py", "--host", "0.0.0.0", "--port", "8000"]
+    command: ["sh", "-c", "alembic upgrade head && exec fastapi dev app/main.py --host 0.0.0.0 --port 8000"]
     env_file: ../.env
     environment:
       POSTGRES_HOST: db
@@ -13,6 +13,7 @@ services:
       - "8000:8000"
     volumes:
       - ./app:/app/app
+      - ./migrations:/app/migrations
     depends_on:
       db:
         condition: service_healthy

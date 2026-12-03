@@ -7,6 +7,7 @@ export type Estado = 'Como nuevo' | 'Buen estado' | 'Usado'
 
 export type Articulo = Publicacion & {
   categoria: string
+  categoriaSlug: string
   marca: string
   talla: string | null
   color: string
@@ -16,22 +17,26 @@ export type Articulo = Publicacion & {
   negociable: boolean
 }
 
-export const CATEGORIAS_BUSQUEDA = ['Ciclismo', 'Camping', 'Senderismo', 'Pesca', 'Escalada', 'Acuáticos'] as const
+/** Las categorías de las publicaciones de ejemplo: sirven mientras no llegue el catálogo del panel. */
+export const CATEGORIAS_EJEMPLO = [
+  { slug: 'ciclismo', nombre: 'Ciclismo' },
+  { slug: 'camping', nombre: 'Camping' },
+  { slug: 'senderismo', nombre: 'Senderismo' },
+  { slug: 'pesca', nombre: 'Pesca' },
+  { slug: 'escalada', nombre: 'Escalada' },
+  { slug: 'acuaticos', nombre: 'Acuáticos' },
+]
 
-const CATEGORIA_POR_SLUG: Record<string, (typeof CATEGORIAS_BUSQUEDA)[number]> = {
-  ciclismo: 'Ciclismo',
-  'ciclismo-de-montana': 'Ciclismo',
-  camping: 'Camping',
-  'camping-de-montana': 'Camping',
-  senderismo: 'Senderismo',
-  pesca: 'Pesca',
-  escalada: 'Escalada',
-  acuaticos: 'Acuáticos',
-  kayak: 'Acuáticos',
+const ALIAS: Record<string, string> = {
+  'ciclismo-de-montana': 'ciclismo',
+  'camping-de-montana': 'camping',
+  kayak: 'acuaticos',
 }
 
-/** Categoría de búsqueda para el slug de una categoría o colección. */
-export const categoriaDeSlug = (slug = '') => (Object.hasOwn(CATEGORIA_POR_SLUG, slug) ? CATEGORIA_POR_SLUG[slug] : null)
+/** Slug de categoría para el de una categoría o colección del Inicio. */
+export const categoriaDeSlug = (slug = '') => (Object.hasOwn(ALIAS, slug) ? ALIAS[slug] : slug)
+
+const slugDe = (nombre: string) => CATEGORIAS_EJEMPLO.find((c) => c.nombre === nombre)?.slug ?? ''
 
 export const ESTADOS: Estado[] = ['Como nuevo', 'Buen estado', 'Usado']
 export const DISTANCIAS = [5, 10, 25] as const
@@ -82,6 +87,7 @@ export const CATALOGO: Articulo[] = todos.map((p, i) => {
   return {
     ...p,
     categoria,
+    categoriaSlug: slugDe(categoria),
     marca: marcas[i % marcas.length],
     talla: tallaDe(p.titulo, i),
     color: COLORES[(i * 5 + 1) % COLORES.length].nombre,
@@ -107,6 +113,7 @@ export type Filtros = {
   estados: Estado[]
   /** null = cualquier distancia */
   distancia: number | null
+  /** Slugs de categoría */
   categorias: string[]
   marcas: string[]
   tallas: string[]
@@ -145,7 +152,7 @@ export function buscar(f: Filtros, orden: Orden): Articulo[] {
       (f.max === null || a.precio <= f.max) &&
       coincide(f.estados, a.estado) &&
       (f.distancia === null || a.km <= f.distancia) &&
-      coincide(f.categorias, a.categoria) &&
+      coincide(f.categorias, a.categoriaSlug) &&
       coincide(f.marcas, a.marca) &&
       coincide(f.tallas, a.talla) &&
       coincide(f.colores, a.color) &&

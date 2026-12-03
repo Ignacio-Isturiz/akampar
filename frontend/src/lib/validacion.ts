@@ -13,6 +13,7 @@ export const REGLAS_CONTRASENA = [
   { id: 'largo', texto: `${LARGO_MIN_CONTRASENA} o más caracteres`, cumple: (v: string) => v.length >= LARGO_MIN_CONTRASENA },
   { id: 'mayus', texto: 'Mayúscula y minúscula', cumple: (v: string) => /\p{Lu}/u.test(v) && /\p{Ll}/u.test(v) },
   { id: 'numero', texto: 'Un número', cumple: (v: string) => /\d/.test(v) },
+  { id: 'especial', texto: 'Un carácter especial (!@#$…)', cumple: (v: string) => /[^\p{L}\p{N}\s]/u.test(v) },
 ] as const
 
 export function validarCorreo(v: string): string | undefined {

@@ -1,21 +1,21 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useCuentaAtras } from '../../hooks/useCuentaAtras'
-import { CODIGO_SIMULADO, ES_SIMULADO, mensajeDeError, reenviarCodigo } from '../../lib/auth'
+import { mensajeDeError } from '../../lib/auth'
 import { validarCodigo } from '../../lib/validacion'
 import { CampoCodigo } from './Campos'
 
-const ESPERA_REENVIO = 45
+const ESPERA_REENVIO = 60 // el servidor exige un minuto entre envíos
 
 type Props = {
-  correo: string
-  motivo: 'verificacion' | 'recuperacion'
+  /** Pide al servidor un código nuevo. */
+  onReenviar: () => Promise<void>
   textoBoton: string
   /** Comprueba el código; si lanza, se muestra el error bajo las casillas. */
   onVerificar: (codigo: string) => Promise<void>
 }
 
 /** Escribir el código de 6 dígitos: se envía solo al completarlo y permite reenviarlo. */
-export function PasoCodigo({ correo, motivo, textoBoton, onVerificar }: Props) {
+export function PasoCodigo({ onReenviar, textoBoton, onVerificar }: Props) {
   const formRef = useRef<HTMLFormElement>(null)
   const [codigo, setCodigo] = useState('')
   const [error, setError] = useState<string>()
@@ -53,7 +53,7 @@ export function PasoCodigo({ correo, motivo, textoBoton, onVerificar }: Props) {
     setAviso(null)
     setError(undefined)
     try {
-      await reenviarCodigo(correo, motivo)
+      await onReenviar()
       reiniciar()
       setAviso('Te enviamos un código nuevo. El anterior ya no sirve.')
     } catch (err) {
@@ -85,7 +85,7 @@ export function PasoCodigo({ correo, motivo, textoBoton, onVerificar }: Props) {
         <p>
           ¿No te llegó? Revisa la carpeta de spam o{' '}
           {restante > 0 ? (
-            <span className="reenviar__espera">pide otro en 0:{String(restante).padStart(2, '0')}</span>
+            <span className="reenviar__espera">pide otro en {Math.floor(restante / 60)}:{String(restante % 60).padStart(2, '0')}</span>
           ) : (
             <button type="button" className="enlace" onClick={reenviar}>
               reenvía el código
@@ -95,11 +95,6 @@ export function PasoCodigo({ correo, motivo, textoBoton, onVerificar }: Props) {
         </p>
       </div>
 
-      {ES_SIMULADO && import.meta.env.DEV && (
-        <p className="nota-dev">
-          Modo simulado: usa el código <strong>{CODIGO_SIMULADO}</strong>.
-        </p>
-      )}
     </form>
   )
 }
