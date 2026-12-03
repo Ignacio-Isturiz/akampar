@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { IconArrowLeft, IconArrowRight, IconClose, IconSearch, IconStar } from '../components/Icons'
 import { ListingCard } from '../components/ListingCard'
@@ -19,7 +19,15 @@ import {
 import { UBICACION } from '../data/mock'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
-const POR_PAGINA = 8
+// Web: 4 columnas × 8 filas (32); móvil: 8 (2 × 4).
+const POR_PAGINA_WEB = 32
+const POR_PAGINA_MOVIL = 8
+const consultaWeb = '(min-width: 900px)'
+const suscribirWeb = (cb: () => void) => {
+  const mq = window.matchMedia(consultaWeb)
+  mq.addEventListener('change', cb)
+  return () => mq.removeEventListener('change', cb)
+}
 
 type Opciones = Omit<Filtros, 'q'>
 
@@ -83,7 +91,15 @@ function Interruptor({ texto, activo, onCambio }: { texto: string; activo: boole
 export function Buscar() {
   const [params] = useSearchParams()
   const q = params.get('q')?.slice(0, 80) ?? ''
-  const [opc, setOpc] = useState<Opciones>(FILTROS_VACIOS)
+  // `?categoria=` llega desde categorías, colecciones y banners; solo se aceptan nombres conocidos
+  const categoria = CATEGORIAS_BUSQUEDA.find((c) => c === params.get('categoria'))
+  const inicial = (): Opciones => ({ ...FILTROS_VACIOS, categorias: categoria ? [categoria] : [] })
+  const [opc, setOpc] = useState<Opciones>(inicial)
+  const [categoriaAplicada, setCategoriaAplicada] = useState(categoria)
+  if (categoria !== categoriaAplicada) {
+    setCategoriaAplicada(categoria)
+    setOpc(inicial())
+  }
   const [orden, setOrden] = useState<Orden>('cercanos')
   const [cajon, setCajon] = useState(false)
   const idOrden = useId()
@@ -93,7 +109,9 @@ export function Buscar() {
   const resultados = buscar(filtros, orden)
   const activos = contarActivos(filtros)
 
-  // Paginación de 8 en 8: vuelve a la página 1 cuando cambia la búsqueda, un filtro o el orden.
+  const esWeb = useSyncExternalStore(suscribirWeb, () => window.matchMedia(consultaWeb).matches, () => false)
+  const POR_PAGINA = esWeb ? POR_PAGINA_WEB : POR_PAGINA_MOVIL
+  // Paginación (32 en web, 8 en móvil): vuelve a la página 1 cuando cambia la búsqueda, un filtro o el orden.
   const clave = JSON.stringify([filtros, orden])
   const [actual, setActual] = useState({ clave: '', pagina: 0 })
   const total = Math.max(1, Math.ceil(resultados.length / POR_PAGINA))
@@ -243,7 +261,7 @@ export function Buscar() {
       <section ref={panel} className="buscar__resultados" aria-labelledby="buscar-titulo">
         <header className="buscar__cabeza">
           <div>
-            <h1 id="buscar-titulo">{q ? q : 'Todo el equipo'}</h1>
+            <h1 id="buscar-titulo">{q || (opc.categorias.length === 1 ? opc.categorias[0] : 'Todo el equipo')}</h1>
             <p aria-live="polite">
               {resultados.length} {resultados.length === 1 ? 'resultado' : 'resultados'} cerca de {UBICACION.zona.split(',')[0]}
             </p>

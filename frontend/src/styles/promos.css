@@ -1,0 +1,230 @@
+/* ============ Inicio: banners y colecciones ============ */
+/* Banner con foto: el texto va sobre un velo oscuro para asegurar contraste */
+.promo {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--bosque-oscuro);
+  color: var(--blanco);
+  isolation: isolate;
+}
+
+.promo img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.promo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgb(10 22 15 / 0.82) 0%, rgb(10 22 15 / 0.55) 48%, rgb(10 22 15 / 0.08) 85%);
+}
+
+.promo--claro {
+  background: #cdbfa8;
+  color: var(--noche);
+}
+
+.promo--claro::after {
+  background: linear-gradient(90deg, rgb(244 236 224 / 0.9) 0%, rgb(244 236 224 / 0.6) 45%, rgb(244 236 224 / 0) 72%);
+}
+
+.promo--claro .promo__accion {
+  background: var(--bosque);
+  color: var(--blanco);
+}
+
+.promo__texto {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 78%;
+  padding: 18px;
+  font-size: 14px;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.promo__texto strong {
+  font-size: clamp(21px, 2.6vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+
+.promo__accion {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--blanco);
+  color: var(--bosque-oscuro);
+  font-weight: 800;
+}
+
+.promo__accion svg {
+  width: 15px;
+  height: 15px;
+}
+
+.promo--ancho {
+  min-height: 172px;
+  margin-top: 22px;
+  margin-bottom: 8px;
+}
+
+.promo--medio {
+  min-height: 164px;
+}
+
+.promo-duo {
+  display: grid;
+  gap: 14px;
+  padding-bottom: 28px;
+}
+
+.zona__final {
+  display: flex;
+  justify-content: center;
+  margin-top: 22px;
+}
+
+/* Tarjetas verticales de colección */
+.colecciones {
+  display: flex;
+  gap: 12px;
+  margin: 0 calc(-1 * max(var(--gutter), env(safe-area-inset-left)));
+  padding: 8px max(var(--gutter), env(safe-area-inset-left)) 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: max(var(--gutter), env(safe-area-inset-left));
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  list-style: none;
+}
+
+.colecciones::-webkit-scrollbar {
+  display: none;
+}
+
+.colecciones.arrastrando {
+  scroll-snap-type: none;
+  cursor: grabbing;
+}
+
+.colecciones.arrastrando .coleccion {
+  pointer-events: none;
+}
+
+.colecciones li {
+  flex: 0 0 min(62%, 240px);
+  scroll-snap-align: start;
+}
+
+.coleccion {
+  position: relative;
+  display: block;
+  isolation: isolate;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+.coleccion strong {
+  display: block;
+  padding: 18px 16px 14px;
+  font-size: clamp(20px, 2vw, 27px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.coleccion--clara {
+  color: var(--blanco);
+}
+
+.coleccion--oscura {
+  color: var(--noche);
+}
+
+.coleccion img {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: bottom;
+}
+
+@media (min-width: 700px) {
+  .promo-duo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .promo--ancho {
+    min-height: 230px;
+    margin-top: 28px;
+  }
+
+  .promo--ancho .promo__texto {
+    max-width: 52%;
+    padding: 30px 38px;
+    font-size: 16px;
+  }
+
+  .promo--medio {
+    min-height: 210px;
+  }
+
+  .promo--medio .promo__texto {
+    padding: 26px 30px;
+  }
+
+  .promo-duo {
+    gap: 18px;
+  }
+
+  .colecciones {
+    gap: 18px;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+
+  .colecciones li {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+@media (hover: hover) {
+  .promo img,
+  .coleccion img {
+    transition: transform 0.4s;
+  }
+
+  .promo:hover img,
+  .coleccion:hover img {
+    transform: scale(1.03);
+  }
+}
+
+/* En las fotos claras el producto ocupa la mitad derecha: el texto no la invade */
+.promo--claro .promo__texto {
+  max-width: 58%;
+}

@@ -1,0 +1,447 @@
+/* ============ Inicio: portada y banner ============ */
+/* Degradado a todo el ancho, sin recuadro: arranca detrás de la cabecera de vidrio y se
+   desvanece sobre las categorías. Va en un ::before sin contexto de apilado propio para que
+   quede por debajo del contenido que sigue. */
+.inicio-banda {
+  position: relative;
+}
+
+.inicio-banda::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * (var(--cabecera) + env(safe-area-inset-top))) 0 -150px;
+  background:
+    radial-gradient(55% 70% at 8% 12%, rgb(190 232 120 / 0.6), transparent 70%),
+    radial-gradient(45% 55% at 46% 80%, rgb(250 211 184 / 0.7), transparent 70%),
+    radial-gradient(50% 70% at 95% 30%, rgb(190 226 204 / 0.65), transparent 70%),
+    linear-gradient(135deg, #eaf5e0, #dfede2);
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent);
+  mask-image: linear-gradient(180deg, #000 55%, transparent);
+  pointer-events: none;
+}
+
+/* Sobre el degradado, el brillo de las tarjetas de categoría necesita aire arriba: si la fila
+   lo recorta, queda marcada una línea */
+.inicio-banda + .bloque .categorias {
+  margin-top: -12px;
+  padding-top: 22px;
+}
+
+.inicio-hero {
+  padding-top: 12px;
+}
+
+.portada {
+  --curva: cubic-bezier(0.22, 0.8, 0.25, 1);
+}
+
+/* En móvil el diseño muestra solo el banner */
+.portada__texto {
+  display: none;
+}
+
+.banner {
+  position: relative;
+  /* Sitio para la mitad inferior del área táctil de los puntos */
+  margin-bottom: 8px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* La foto, con la «montañita» recortada abajo al centro para los puntos. El recorte es una
+   máscara (no un parche de color), así se ve el fondo real que haya detrás. Cuatro capas:
+   todo lo de arriba, las dos esquinas inferiores y la pieza central con la curva. */
+.banner__marco {
+  --muesca-w: 184px;
+  --muesca-h: 28px;
+  --lado: calc(50% - var(--muesca-w) / 2 + 1px);
+  --lleno: linear-gradient(#000, #000);
+  --muesca: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='184' height='28'%3E%3Cpath d='M0 0H184V28C164 28 162 0 140 0H44C22 0 20 28 0 28Z'/%3E%3C/svg%3E");
+  position: relative;
+  aspect-ratio: 1884 / 835;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--musgo-2);
+  isolation: isolate;
+  touch-action: pan-y;
+  cursor: pointer;
+  -webkit-mask-image: var(--lleno), var(--lleno), var(--lleno), var(--muesca);
+  mask-image: var(--lleno), var(--lleno), var(--lleno), var(--muesca);
+  -webkit-mask-size:
+    100% calc(100% - var(--muesca-h) + 1px),
+    var(--lado) 100%,
+    var(--lado) 100%,
+    var(--muesca-w) var(--muesca-h);
+  mask-size:
+    100% calc(100% - var(--muesca-h) + 1px),
+    var(--lado) 100%,
+    var(--lado) 100%,
+    var(--muesca-w) var(--muesca-h);
+  -webkit-mask-position:
+    top left,
+    top left,
+    top right,
+    bottom center;
+  mask-position:
+    top left,
+    top left,
+    top right,
+    bottom center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.banner__foto {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(var(--o) * 100% + var(--arrastre, 0px)));
+  transition: transform 0.7s var(--curva);
+  -webkit-user-drag: none;
+}
+
+.banner__foto--salto,
+.banner--arrastrando .banner__foto {
+  transition: none;
+}
+
+.banner--arrastrando .banner__marco {
+  cursor: grabbing;
+}
+
+.banner__foto:focus-visible {
+  outline-offset: -6px;
+  border-radius: 24px;
+}
+
+.banner__foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* Puntos, centrados dentro de la montañita */
+.banner__puntos {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  display: flex;
+  transform: translateX(-50%);
+}
+
+.banner__punto {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.banner__punto::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #7d8a82;
+  transition:
+    width 0.35s var(--curva),
+    background-color 0.35s;
+}
+
+.banner__punto[aria-current] {
+  width: 40px;
+}
+
+.banner__punto[aria-current]::before {
+  width: 28px;
+  background: #15a02e;
+}
+
+/* Pausa: gota de vidrio en la esquina (área táctil de 44 px) */
+.banner__pausa {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--blanco);
+  cursor: pointer;
+}
+
+.banner__pausa span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgb(20 32 26 / 0.28);
+  -webkit-backdrop-filter: blur(10px) saturate(1.6);
+  backdrop-filter: blur(10px) saturate(1.6);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 0 0 1px rgb(255 255 255 / 0.25);
+}
+
+.banner__pausa svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (min-width: 600px) and (max-width: 899px) {
+  .banner {
+    max-width: 720px;
+    margin-inline: auto;
+  }
+}
+
+/* ---- Web: texto a la izquierda y foto cuadrada a la derecha ---- */
+@media (min-width: 900px) {
+  .inicio-hero {
+    padding-block: 40px 24px;
+  }
+
+  .portada {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr);
+    align-items: center;
+    gap: clamp(24px, 3.5vw, 48px);
+  }
+
+  .portada__texto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+    min-width: 0;
+  }
+
+  .portada__mensajes {
+    display: grid;
+  }
+
+  .portada__mensaje {
+    grid-area: 1 / 1;
+    display: grid;
+    align-content: start;
+    gap: 14px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition:
+      opacity 0.45s var(--curva),
+      transform 0.45s var(--curva),
+      visibility 0s 0.45s;
+  }
+
+  .portada__mensaje[data-activa] {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity 0.45s var(--curva) 0.12s,
+      transform 0.45s var(--curva) 0.12s;
+  }
+
+  .portada__titulo {
+    font-size: clamp(34px, 3.8vw, 54px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+  }
+
+  .portada__titulo em {
+    font-style: normal;
+    color: var(--bosque-claro);
+  }
+
+  .portada__detalle {
+    max-width: 30em;
+    font-size: 17px;
+    color: #435049;
+  }
+
+  /* Liquid glass: buscador */
+  .portada__buscador {
+    border: 1px solid rgb(255 255 255 / 0.9);
+    background: linear-gradient(160deg, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.4));
+    -webkit-backdrop-filter: var(--vidrio-blur);
+    backdrop-filter: var(--vidrio-blur);
+    box-shadow:
+      inset 0 1px 0 #fff,
+      inset 0 -8px 14px -12px rgb(31 92 58 / 0.25),
+      0 12px 26px -16px rgb(31 92 58 / 0.45);
+  }
+
+  .portada__buscador {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 540px;
+    padding: 6px 6px 6px 18px;
+    border-radius: 999px;
+  }
+
+  .portada__buscador:focus-within {
+    outline: 2px solid var(--bosque);
+  }
+
+  .portada__buscador > svg {
+    flex: none;
+    width: 19px;
+    height: 19px;
+  }
+
+  .portada__buscador input {
+    flex: 1;
+    min-width: 0;
+    height: 46px;
+    border: 0;
+    background: none;
+    font-size: 16px;
+    outline: none;
+    text-overflow: ellipsis;
+  }
+
+  .portada__buscador input::placeholder {
+    color: var(--liquen);
+  }
+
+  /* Cinta de categorías: solo palabras que pasan, desvanecidas en los bordes */
+  .portada__cinta {
+    width: 100%;
+    max-width: 540px;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  }
+
+  .portada__pista {
+    display: flex;
+    width: max-content;
+    animation: cinta 22s linear infinite;
+  }
+
+  .portada__cinta--pausa .portada__pista {
+    animation-play-state: paused;
+  }
+
+  .portada__pista ul {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .portada__pista a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 18px;
+    color: var(--bosque);
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    transition: color 0.2s;
+  }
+
+  .portada__pista a:focus-visible {
+    outline-offset: -3px;
+  }
+
+  /* Con teclado la cinta se detiene y se desplaza hasta la palabra enfocada */
+  .portada__cinta:has(:focus-visible) {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .portada__cinta:has(:focus-visible) .portada__pista {
+    animation: none;
+  }
+
+  .portada__vender {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    color: var(--fogata-oscuro);
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .portada__vender svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .banner {
+    width: 100%;
+    max-width: 480px;
+    justify-self: end;
+  }
+
+  .banner__marco {
+    aspect-ratio: 1;
+    border-radius: 28px;
+  }
+
+  .banner__foto:focus-visible {
+    border-radius: 28px;
+  }
+}
+
+@media (min-width: 900px) and (hover: hover) {
+  .portada__cinta:hover .portada__pista {
+    animation-play-state: paused;
+  }
+
+  .portada__pista a:hover {
+    color: var(--fogata);
+  }
+
+  .portada__vender:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
+  .portada__cinta {
+    overflow-x: auto;
+  }
+
+  .portada__pista {
+    animation: none !important;
+  }
+
+  .portada__pista ul[aria-hidden] {
+    display: none;
+  }
+}
+
+@keyframes cinta {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

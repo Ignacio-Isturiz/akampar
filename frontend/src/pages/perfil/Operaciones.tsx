@@ -6,6 +6,7 @@ import { buscarPublicacion, COMPRAS, VENTAS, type Operacion } from '../../data/p
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useSesion } from '../../lib/sesion'
 import { IrAIngresar } from '../cuenta/MiCuenta'
+import { Imagen } from '../../components/Imagen'
 
 type Vista = 'compras' | 'ventas'
 
@@ -19,7 +20,7 @@ function Fila({ o }: { o: Operacion }) {
   return (
     <li className="operacion">
       <Link to={`/publicacion/${o.publicacion}`} className={`operacion__foto producto__foto--${p?.banda ?? 'verde'}`} aria-label={`Ver ${o.titulo}`}>
-        {p && <img src={p.foto} alt="" width={120} height={120} loading="lazy" decoding="async" />}
+        {p && <Imagen src={p.foto} alt="" width={120} height={120} />}
       </Link>
       <div className="operacion__datos">
         <h3>{o.titulo}</h3>

@@ -8,6 +8,7 @@ import { ESTADISTICAS, PUBLICADAS, RESENAS, VENDIDAS } from '../../data/perfil'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useSesion } from '../../lib/sesion'
 import { MiCuenta } from '../cuenta/MiCuenta'
+import { Imagen } from '../../components/Imagen'
 
 type Pestana = 'publicaciones' | 'vendidos' | 'resenas'
 
@@ -43,7 +44,7 @@ export function MiPerfil() {
   return (
     <div className="perfil">
       <div className="perfil__portada">
-        <img src={portada} alt="" width={1280} height={410} decoding="async" />
+        <Imagen src={portada} alt="" width={1280} height={410} prioridad />
         <button type="button" className="perfil__atras" aria-label="Volver" onClick={() => navigate(-1)}>
           <IconArrowLeft />
         </button>

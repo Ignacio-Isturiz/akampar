@@ -5,6 +5,7 @@ import { conversacionDe } from '../data/chat'
 import { buscarDetalle, formatoPrecio } from '../data/mock'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { NoEncontrada } from './Pendiente'
+import { Imagen } from '../components/Imagen'
 
 const ATAJOS = [5, 10, 15]
 const puntos = (n: number) => (n ? new Intl.NumberFormat('es-CO').format(n) : '')
@@ -61,7 +62,7 @@ export function Oferta() {
       <div className="oferta__grid">
         <section className="oferta__producto" aria-label="Producto">
           <div className={`oferta__foto producto__foto--${p.banda}`}>
-            <img src={p.foto} alt={p.titulo} width={400} height={300} />
+            <Imagen src={p.foto} alt={p.titulo} width={400} height={300} prioridad />
           </div>
           <div className="oferta__datos">
             <h2>{d.ficha.some(([k]) => k === 'Talla') ? `${p.titulo}, talla ${d.ficha.find(([k]) => k === 'Talla')?.[1]}` : p.titulo}</h2>

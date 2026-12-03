@@ -20,7 +20,7 @@ export function Hero() {
 
       <div className="contenedor hero__contenido">
         <h1 id="hero-titulo" className="hero__titulo">
-          El equipo que ya vivió aventuras, listo para <em>la tuya</em>
+          Todo el equipo para <em>tu próxima aventura</em>
         </h1>
         <p className="hero__texto">
           Compra y vende bicicletas, carpas, botas y todo tu equipo de montaña con personas cerca de ti.

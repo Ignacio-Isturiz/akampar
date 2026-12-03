@@ -1,10 +1,11 @@
 import { Link } from 'react-router'
 import { formatoPrecio, type Publicacion } from '../data/mock'
 import { BotonFavorito } from './BotonFavorito'
+import { Imagen } from './Imagen'
 
 type Props = {
   p: Publicacion
-  /** «distancia» (Por tu zona) o «ciudad» (Explora más) */
+  /** «distancia» (En tu zona) o «ciudad» (Explora más) */
   lugar?: 'distancia' | 'ciudad'
   /** Etiqueta sobre la foto (p. ej. «Envío», «Negociable») */
   etiqueta?: string
@@ -16,7 +17,7 @@ export function ListingCard({ p, lugar = 'distancia', etiqueta }: Props) {
     <article className="producto">
       <Link to={`/publicacion/${p.id}`} className="producto__enlace">
         <div className={`producto__foto producto__foto--${p.banda}`}>
-          <img src={p.foto} alt="" width={400} height={300} loading="lazy" decoding="async" />
+          <Imagen src={p.foto} alt="" width={400} height={300} />
           {etiqueta && <span className="producto__etiqueta">{etiqueta}</span>}
         </div>
         <h3 className="producto__titulo">{p.titulo}</h3>

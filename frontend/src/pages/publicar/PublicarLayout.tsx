@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
+import { EsqueletoPagina } from '../../components/Esqueletos'
 import { IconArrowLeft } from '../../components/Icons'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { destinoSeguro } from '../../lib/validacion'
@@ -152,7 +153,9 @@ export function PublicarLayout() {
           </ol>
         </>
       )}
-      <Outlet context={contexto} />
+      <Suspense fallback={<EsqueletoPagina />}>
+        <Outlet context={contexto} />
+      </Suspense>
     </div>
   )
 }

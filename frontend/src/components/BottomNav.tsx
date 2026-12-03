@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router'
-import { IconHeart, IconHome, IconMessage, IconUserLine } from './Icons'
+import { IconHeart, IconHome, IconMessage, IconPlus, IconUserLine } from './Icons'
 
 const ITEMS = [
   { to: '/', label: 'Inicio', Icono: IconHome, end: true },
@@ -12,7 +12,7 @@ const ITEMS = [
 export function BottomNav() {
   return (
     <nav className="barra-inferior" aria-label="Principal">
-      <ul>
+      <ul className="barra-inferior__pildora">
         {ITEMS.map(({ to, label, Icono, end, punto }) => (
           <li key={to}>
             <NavLink to={to} end={end} className="barra-inferior__item">
@@ -25,6 +25,9 @@ export function BottomNav() {
           </li>
         ))}
       </ul>
+      <NavLink to="/publicar" className="barra-inferior__mas" aria-label="Publicar un producto">
+        <IconPlus />
+      </NavLink>
     </nav>
   )
 }

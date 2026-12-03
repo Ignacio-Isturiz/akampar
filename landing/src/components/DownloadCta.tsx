@@ -20,7 +20,7 @@ export function DownloadCta() {
       <div className="contenedor">
         <div className="descargar__caja">
           <div className="descargar__texto">
-            <h2 id="descargar-titulo">Tu próxima aventura empieza con lo que alguien ya no usa</h2>
+            <h2 id="descargar-titulo">Tu próxima aventura empieza aquí</h2>
             <p>Descarga Akampar y publica tu primer artículo hoy.</p>
 
             <div className="insignias">

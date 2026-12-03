@@ -1,8 +1,9 @@
 import { Capacitor, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core'
-import { useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import { Link, Outlet, ScrollRestoration, useLocation, useMatches, useNavigate } from 'react-router'
 import foto from '../../assets/img/auth-paramo.webp'
 import foto960 from '../../assets/img/auth-paramo-960.webp'
+import { EsqueletoFormulario } from '../Esqueletos'
 import { IconArrowLeft, IconArrowRight } from '../Icons'
 import { Logo } from '../Logo'
 
@@ -82,7 +83,7 @@ export function AuthLayout() {
             <p className="auth__lema-titulo">
               {registro
                 ? 'Tu próxima aventura empieza con buen equipo.'
-                : 'El equipo que ya vivió aventuras, listo para la tuya.'}
+                : 'Todo el equipo para tu próxima aventura.'}
             </p>
             <p className="auth__lema-texto">Compra, vende y negocia artículos deportivos y outdoor cerca de ti.</p>
             <div className="auth__cambio">
@@ -107,7 +108,9 @@ export function AuthLayout() {
 
         <main id="auth-contenido" className="auth__panel">
           <div key={location.pathname} className="auth__contenido">
-            <Outlet />
+            <Suspense fallback={<EsqueletoFormulario />}>
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>

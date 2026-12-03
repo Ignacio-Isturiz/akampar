@@ -18,9 +18,9 @@ export const RUTAS: Ruta[] = [
   {
     path: '/',
     file: 'index.html',
-    title: 'Akampar · Compra y vende equipo deportivo y outdoor usado en Colombia',
+    title: 'Akampar · Compra y vende equipo deportivo y outdoor en Colombia',
     description:
-      'Compra, vende y negocia bicicletas, carpas, botas y todo tu equipo de montaña usado con personas cerca de ti. Perfiles verificados y chat en la app.',
+      'Compra, vende y negocia bicicletas, carpas, botas y todo tu equipo de montaña con personas cerca de ti. Perfiles verificados y chat en la app.',
     Page: Home,
     indexable: true,
   },
@@ -36,7 +36,7 @@ export const RUTAS: Ruta[] = [
     path: '/terminos',
     file: 'terminos/index.html',
     title: 'Términos y condiciones · Akampar',
-    description: 'Reglas para comprar, vender y negociar equipo usado en Akampar.',
+    description: 'Reglas para comprar, vender y negociar equipo en Akampar.',
     Page: Terminos,
     indexable: true,
   },

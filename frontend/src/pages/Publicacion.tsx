@@ -5,6 +5,7 @@ import { IconArrowLeft, IconCheck, IconChevronRight, IconStar, IconUser } from '
 import { buscarDetalle, formatoPrecio } from '../data/mock'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { NoEncontrada } from './Pendiente'
+import { Imagen } from '../components/Imagen'
 
 /** Detalle del producto: foto grande mejorada con IA y miniaturas con las fotos reales del vendedor. */
 export function Publicacion() {
@@ -45,7 +46,7 @@ export function Publicacion() {
             </div>
             <span className="galeria__sello">{ia ? 'Mejorada con IA' : 'Foto real'}</span>
             <BotonFavorito id={p.id} className="galeria__favorito" />
-            <img src={src} alt={ia ? p.titulo : `${p.titulo}, foto real ${actual + 1}`} width={800} height={600} />
+            <Imagen key={src} src={src} alt={ia ? p.titulo : `${p.titulo}, foto real ${actual + 1}`} width={800} height={600} prioridad />
 
             <ul className="galeria__miniaturas">
               {d.fotosReales.map((f, i) => (
@@ -57,7 +58,7 @@ export function Publicacion() {
                     aria-pressed={i === actual}
                     onClick={() => setActual(i === actual ? null : i)}
                   >
-                    <img src={f} alt="" width={96} height={96} loading="lazy" />
+                    <Imagen src={f} alt="" width={96} height={96} />
                   </button>
                 </li>
               ))}
