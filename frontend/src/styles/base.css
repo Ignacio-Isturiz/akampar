@@ -279,3 +279,94 @@ p {
     scroll-behavior: auto !important;
   }
 }
+
+/* ============ Esqueletos de carga e imágenes ============ */
+@keyframes esq-brillo {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.esq,
+.imagen:not(.imagen--lista) {
+  background: linear-gradient(100deg, var(--musgo-2) 30%, rgb(255 255 255 / 0.85) 50%, var(--musgo-2) 70%) 100% 0 / 200% 100%;
+  animation: esq-brillo 1.3s linear infinite;
+}
+
+.imagen {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.imagen--lista {
+  opacity: 1;
+}
+
+.esq {
+  border-radius: 12px;
+}
+
+.esq-pagina {
+  padding-block: 24px;
+  display: grid;
+  gap: 20px;
+}
+
+.esq-titulo {
+  height: 32px;
+  width: min(60%, 320px);
+}
+
+.esq-bloque {
+  height: 160px;
+  border-radius: var(--radio);
+}
+
+.esq-rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.esq-tarjeta {
+  display: grid;
+  gap: 8px;
+}
+
+.esq-tarjeta__foto {
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radio);
+}
+
+.esq-linea {
+  height: 14px;
+  width: 85%;
+}
+
+.esq-linea--corta {
+  width: 50%;
+}
+
+@media (min-width: 900px) {
+  .esq-rejilla {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esq,
+  .imagen:not(.imagen--lista) {
+    animation: none;
+  }
+}
+
+.esq-formulario {
+  display: grid;
+  gap: 16px;
+  padding-block: 8px;
+}
+
+.esq-campo {
+  height: 52px;
+  border-radius: 14px;
+}

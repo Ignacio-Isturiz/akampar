@@ -1,5 +1,9 @@
 services:
   frontend:
+    # Por defecto NO arranca: en Windows el volumen montado hace que Vite tarde 6-14 s por
+    # petición. En desarrollo usa `npm run dev` en frontend/. Para levantarlo aquí:
+    #   docker compose --profile docker up frontend
+    profiles: ["docker"]
     build:
       context: .
       target: dev

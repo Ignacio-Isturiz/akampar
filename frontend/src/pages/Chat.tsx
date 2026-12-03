@@ -13,13 +13,14 @@ import { formatoPrecio } from '../data/mock'
 import { buscarPublicacion } from '../data/perfil'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { NoEncontrada } from './Pendiente'
+import { Imagen } from '../components/Imagen'
 
 type EstadoNavegacion = { oferta?: { conversacion: string; monto: number; original: number; mensaje?: string } } | null
 
 function Avatar({ c, className = '' }: { c: Conversacion; className?: string }) {
   return (
     <span className={`chat-avatar ${className}`}>
-      {c.avatar ? <img src={c.avatar} alt="" width={56} height={56} loading="lazy" /> : <IconUser />}
+      {c.avatar ? <Imagen src={c.avatar} alt="" width={56} height={56} /> : <IconUser />}
     </span>
   )
 }
@@ -189,7 +190,7 @@ export function Chat() {
 
         <Link to={`/publicacion/${publicacion.id}`} className="chat__producto">
           <span className={`chat__producto-foto producto__foto--${publicacion.banda}`}>
-            <img src={publicacion.foto} alt="" width={64} height={64} />
+            <Imagen src={publicacion.foto} alt="" width={64} height={64} />
           </span>
           <span className="chat__producto-datos">
             <b>{publicacion.titulo}</b>
@@ -309,7 +310,7 @@ export function Chat() {
       {/* ===== Producto y acciones (web) ===== */}
       <aside className="chat__aside" aria-label="Producto de la conversación">
         <div className={`chat__aside-foto producto__foto--${publicacion.banda}`}>
-          <img src={publicacion.foto} alt={publicacion.titulo} width={400} height={300} />
+          <Imagen src={publicacion.foto} alt={publicacion.titulo} width={400} height={300} />
         </div>
         <h2>{publicacion.titulo}</h2>
         <p className="chat__aside-precio">{formatoPrecio(publicacion.precio)}</p>

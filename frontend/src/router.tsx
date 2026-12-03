@@ -1,25 +1,38 @@
+import { lazy, type ComponentType } from 'react'
 import { createBrowserRouter } from 'react-router'
 import { AuthLayout, type AuthHandle } from './components/auth/AuthLayout'
 import { Layout } from './components/Layout'
-import { CambiarContrasena } from './pages/cuenta/CambiarContrasena'
-import { EliminarCuenta } from './pages/cuenta/EliminarCuenta'
-import { Ingresar } from './pages/cuenta/Ingresar'
-import { MiCuenta } from './pages/cuenta/MiCuenta'
-import { RecuperarCodigo, RecuperarCorreo, RecuperarNueva } from './pages/cuenta/Recuperar'
-import { Registro } from './pages/cuenta/Registro'
-import { VerificarCorreo } from './pages/cuenta/VerificarCorreo'
-import { Buscar } from './pages/Buscar'
-import { Chat } from './pages/Chat'
-import { Favoritos } from './pages/Favoritos'
-import { Home } from './pages/Home'
-import { MiPerfil } from './pages/perfil/MiPerfil'
-import { Operaciones } from './pages/perfil/Operaciones'
-import { Notificaciones } from './pages/Notificaciones'
-import { Oferta } from './pages/Oferta'
-import { Publicacion } from './pages/Publicacion'
-import { PublicarLayout } from './pages/publicar/PublicarLayout'
-import { PasoFotos, PasoInformacion, PasoPrecio, Publicado, VistaPrevia } from './pages/publicar/Pasos'
 import { ErrorRuta, NoEncontrada, Pendiente } from './pages/Pendiente'
+
+// Cada pantalla es un chunk aparte: la carga inicial solo trae lo que se ve (Layout + Suspense con esqueleto).
+const cargar = <T,>(importar: () => Promise<T>, nombre: { [K in keyof T]: T[K] extends ComponentType ? K : never }[keyof T]) =>
+  lazy(() => importar().then((m) => ({ default: m[nombre] as ComponentType })))
+
+const Home = cargar(() => import('./pages/Home'), 'Home')
+const Buscar = cargar(() => import('./pages/Buscar'), 'Buscar')
+const Chat = cargar(() => import('./pages/Chat'), 'Chat')
+const Favoritos = cargar(() => import('./pages/Favoritos'), 'Favoritos')
+const Notificaciones = cargar(() => import('./pages/Notificaciones'), 'Notificaciones')
+const Oferta = cargar(() => import('./pages/Oferta'), 'Oferta')
+const Publicacion = cargar(() => import('./pages/Publicacion'), 'Publicacion')
+const IrACategoria = cargar(() => import('./pages/IrACategoria'), 'IrACategoria')
+const MiPerfil = cargar(() => import('./pages/perfil/MiPerfil'), 'MiPerfil')
+const Operaciones = cargar(() => import('./pages/perfil/Operaciones'), 'Operaciones')
+const MiCuenta = cargar(() => import('./pages/cuenta/MiCuenta'), 'MiCuenta')
+const CambiarContrasena = cargar(() => import('./pages/cuenta/CambiarContrasena'), 'CambiarContrasena')
+const EliminarCuenta = cargar(() => import('./pages/cuenta/EliminarCuenta'), 'EliminarCuenta')
+const Ingresar = cargar(() => import('./pages/cuenta/Ingresar'), 'Ingresar')
+const Registro = cargar(() => import('./pages/cuenta/Registro'), 'Registro')
+const VerificarCorreo = cargar(() => import('./pages/cuenta/VerificarCorreo'), 'VerificarCorreo')
+const RecuperarCorreo = cargar(() => import('./pages/cuenta/Recuperar'), 'RecuperarCorreo')
+const RecuperarCodigo = cargar(() => import('./pages/cuenta/Recuperar'), 'RecuperarCodigo')
+const RecuperarNueva = cargar(() => import('./pages/cuenta/Recuperar'), 'RecuperarNueva')
+const PublicarLayout = cargar(() => import('./pages/publicar/PublicarLayout'), 'PublicarLayout')
+const PasoFotos = cargar(() => import('./pages/publicar/Pasos'), 'PasoFotos')
+const PasoInformacion = cargar(() => import('./pages/publicar/Pasos'), 'PasoInformacion')
+const PasoPrecio = cargar(() => import('./pages/publicar/Pasos'), 'PasoPrecio')
+const VistaPrevia = cargar(() => import('./pages/publicar/Pasos'), 'VistaPrevia')
+const Publicado = cargar(() => import('./pages/publicar/Pasos'), 'Publicado')
 
 // SPA con rutas en el cliente: funciona igual en web (nginx con fallback a index.html)
 // y en Capacitor (sirve index.html para cualquier ruta).
@@ -46,9 +59,9 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Home /> },
       { path: 'buscar', element: <Buscar /> },
-      { path: 'categorias', element: pendiente('Categorías', 'Todas las categorías de equipo outdoor.') },
-      { path: 'categoria/:slug', element: pendiente('Categoría', 'Lo publicado en esta categoría, cerca de ti.') },
-      { path: 'coleccion/:slug', element: pendiente('Colección', 'Una selección de equipo para tu próxima salida.') },
+      { path: 'categorias', element: <IrACategoria /> },
+      { path: 'categoria/:slug', element: <IrACategoria /> },
+      { path: 'coleccion/:slug', element: <IrACategoria /> },
       { path: 'publicacion/:id', element: <Publicacion /> },
       { path: 'publicacion/:id/oferta', element: <Oferta /> },
       { path: 'chat', element: <Chat /> },

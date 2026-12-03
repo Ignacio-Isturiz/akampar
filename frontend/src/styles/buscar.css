@@ -113,8 +113,9 @@
   font-weight: 800;
 }
 
+/* Mismo tamaño que la paginación del inicio: solo cambia el margen */
 .buscar__paginacion {
-  padding: 24px 0 16px;
+  margin: 24px auto 16px;
 }
 
 .buscar__vacio {
@@ -507,6 +508,12 @@
 
   .buscar__lista {
     gap: 18px;
+  }
+
+  /* La paginación va al final de las 8 filas, no flotando sobre las tarjetas */
+  .buscar__paginacion {
+    position: static;
+    margin-top: 12px;
   }
 
   /* Sin pie de página: ocuparía una pantalla más sin aportar nada a la búsqueda */

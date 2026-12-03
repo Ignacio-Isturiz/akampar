@@ -1,7 +1,9 @@
+import { Suspense } from 'react'
 import { Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { AppFooter } from './AppFooter'
 import { AppHeader } from './AppHeader'
 import { BottomNav } from './BottomNav'
+import { EsqueletoPagina } from './Esqueletos'
 
 export function Layout() {
   // En /buscar los paneles tienen su propio scroll: sin pie de página en web.
@@ -19,7 +21,9 @@ export function Layout() {
       </a>
       <AppHeader />
       <main id="contenido" className="app__contenido">
-        <Outlet />
+        <Suspense fallback={<EsqueletoPagina />}>
+          <Outlet />
+        </Suspense>
       </main>
       <AppFooter />
       <BottomNav />

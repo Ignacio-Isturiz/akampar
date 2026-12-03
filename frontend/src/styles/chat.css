@@ -55,8 +55,13 @@
   letter-spacing: -0.02em;
 }
 
+.chat__lista {
+  min-width: 0;
+}
+
 .chat__lista ul {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
 
@@ -64,6 +69,7 @@
   display: flex;
   align-items: center;
   gap: 14px;
+  min-width: 0;
   min-height: 72px;
   padding: 8px 12px;
   border-radius: 20px;

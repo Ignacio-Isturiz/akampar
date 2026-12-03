@@ -23,7 +23,7 @@ export function Privacidad() {
 
       <h2>1. Responsable</h2>
       <p>
-        Akampar, marketplace colombiano de artículos deportivos y outdoor usados. Contacto para privacidad: <Correo />.
+        Akampar, marketplace colombiano de artículos deportivos y outdoor. Contacto para privacidad: <Correo />.
       </p>
 
       <h2>2. Datos que recogemos</h2>

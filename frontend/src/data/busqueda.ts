@@ -16,7 +16,22 @@ export type Articulo = Publicacion & {
   negociable: boolean
 }
 
-export const CATEGORIAS_BUSQUEDA = ['Ciclismo', 'Camping', 'Senderismo', 'Pesca'] as const
+export const CATEGORIAS_BUSQUEDA = ['Ciclismo', 'Camping', 'Senderismo', 'Pesca', 'Escalada', 'Acuáticos'] as const
+
+const CATEGORIA_POR_SLUG: Record<string, (typeof CATEGORIAS_BUSQUEDA)[number]> = {
+  ciclismo: 'Ciclismo',
+  'ciclismo-de-montana': 'Ciclismo',
+  camping: 'Camping',
+  'camping-de-montana': 'Camping',
+  senderismo: 'Senderismo',
+  pesca: 'Pesca',
+  escalada: 'Escalada',
+  acuaticos: 'Acuáticos',
+  kayak: 'Acuáticos',
+}
+
+/** Categoría de búsqueda para el slug de una categoría o colección. */
+export const categoriaDeSlug = (slug = '') => (Object.hasOwn(CATEGORIA_POR_SLUG, slug) ? CATEGORIA_POR_SLUG[slug] : null)
 
 export const ESTADOS: Estado[] = ['Como nuevo', 'Buen estado', 'Usado']
 export const DISTANCIAS = [5, 10, 25] as const
