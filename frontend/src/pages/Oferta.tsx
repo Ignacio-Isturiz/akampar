@@ -2,26 +2,47 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { IconArrowLeft, IconInfo } from '../components/Icons'
 import { conversacionDe } from '../data/chat'
-import { buscarDetalle, formatoPrecio } from '../data/mock'
-import { useDocumentTitle } from '../hooks/useDocumentTitle'
-import { NoEncontrada } from './Pendiente'
+import { EsqueletoPagina } from '../components/Esqueletos'
 import { Imagen } from '../components/Imagen'
+import { nombreCiudad } from '../data/ciudades'
+import { formatoPrecio } from '../data/mock'
+import { useCarga } from '../hooks/useCarga'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { ApiError } from '../lib/api'
+import { detallePublicacion, type Detalle } from '../lib/publicaciones'
+import { NoEncontrada } from './Pendiente'
 
 const ATAJOS = [5, 10, 15]
 const puntos = (n: number) => (n ? new Intl.NumberFormat('es-CO').format(n) : '')
 const redondear = (n: number) => Math.round(n / 1000) * 1000
 
-/** Hacer oferta: monto con atajos de descuento y mensaje opcional. */
+/** Hacer oferta: carga la publicación y muestra el formulario. */
 export function Oferta() {
   const { id = '' } = useParams()
-  const navigate = useNavigate()
-  const d = buscarDetalle(id)
-  const [monto, setMonto] = useState(() => (d ? redondear(d.publicacion.precio * 0.9) : 0))
-  const [mensaje, setMensaje] = useState('')
+  const { datos, cargando, fallo, error, reintentar } = useCarga(() => detallePublicacion(id), id)
   useDocumentTitle('Hacer oferta · Akampar')
 
-  if (!d) return <NoEncontrada />
-  const { publicacion: p, vendedor: v } = d
+  if (cargando) return <EsqueletoPagina />
+  if (fallo && error instanceof ApiError && error.status === 404) return <NoEncontrada />
+  if (fallo || !datos) {
+    return (
+      <section className="contenedor listado-aviso" role="alert">
+        <h1>No pudimos cargar la publicación</h1>
+        <button type="button" className="btn" onClick={reintentar}>
+          Reintentar
+        </button>
+      </section>
+    )
+  }
+  return <FormularioOferta p={datos} />
+}
+
+/** Monto con atajos de descuento y mensaje opcional. */
+function FormularioOferta({ p }: { p: Detalle }) {
+  const navigate = useNavigate()
+  const v = p.vendedor
+  const [monto, setMonto] = useState(() => redondear(p.precio * 0.9))
+  const [mensaje, setMensaje] = useState('')
   const primerNombre = v.nombre.split(' ')[0]
   const conv = conversacionDe(p.id)
 
@@ -61,13 +82,13 @@ export function Oferta() {
 
       <div className="oferta__grid">
         <section className="oferta__producto" aria-label="Producto">
-          <div className={`oferta__foto producto__foto--${p.banda}`}>
-            <Imagen src={p.foto} alt={p.titulo} width={400} height={300} prioridad />
+          <div className="oferta__foto producto__foto--real">
+            {p.fotos[0] && <Imagen src={p.fotos[0]} alt={p.titulo} width={400} height={300} prioridad />}
           </div>
           <div className="oferta__datos">
-            <h2>{d.ficha.some(([k]) => k === 'Talla') ? `${p.titulo}, talla ${d.ficha.find(([k]) => k === 'Talla')?.[1]}` : p.titulo}</h2>
+            <h2>{p.ficha.some(([k]) => k === 'Talla') ? `${p.titulo}, talla ${p.ficha.find(([k]) => k === 'Talla')?.[1]}` : p.titulo}</h2>
             <p>
-              {primerNombre} P. · {p.estado} · {p.km} km
+              {primerNombre} · {p.estado} · {nombreCiudad(p.ciudad)}
             </p>
             <div className="oferta__publicado">
               <span>Precio publicado</span>

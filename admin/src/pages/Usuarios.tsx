@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Aviso, Dialogo } from '../components/Base'
 import { Encabezado } from '../components/Encabezado'
 import { IconoPersonas } from '../components/Iconos'
+import { Paginacion } from '../components/Paginacion'
 import { mensajeDe } from '../lib/api'
 import * as api from '../lib/usuarios'
 
@@ -10,11 +11,16 @@ const ESTADOS: [api.Estado, string][] = [
   ['activos', 'Activos'],
   ['suspendidos', 'Suspendidos'],
 ]
+const ROLES: [api.FiltroRol, string][] = [
+  ['todos', 'Todos los roles'],
+  ['usuario', 'Usuarios'],
+  ['admin', 'Administradores'],
+]
 const PROVEEDORES = { correo: 'Correo', google: 'Google', apple: 'Apple' }
 const PAUSA_BUSQUEDA = 300
 
 /** Página de resultados para el filtro actual; descarta respuestas que lleguen tarde. */
-function useUsuarios(q: string, estado: api.Estado, pagina: number) {
+function useUsuarios(q: string, estado: api.Estado, pagina: number, rol: api.FiltroRol) {
   const [datos, setDatos] = useState<api.Pagina | null>(null)
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
@@ -22,7 +28,7 @@ function useUsuarios(q: string, estado: api.Estado, pagina: number) {
     let vigente = true
     const espera = setTimeout(async () => {
       try {
-        const respuesta = await api.listarUsuarios(q.trim(), estado, pagina)
+        const respuesta = await api.listarUsuarios(q.trim(), estado, pagina, rol)
         if (vigente) setDatos(respuesta)
         if (vigente) setError('')
       } catch (e) {
@@ -33,7 +39,7 @@ function useUsuarios(q: string, estado: api.Estado, pagina: number) {
       vigente = false
       clearTimeout(espera)
     }
-  }, [q, estado, pagina, version])
+  }, [q, estado, pagina, rol, version])
   const recargar = useCallback(() => setVersion((v) => v + 1), [])
   return { datos, error, recargar }
 }
@@ -41,9 +47,10 @@ function useUsuarios(q: string, estado: api.Estado, pagina: number) {
 export function Usuarios() {
   const [q, setQ] = useState('')
   const [estado, setEstado] = useState<api.Estado>('todos')
+  const [rol, setRol] = useState<api.FiltroRol>('todos')
   const [pagina, setPagina] = useState(1)
   const [elegido, setElegido] = useState<api.Usuario | null>(null)
-  const { datos, error, recargar } = useUsuarios(q, estado, pagina)
+  const { datos, error, recargar } = useUsuarios(q, estado, pagina, rol)
 
   const filtrar = (cambio: () => void) => {
     cambio()
@@ -82,6 +89,19 @@ export function Usuarios() {
             </button>
           ))}
         </div>
+        <div className="fichas" role="group" aria-label="Rol">
+          {ROLES.map(([valor, nombre]) => (
+            <button
+              key={valor}
+              type="button"
+              className="ficha"
+              aria-pressed={rol === valor}
+              onClick={() => filtrar(() => setRol(valor))}
+            >
+              {nombre}
+            </button>
+          ))}
+        </div>
       </div>
 
       <Aviso>{error}</Aviso>
@@ -94,7 +114,7 @@ export function Usuarios() {
 
 function Estado({ usuario }: { usuario: api.Usuario }) {
   if (usuario.suspendidoEn) return <span className="marca marca--alerta">Suspendido</span>
-  return <span className="marca">{usuario.esAdmin ? 'Administrador' : 'Activo'}</span>
+  return <span className="marca">{usuario.rol === 'admin' ? api.ROLES.admin : 'Activo'}</span>
 }
 
 function Lista({ usuarios, onElegir }: { usuarios: api.Usuario[]; onElegir: (u: api.Usuario) => void }) {
@@ -120,25 +140,9 @@ function Lista({ usuarios, onElegir }: { usuarios: api.Usuario[]; onElegir: (u: 
   )
 }
 
-function Paginacion({ pagina, total, onCambio }: { pagina: number; total: number; onCambio: (p: number) => void }) {
-  if (total <= 1 && pagina === 1) return null
-  return (
-    <nav className="paginas" aria-label="Páginas">
-      <button type="button" className="btn btn--contorno" disabled={pagina <= 1} onClick={() => onCambio(pagina - 1)}>
-        Anterior
-      </button>
-      <span>
-        Página {pagina} de {total}
-      </span>
-      <button type="button" className="btn btn--contorno" disabled={pagina >= total} onClick={() => onCambio(pagina + 1)}>
-        Siguiente
-      </button>
-    </nav>
-  )
-}
-
 function Datos({ usuario }: { usuario: api.Usuario }) {
   const filas = [
+    ['Rol', api.ROLES[usuario.rol]],
     ['Correo', usuario.correo],
     ['Celular', usuario.telefono ?? 'Sin registrar'],
     ['Ingresa con', PROVEEDORES[usuario.proveedor]],
@@ -180,22 +184,46 @@ function Eliminacion({ usuario, onCerrar, onCambio }: DetalleProps) {
   )
 }
 
+function CambioRol({ usuario, onCerrar, onCambio }: DetalleProps) {
+  const nuevo: api.Rol = usuario.rol === 'admin' ? 'usuario' : 'admin'
+  const guardar = async () => {
+    await api.cambiarRol(usuario.id, nuevo)
+    onCambio()
+  }
+  const accion = nuevo === 'admin' ? 'Nombrar administrador' : 'Quitar rol de administrador'
+  return (
+    <Dialogo titulo={accion} accion={accion} peligro={nuevo === 'admin'} onCerrar={onCerrar} onGuardar={guardar}>
+      <p>
+        <strong>{usuario.nombre}</strong> ({usuario.correo})
+        {nuevo === 'admin' ? ' podrá entrar a este panel y hacer todo lo que tú haces.' : ' volverá a ser un usuario normal.'}
+      </p>
+      <p className="nota">
+        {nuevo === 'admin'
+          ? 'Entrará con su contraseña y un código enviado a su correo. Queda registrado quién lo nombró.'
+          : 'Se cierran sus sesiones del panel al instante; su cuenta en la app sigue igual.'}
+      </p>
+    </Dialogo>
+  )
+}
+
 function Detalle({ usuario, onCerrar, onCambio }: DetalleProps) {
-  const [eliminando, setEliminando] = useState(false)
+  const [paso, setPaso] = useState<'ver' | 'eliminar' | 'rol'>('ver')
   const [motivo, setMotivo] = useState('')
   const suspendido = Boolean(usuario.suspendidoEn)
+  const admin = usuario.rol === 'admin'
   const guardar = async () => {
-    if (!usuario.esAdmin) {
+    if (!admin) {
       await (suspendido ? api.reactivar(usuario.id) : api.suspender(usuario.id, motivo.trim()))
       onCambio()
     }
   }
-  const accion = usuario.esAdmin ? 'Listo' : suspendido ? 'Reactivar cuenta' : 'Suspender cuenta'
-  if (eliminando) return <Eliminacion usuario={usuario} onCerrar={onCerrar} onCambio={onCambio} />
+  const accion = admin ? 'Listo' : suspendido ? 'Reactivar cuenta' : 'Suspender cuenta'
+  if (paso === 'eliminar') return <Eliminacion usuario={usuario} onCerrar={onCerrar} onCambio={onCambio} />
+  if (paso === 'rol') return <CambioRol usuario={usuario} onCerrar={onCerrar} onCambio={onCambio} />
   return (
-    <Dialogo titulo={usuario.nombre} accion={accion} peligro={!suspendido && !usuario.esAdmin} onCerrar={onCerrar} onGuardar={guardar}>
+    <Dialogo titulo={usuario.nombre} accion={accion} peligro={!suspendido && !admin} onCerrar={onCerrar} onGuardar={guardar}>
       <Datos usuario={usuario} />
-      {!suspendido && !usuario.esAdmin && (
+      {!suspendido && !admin && (
         <label className="campo">
           Motivo de la suspensión
           <textarea
@@ -210,8 +238,13 @@ function Detalle({ usuario, onCerrar, onCambio }: DetalleProps) {
           <span className="nota">Al suspender se cierran todas sus sesiones y no podrá volver a entrar.</span>
         </label>
       )}
-      {!usuario.esAdmin && (
-        <button type="button" className="enlace enlace--peligro" onClick={() => setEliminando(true)}>
+      {!suspendido && (
+        <button type="button" className="enlace" onClick={() => setPaso('rol')}>
+          {admin ? 'Quitar rol de administrador' : 'Nombrar administrador'}
+        </button>
+      )}
+      {!admin && (
+        <button type="button" className="enlace enlace--peligro" onClick={() => setPaso('eliminar')}>
           Eliminar cuenta
         </button>
       )}

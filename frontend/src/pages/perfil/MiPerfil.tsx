@@ -1,18 +1,19 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { IconArrowLeft, IconCheck, IconChevronRight, IconStar, IconUser } from '../../components/Icons'
+import { ActividadPropia } from '../../components/ActividadPropia'
+import { IconArrowLeft, IconCheck, IconChevronRight, IconUser } from '../../components/Icons'
 import { ListingCard } from '../../components/ListingCard'
+import { MisPublicaciones } from '../../components/MisPublicaciones'
 import portada from '../../assets/img/perfil-portada.webp'
 import { nombreCiudad } from '../../data/ciudades'
-import { ESTADISTICAS, PUBLICADAS, RESENAS, VENDIDAS } from '../../data/perfil'
+import { useCarga } from '../../hooks/useCarga'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { misPublicaciones } from '../../lib/publicaciones'
 import { useSesion } from '../../lib/sesion'
 import { MiCuenta } from '../cuenta/MiCuenta'
 import { Imagen } from '../../components/Imagen'
 
-type Pestana = 'publicaciones' | 'vendidos' | 'resenas'
-
-const coma = (n: number) => String(n).replace('.', ',')
+type Pestana = 'publicaciones' | 'vendidos' | 'resenas' | 'actividad'
 
 /** Mi perfil: portada, tarjeta con estadísticas y pestañas con mis publicaciones, ventas y reseñas. */
 export function MiPerfil() {
@@ -21,16 +22,23 @@ export function MiPerfil() {
   const navigate = useNavigate()
   const [pestana, setPestana] = useState<Pestana>('publicaciones')
   const tabs = useRef<(HTMLButtonElement | null)[]>([])
+  const { datos, cargando, fallo, reintentar } = useCarga(
+    () => (usuario ? misPublicaciones() : Promise.resolve([])),
+    `mias|${usuario?.id ?? ''}`,
+  )
 
   // Sin sesión: invitación a ingresar o crear cuenta.
   if (!usuario) return <MiCuenta />
 
-  const e = ESTADISTICAS
+  const mias = datos ?? []
+  const vendidas = mias.filter((p) => p.situacion === 'vendida')
+  const publicadas = mias.filter((p) => p.situacion !== 'vendida')
   const ciudad = nombreCiudad(usuario.ciudad)
-  const TABS: { id: Pestana; label: string; total: number }[] = [
-    { id: 'publicaciones', label: 'Publicaciones', total: PUBLICADAS.length },
-    { id: 'vendidos', label: 'Vendidos', total: e.ventas },
-    { id: 'resenas', label: 'Reseñas', total: e.resenas },
+  const TABS: { id: Pestana; label: string; total?: number }[] = [
+    { id: 'publicaciones', label: 'Publicaciones', total: publicadas.length },
+    { id: 'vendidos', label: 'Vendidos', total: vendidas.length },
+    { id: 'resenas', label: 'Reseñas', total: 0 },
+    { id: 'actividad', label: 'Actividad' },
   ]
 
   const onKeyDown = (ev: KeyboardEvent<HTMLDivElement>) => {
@@ -61,18 +69,16 @@ export function MiPerfil() {
 
           <dl className="perfil__cifras">
             <div>
-              <dt>{e.resenas} reseñas</dt>
-              <dd>
-                <IconStar /> {coma(e.calificacion)}
-              </dd>
+              <dt>Publicadas</dt>
+              <dd>{publicadas.length}</dd>
             </div>
             <div>
               <dt>Ventas</dt>
-              <dd>{e.ventas}</dd>
+              <dd>{vendidas.length}</dd>
             </div>
             <div>
-              <dt>Compras</dt>
-              <dd>{e.compras}</dd>
+              <dt>Reseñas</dt>
+              <dd>0</dd>
             </div>
           </dl>
 
@@ -105,28 +111,43 @@ export function MiPerfil() {
                 onClick={() => setPestana(t.id)}
               >
                 {t.label}
-                <span className="perfil__pestana-total"> · {t.total}</span>
+                {t.total !== undefined && <span className="perfil__pestana-total"> · {t.total}</span>}
               </button>
             ))}
           </div>
 
           <div id="panel-perfil" role="tabpanel" aria-labelledby={`tab-${pestana}`} className="perfil__panel" key={pestana}>
             {pestana === 'publicaciones' && (
-              <ul className="perfil__lista">
-                {PUBLICADAS.map((p) => (
-                  <li key={p.id}>
-                    <ListingCard p={p} />
-                  </li>
-                ))}
-              </ul>
+              <>
+                {cargando && <p role="status">Cargando tus publicaciones…</p>}
+                {fallo && (
+                  <div className="listado-aviso" role="alert">
+                    <p>No pudimos cargar tus publicaciones.</p>
+                    <button type="button" className="btn btn--contorno" onClick={reintentar}>
+                      Reintentar
+                    </button>
+                  </div>
+                )}
+                {datos && publicadas.length === 0 && (
+                  <div className="listado-aviso">
+                    <h3>Aún no has publicado nada</h3>
+                    <p>Sube las fotos de tu equipo y empieza a vender.</p>
+                    <Link to="/publicar" className="btn">
+                      Vender un artículo
+                    </Link>
+                  </div>
+                )}
+                {publicadas.length > 0 && <MisPublicaciones filas={publicadas} alCambiar={reintentar} />}
+              </>
             )}
 
             {pestana === 'vendidos' && (
               <>
+                {datos && vendidas.length === 0 && <p className="perfil__vacio">Aquí aparecerá lo que marques como vendido.</p>}
                 <ul className="perfil__lista perfil__lista--vendidos">
-                  {VENDIDAS.map((p) => (
+                  {vendidas.map((p) => (
                     <li key={p.id}>
-                      <ListingCard p={p} lugar="ciudad" />
+                      <ListingCard p={p} />
                       <span className="perfil__vendido">Vendido</span>
                     </li>
                   ))}
@@ -137,26 +158,9 @@ export function MiPerfil() {
               </>
             )}
 
-            {pestana === 'resenas' && (
-              <ul className="resenas">
-                {RESENAS.map((r) => (
-                  <li key={r.id} className="resena">
-                    <div className="resena__cabeza">
-                      <b>{r.autor}</b>
-                      <span className="resena__estrellas" role="img" aria-label={`${r.calificacion} de 5 estrellas`}>
-                        {Array.from({ length: 5 }, (_, i) => (
-                          <IconStar key={i} className={i < r.calificacion ? 'activa' : ''} />
-                        ))}
-                      </span>
-                    </div>
-                    <p>{r.texto}</p>
-                    <small>
-                      {r.producto} · {r.fecha}
-                    </small>
-                  </li>
-                ))}
-              </ul>
-            )}
+            {pestana === 'resenas' && <p className="perfil__vacio">Aún no tienes reseñas. Llegarán cuando completes ventas.</p>}
+
+            {pestana === 'actividad' && <ActividadPropia />}
           </div>
         </section>
       </div>

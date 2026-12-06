@@ -63,8 +63,10 @@ npm install
 npm run dev        # http://localhost:5177 (el backend debe estar arriba)
 ```
 
-Los administradores solo se nombran desde el servidor. Si el correo ya tiene cuenta, conserva su
-contraseña; si no, indica el nombre y el comando pide una contraseña:
+Hay dos roles: `usuario` y `admin`. El primer administrador se nombra desde el servidor; después,
+cualquier administrador puede nombrar o quitar a otros desde «Usuarios» en el panel (nadie cambia su
+propio rol). Si el correo ya tiene cuenta, conserva su contraseña; si no, indica el nombre y el
+comando pide una contraseña:
 
 ```bash
 docker compose exec backend python -m app.admin_cli crear correo@dominio.com "Nombre Apellido"

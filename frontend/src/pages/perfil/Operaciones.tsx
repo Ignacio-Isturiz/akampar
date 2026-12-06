@@ -2,11 +2,10 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 import { IconArrowLeft } from '../../components/Icons'
 import { formatoPrecio } from '../../data/mock'
-import { buscarPublicacion, COMPRAS, VENTAS, type Operacion } from '../../data/perfil'
+import { COMPRAS, VENTAS, type Operacion } from '../../data/perfil'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useSesion } from '../../lib/sesion'
 import { IrAIngresar } from '../cuenta/MiCuenta'
-import { Imagen } from '../../components/Imagen'
 
 type Vista = 'compras' | 'ventas'
 
@@ -16,12 +15,9 @@ const VISTAS: { id: Vista; label: string; items: Operacion[]; vacio: string }[] 
 ]
 
 function Fila({ o }: { o: Operacion }) {
-  const p = buscarPublicacion(o.publicacion)
   return (
     <li className="operacion">
-      <Link to={`/publicacion/${o.publicacion}`} className={`operacion__foto producto__foto--${p?.banda ?? 'verde'}`} aria-label={`Ver ${o.titulo}`}>
-        {p && <Imagen src={p.foto} alt="" width={120} height={120} />}
-      </Link>
+      <Link to={`/publicacion/${o.publicacion}`} className="operacion__foto producto__foto--verde" aria-label={`Ver ${o.titulo}`} />
       <div className="operacion__datos">
         <h3>{o.titulo}</h3>
         <p className="operacion__precio">{formatoPrecio(o.precio)}</p>

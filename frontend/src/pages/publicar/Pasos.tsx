@@ -2,7 +2,7 @@ import { useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useOutletContext } from 'react-router'
 import { EnlaceExterno } from '../../components/EnlaceExterno'
 import { IconArrowLeft, IconCheckCircle, IconClose, IconInfo, IconPin, IconPlus } from '../../components/Icons'
-import { UBICACION, formatoPrecio } from '../../data/mock'
+import { formatoPrecio } from '../../data/mock'
 import { elegida, ficha as fichaCatalogo, seleccionValida, type Categoria } from '../../lib/catalogo'
 import { URL_PRIVACIDAD, URL_TERMINOS } from '../../lib/legal'
 import { PROHIBIDO } from '../../lib/prohibido'
@@ -59,6 +59,7 @@ function SinCategorias({ fallo, vacio, reintentar }: { fallo: boolean; vacio: bo
 
 /** Tarjeta «Así lo verán los compradores» (solo web, a la derecha de los pasos). */
 function TarjetaPrevia({ b }: { b: Borrador }) {
+  const { ciudad } = useCtx()
   return (
     <aside className="publicar__previa" aria-label="Así lo verán los compradores">
       <h2>Así lo verán los compradores</h2>
@@ -69,7 +70,7 @@ function TarjetaPrevia({ b }: { b: Borrador }) {
         </div>
         <h3>{b.titulo.trim() || 'Título de tu artículo'}</h3>
         <b>{b.precio ? formatoPrecio(b.precio) : '$0'}</b>
-        <p>{[b.estado || 'Estado', UBICACION.zona.split(',')[0]].join(' · ')}</p>
+        <p>{[b.estado || 'Estado', ciudad].join(' · ')}</p>
       </article>
     </aside>
   )
@@ -126,8 +127,10 @@ export function PasoFotos() {
         {/* Selector del sistema: en Android/iOS abre la galería o la cámara sin pedir permisos amplios. */}
         <input ref={entrada} type="file" accept="image/*" multiple hidden onChange={elegir} />
 
+        <PermisoIA />
+
         <p className="publicar__tip">
-          <IconInfo /> Tip: fotografía con luz natural y muestra los detalles de uso. Quitamos el fondo por ti.
+          <IconInfo /> Tip: fotografía con luz natural y muestra los detalles de uso. La primera foto es la que ven en el listado.
         </p>
 
         <Pie>
@@ -144,8 +147,68 @@ export function PasoFotos() {
 
 /* ---------------------------------- Paso 2 ---------------------------------- */
 
+/**
+ * Aviso y permiso para analizar la foto principal con IA. Se pregunta una vez, de forma explícita, antes de
+ * enviar nada al proveedor (Apple 5.1.2(i) y Google Play lo exigen); después el análisis es automático.
+ */
+export function PermisoIA() {
+  const { borrador: b, ia } = useCtx()
+  if (ia.permiso !== null || b.fotos.length === 0) return null
+  return (
+    <section className="publicar__ia" aria-labelledby="pub-ia-t">
+      <h3 id="pub-ia-t">¿Autocompletar con inteligencia artificial?</h3>
+      <p>
+        Analizamos tu foto principal con IA (Groq, nuestro proveedor) para proponerte el título, la descripción y la categoría. Solo se envía esa foto, nada más de tu cuenta. Revisa lo que sugiera antes de publicar. Más en la{' '}
+        <EnlaceExterno href={URL_PRIVACIDAD}>Política de privacidad</EnlaceExterno> y los <EnlaceExterno href={URL_TERMINOS}>Términos</EnlaceExterno>.
+      </p>
+      <div className="publicar__ia-acciones">
+        <button type="button" className="btn" onClick={() => ia.decidir('si')}>
+          Sí, autocompletar
+        </button>
+        <button type="button" className="btn btn--contorno" onClick={() => ia.decidir('no')}>
+          No, gracias
+        </button>
+      </div>
+    </section>
+  )
+}
+
+/** Estado del autocompletado: deja claro cuándo trabaja la IA y permite reintentar o desactivarla. */
+function EstadoIA() {
+  const { ia } = useCtx()
+  if (ia.permiso !== 'si' || ia.estado === 'reposo') return null
+  return (
+    <div className="publicar__ia" aria-live="polite">
+      {ia.estado === 'trabajando' ? (
+        <p className="publicar__ia-nota">
+          <IconInfo /> Autocompletando con inteligencia artificial a partir de tu foto…
+        </p>
+      ) : (
+        <>
+          <p className={ia.estado === 'error' ? 'publicar__error' : 'publicar__ia-nota'} role={ia.estado === 'error' ? 'alert' : 'status'}>
+            {ia.estado === 'listo' && <IconInfo />} {ia.mensaje}
+          </p>
+          <div className="publicar__ia-acciones">
+            <button type="button" className="btn btn--contorno" onClick={ia.reintentar}>
+              {ia.estado === 'error' ? 'Reintentar' : 'Volver a autocompletar'}
+            </button>
+            <button type="button" className="btn btn--contorno" onClick={() => ia.decidir('no')}>
+              Desactivar IA
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function EtiquetaIA({ campo }: { campo: 'titulo' | 'descripcion' }) {
+  const { ia } = useCtx()
+  return ia.sugeridos.has(campo) ? <span className="publicar__ia-tag">Sugerido por IA</span> : null
+}
+
 export function PasoInformacion() {
-  const { borrador: b, cambiar, catalogo } = useCtx()
+  const { borrador: b, cambiar, catalogo, ia } = useCtx()
   const { categorias } = catalogo
   const navigate = useNavigate()
   // Si otro paso devolvió aquí, lo que falta se marca desde el principio.
@@ -163,8 +226,11 @@ export function PasoInformacion() {
   return (
     <div className="publicar__cols">
       <form className="publicar__panel" noValidate onSubmit={(ev) => (ev.preventDefault(), siguiente())}>
+        <EstadoIA />
         <div className="publicar__campo">
-          <label htmlFor="pub-titulo">Título</label>
+          <label htmlFor="pub-titulo">
+            Título <EtiquetaIA campo="titulo" />
+          </label>
           <input
             id="pub-titulo"
             value={b.titulo}
@@ -179,7 +245,7 @@ export function PasoInformacion() {
         </div>
 
         {categorias?.length ? (
-          <CamposCategoria categorias={categorias} borrador={b} cambiar={cambiar} intentado={intentado} />
+          <CamposCategoria categorias={categorias} borrador={b} cambiar={cambiar} intentado={intentado} categoriaSugerida={ia.sugeridos.has('categoria')} />
         ) : (
           <SinCategorias fallo={catalogo.fallo} vacio={categorias !== null} reintentar={catalogo.reintentar} />
         )}
@@ -198,7 +264,9 @@ export function PasoInformacion() {
         </div>
 
         <div className="publicar__campo">
-          <label htmlFor="pub-desc">Descripción</label>
+          <label htmlFor="pub-desc">
+            Descripción <EtiquetaIA campo="descripcion" />
+          </label>
           <textarea
             id="pub-desc"
             rows={4}
@@ -226,7 +294,7 @@ export function PasoInformacion() {
 /* ---------------------------------- Paso 3 ---------------------------------- */
 
 export function PasoPrecio() {
-  const { borrador: b, cambiar, catalogo } = useCtx()
+  const { borrador: b, cambiar, catalogo, ciudad } = useCtx()
   const navigate = useNavigate()
   const [intentado, setIntentado] = useState(false)
   if (b.fotos.length === 0) return <Navigate to="/publicar" replace />
@@ -301,7 +369,7 @@ export function PasoPrecio() {
         </fieldset>
 
         <p className="publicar__zona">
-          <IconPin /> {UBICACION.zona} · solo mostramos la zona aproximada.
+          <IconPin /> {ciudad} · solo mostramos tu ciudad, nunca tu dirección.
         </p>
 
         <Pie>
@@ -317,8 +385,11 @@ export function PasoPrecio() {
 
 /* ------------------------------- Vista previa ------------------------------- */
 
+const textoPublicar = (enviando: boolean, progreso: ContextoPublicar['progreso']) =>
+  !enviando ? 'Publicar artículo' : progreso ? `Subiendo fotos ${progreso.hechas}/${progreso.total}…` : 'Publicando…'
+
 export function VistaPrevia() {
-  const { borrador: b, publicar, catalogo } = useCtx()
+  const { borrador: b, publicar, catalogo, ciudad, enviando, progreso, error } = useCtx()
   const categorias = catalogo.categorias ?? []
   const navigate = useNavigate()
   if (b.fotos.length === 0) return <Navigate to="/publicar" replace />
@@ -359,11 +430,16 @@ export function VistaPrevia() {
           <button type="button" className="btn btn--contorno" onClick={() => void navigate('/publicar')}>
             Editar
           </button>
-          <button type="button" className="btn btn--fogata" onClick={publicar}>
-            Publicar artículo
+          <button type="button" className="btn btn--fogata" disabled={enviando} onClick={publicar}>
+            {textoPublicar(enviando, progreso)}
           </button>
         </div>
       </div>
+      {error && (
+        <p className="publicar__error" role="alert">
+          {error}
+        </p>
+      )}
 
       <div className="publicar__detalle">
         <div className="publicar__gran-foto producto__foto--verde">
@@ -379,7 +455,7 @@ export function VistaPrevia() {
           <ul className="publicar__etiquetas">
             <li>{b.estado}</li>
             <li>{ETIQUETA_ENTREGA[b.entrega]}</li>
-            <li>{UBICACION.zona.split(',')[0]}</li>
+            <li>{ciudad}</li>
           </ul>
           <h3>Descripción</h3>
           <p className="publicar__descripcion">{b.descripcion.trim()}</p>
@@ -398,8 +474,8 @@ export function VistaPrevia() {
       </div>
 
       <div className="publicar__pie publicar__pie--previa">
-        <button type="button" className="btn btn--fogata publicar__sig" onClick={publicar}>
-          Publicar artículo
+        <button type="button" className="btn btn--fogata publicar__sig" disabled={enviando} onClick={publicar}>
+          {textoPublicar(enviando, progreso)}
         </button>
       </div>
     </div>
@@ -409,18 +485,20 @@ export function VistaPrevia() {
 /* -------------------------------- Publicado -------------------------------- */
 
 export function Publicado() {
-  const { publicado, borrador: b } = useCtx()
+  const { publicado } = useCtx()
   if (!publicado) return <Navigate to="/publicar" replace />
   return (
     <section className="publicar__exito" aria-live="polite">
       <IconCheckCircle />
       <h1>¡Tu artículo está publicado!</h1>
-      <p>«{b.titulo.trim()}» ya aparece para quienes buscan equipo cerca de {UBICACION.zona.split(',')[0]}. Te avisaremos cuando alguien te escriba o haga una oferta.</p>
-      <Link to="/perfil/operaciones" className="btn">
-        Ver mis operaciones
+      <p>
+        «{publicado.titulo}» ya aparece para quienes buscan equipo en {publicado.ciudad}. Te avisaremos cuando alguien te escriba o haga una oferta.
+      </p>
+      <Link to={`/publicacion/${publicado.id}`} className="btn">
+        Ver mi publicación
       </Link>
-      <Link to="/" className="btn btn--contorno">
-        Volver al inicio
+      <Link to="/perfil" className="btn btn--contorno">
+        Mis publicaciones
       </Link>
     </section>
   )

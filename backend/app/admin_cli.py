@@ -3,7 +3,7 @@
     python -m app.admin_cli crear correo@dominio.com "Nombre Apellido"
     python -m app.admin_cli quitar correo@dominio.com
 
-No hay ruta HTTP para esto: solo quien tiene acceso al servidor nombra administradores.
+Sirve para nombrar al primer administrador; después, un administrador puede cambiar roles desde el panel.
 """
 
 import argparse
@@ -48,7 +48,7 @@ def crear(db: Session, direccion: str, nombre: str | None) -> str:
     # Una cuenta que ya tiene contraseña la conserva; las de Google/Apple necesitan una para el panel.
     if not usuario.hash_contrasena:
         usuario.hash_contrasena = seg.hash_contrasena(_pedir_contrasena())
-    usuario.es_admin = True
+    usuario.rol = "admin"
     db.commit()
     return f"{direccion} ya puede entrar al panel."
 
@@ -57,7 +57,7 @@ def quitar(db: Session, direccion: str) -> str:
     usuario = cuentas.buscar_por_correo(db, direccion.strip().lower())
     if not usuario or not usuario.es_admin:
         raise ErrorComando("Ese correo no es de un administrador.")
-    usuario.es_admin = False
+    usuario.rol = "usuario"
     sesiones.revocar_todas(db, usuario.id)
     db.commit()
     return f"{usuario.correo} ya no es administrador."

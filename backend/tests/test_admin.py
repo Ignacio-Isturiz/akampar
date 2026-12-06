@@ -4,7 +4,7 @@ import pytest
 
 from app import admin_cli
 from app.identidad.modelos import Auditoria, Usuario
-from tests.conftest import ADMIN, CLAVE, PANEL, autorizacion, codigo_de, crear_cuenta, nombrar
+from tests.conftest import ADMIN, CLAVE, PANEL, autorizacion, codigo_de, crear_cuenta, entrar_admin, nombrar
 
 WEB = {"X-Akampar-Cliente": "web"}
 
@@ -65,7 +65,7 @@ def test_quitar_el_rol_corta_el_acceso(cliente, db, panel):
 
 
 def test_el_permiso_se_comprueba_en_cada_peticion(cliente, db, panel):
-    db.query(Usuario).update({Usuario.es_admin: False})
+    db.query(Usuario).update({Usuario.rol: "usuario"})
     db.commit()
     assert cliente.get(f"{PANEL}/usuarios", headers=autorizacion(panel)).status_code == 403
     assert cliente.post(f"{PANEL}/auth/renovar", headers=WEB).status_code == 403
@@ -116,7 +116,7 @@ def test_comando_crea_un_administrador_nuevo(motor, db, monkeypatch, capsys):
     monkeypatch.setattr(admin_cli, "motor", lambda: motor)
     monkeypatch.setattr(admin_cli.getpass, "getpass", lambda _: CLAVE)
     assert admin_cli.principal(["crear", "Nueva@Correo.com", "Nueva Persona"]) == 0
-    assert db.query(Usuario).one().es_admin
+    assert db.query(Usuario).one().rol == "admin"
     assert admin_cli.principal(["quitar", "nueva@correo.com"]) == 0
     assert admin_cli.principal(["crear", "sin-arroba"]) == 1
     assert admin_cli.principal(["crear", "otra@correo.com"]) == 1
@@ -144,3 +144,54 @@ def test_eliminar_usuario_cierra_su_sesion(cliente, buzon, db, panel):
     assert cliente.delete(ruta, headers=autorizacion(panel)).status_code == 404
     propia = f"{PANEL}/usuarios/{panel['usuario']['id']}"
     assert cliente.delete(propia, headers=autorizacion(panel)).status_code == 409
+
+
+# ----------------------------------- Roles -----------------------------------
+
+
+def test_nombrar_y_quitar_admin_desde_el_panel(cliente, buzon, db, panel):
+    beto = crear_cuenta(cliente, buzon, correo="beto@correo.com", nombre="Beto Ruiz")
+    cabecera = autorizacion(panel)
+    ruta = f"{PANEL}/usuarios/{beto['usuario']['id']}/rol"
+
+    assert cliente.put(ruta, json={"rol": "admin"}).status_code == 401
+    assert cliente.put(ruta, json={"rol": "admin"}, headers=autorizacion(beto)).status_code == 401
+    assert cliente.put(ruta, json={"rol": "jefe"}, headers=cabecera).status_code == 422
+    assert cliente.put(ruta, json={"rol": "admin"}, headers=cabecera).json()["rol"] == "admin"
+    admins = cliente.get(f"{PANEL}/usuarios", params={"rol": "admin"}, headers=cabecera).json()
+    assert admins["total"] == 2
+
+    # Beto entra al panel; al quitarle el rol, su sesión del panel se cierra pero la de la app sigue.
+    beto_panel = entrar_admin(cliente, buzon, "beto@correo.com")
+    assert cliente.get(f"{PANEL}/usuarios", headers=autorizacion(beto_panel)).status_code == 200
+    assert cliente.put(ruta, json={"rol": "usuario"}, headers=cabecera).json()["rol"] == "usuario"
+    assert cliente.put(ruta, json={"rol": "usuario"}, headers=cabecera).status_code == 200  # repetir no falla
+    assert cliente.get(f"{PANEL}/usuarios", headers=autorizacion(beto_panel)).status_code == 401
+    assert cliente.get("/api/v1/cuenta", headers=autorizacion(beto)).status_code == 200
+    acciones = [a.accion for a in db.query(Auditoria)]
+    assert acciones.count("nombrar_admin") == acciones.count("quitar_admin") == 1
+
+
+def test_nadie_cambia_su_propio_rol_ni_nombra_a_un_suspendido(cliente, buzon, panel):
+    cabecera = autorizacion(panel)
+    propio = cliente.put(f"{PANEL}/usuarios/{panel['usuario']['id']}/rol", json={"rol": "usuario"}, headers=cabecera)
+    assert propio.status_code == 409
+    beto = crear_cuenta(cliente, buzon, correo="beto@correo.com")
+    ruta = f"{PANEL}/usuarios/{beto['usuario']['id']}"
+    cliente.post(f"{ruta}/suspension", json={"motivo": "Spam"}, headers=cabecera)
+    assert cliente.put(f"{ruta}/rol", json={"rol": "admin"}, headers=cabecera).status_code == 409
+    assert cliente.put(f"{PANEL}/usuarios/nadie/rol", json={"rol": "admin"}, headers=cabecera).status_code == 404
+
+
+def test_un_usuario_normal_no_entra_a_ninguna_ruta_del_panel(cliente, buzon):
+    ana = autorizacion(crear_cuenta(cliente, buzon))
+    for metodo, ruta in [
+        ("get", "/usuarios"),
+        ("put", "/usuarios/x/rol"),
+        ("get", "/publicaciones/x"),
+        ("patch", "/publicaciones/x"),
+        ("delete", "/publicaciones/x"),
+        ("get", "/reportes"),
+        ("post", "/reportes/x/resolucion"),
+    ]:
+        assert cliente.request(metodo, f"{PANEL}{ruta}", headers=ana, json={}).status_code == 401

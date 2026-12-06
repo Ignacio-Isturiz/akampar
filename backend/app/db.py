@@ -4,6 +4,8 @@ import psycopg
 
 
 def conninfo() -> str:
+    if url := os.getenv("DATABASE_URL"):  # Neon / Render: libpq acepta postgres:// y postgresql://
+        return url.strip()
     return psycopg.conninfo.make_conninfo(
         host=os.getenv("POSTGRES_HOST", "localhost"),
         port=os.getenv("POSTGRES_PORT", "5432"),

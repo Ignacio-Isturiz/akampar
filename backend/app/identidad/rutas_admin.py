@@ -105,6 +105,11 @@ def detalle(usuario_id: str, db: Db, _: Admin) -> esquemas_admin.UsuarioAdmin:
     return _vista(db, usuarios_admin.obtener(db, usuario_id))
 
 
+@usuarios.put("/{usuario_id}/rol")
+def cambiar_rol(usuario_id: str, datos: esquemas_admin.CambioRol, db: Db, admin: Admin) -> esquemas_admin.UsuarioAdmin:
+    return _vista(db, usuarios_admin.cambiar_rol(db, admin, usuario_id, datos.rol))
+
+
 @usuarios.post("/{usuario_id}/suspension")
 def suspender(usuario_id: str, datos: esquemas_admin.Suspension, db: Db, admin: Admin) -> esquemas_admin.UsuarioAdmin:
     return _vista(db, usuarios_admin.suspender(db, admin, usuario_id, datos.motivo))

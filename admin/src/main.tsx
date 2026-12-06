@@ -3,8 +3,11 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router'
 import { Aviso, Logo } from './components/Base'
 import { escucharExpiracion, mensajeDe, renovar, salir, type Administrador } from './lib/api'
+import { Actividad } from './pages/Actividad'
 import { Categorias } from './pages/Categorias'
 import { Ingresar } from './pages/Ingresar'
+import { Publicaciones } from './pages/Publicaciones'
+import { Reportes } from './pages/Reportes'
 import { Usuarios } from './pages/Usuarios'
 import './styles/admin.css'
 
@@ -58,6 +61,9 @@ function Panel() {
             Panel general
           </span>
           <NavLink to="/usuarios">Usuarios</NavLink>
+          <NavLink to="/publicaciones">Publicaciones</NavLink>
+          <NavLink to="/reportes">Reportes</NavLink>
+          <NavLink to="/actividad">Actividad</NavLink>
           <NavLink to="/categorias">Categorías</NavLink>
         </nav>
         <div className="lateral__cuenta">
@@ -70,6 +76,9 @@ function Panel() {
       <main className="contenido">
         <Routes>
           <Route path="/usuarios" element={<Usuarios />} />
+          <Route path="/publicaciones" element={<Publicaciones />} />
+          <Route path="/reportes" element={<Reportes />} />
+          <Route path="/actividad" element={<Actividad />} />
           <Route path="/categorias" element={<Categorias />} />
           <Route path="*" element={<Navigate to="/usuarios" replace />} />
         </Routes>

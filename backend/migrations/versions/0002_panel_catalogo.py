@@ -24,45 +24,72 @@ MARCA = ("Marca", "texto", [])
 
 # (categoría, slug, [(subcategoría, [atributos propios])]). Los de la principal se heredan.
 CATALOGO = [
-    ("Ciclismo", "ciclismo", [
-        ("Bicicletas", [
-            _lista("Talla del marco", *TALLAS),
-            _lista("Rin", "16", "20", "24", "26", "27.5", "29", "700c"),
-            _lista("Material del marco", "Aluminio", "Carbono", "Acero", "Titanio"),
-        ]),
-        ("Cascos", [_lista("Talla del casco", "S", "M", "L", "XL")]),
-        ("Ropa y calzado", []),
-        ("Accesorios y repuestos", []),
-    ]),
-    ("Camping", "camping", [
-        ("Carpas", [_numero("Capacidad (personas)")]),
-        ("Sacos y colchonetas", [_numero("Temperatura de confort (°C)")]),
-        ("Cocina de campamento", []),
-        ("Iluminación", []),
-    ]),
-    ("Pesca", "pesca", [
-        ("Cañas", [_numero("Longitud (m)")]),
-        ("Carretes", []),
-        ("Señuelos y accesorios", []),
-    ]),
-    ("Senderismo", "senderismo", [
-        ("Botas y calzado", [_numero("Número de calzado")]),
-        ("Morrales", [_numero("Capacidad (litros)")]),
-        ("Bastones", []),
-        ("Ropa técnica", [_lista("Talla de ropa", *TALLAS)]),
-    ]),
-    ("Escalada", "escalada", [
-        ("Arneses", [_lista("Talla del arnés", *TALLAS)]),
-        ("Pies de gato", [_numero("Número de calzado")]),
-        ("Cuerdas", [_numero("Longitud (m)")]),
-        ("Cascos y seguros", []),
-    ]),
-    ("Acuáticos", "acuaticos", [
-        ("Kayaks", [_numero("Plazas")]),
-        ("Tablas de paddle", [_numero("Longitud (pies)")]),
-        ("Chalecos", [_lista("Talla del chaleco", *TALLAS)]),
-        ("Remos", []),
-    ]),
+    (
+        "Ciclismo",
+        "ciclismo",
+        [
+            (
+                "Bicicletas",
+                [
+                    _lista("Talla del marco", *TALLAS),
+                    _lista("Rin", "16", "20", "24", "26", "27.5", "29", "700c"),
+                    _lista("Material del marco", "Aluminio", "Carbono", "Acero", "Titanio"),
+                ],
+            ),
+            ("Cascos", [_lista("Talla del casco", "S", "M", "L", "XL")]),
+            ("Ropa y calzado", []),
+            ("Accesorios y repuestos", []),
+        ],
+    ),
+    (
+        "Camping",
+        "camping",
+        [
+            ("Carpas", [_numero("Capacidad (personas)")]),
+            ("Sacos y colchonetas", [_numero("Temperatura de confort (°C)")]),
+            ("Cocina de campamento", []),
+            ("Iluminación", []),
+        ],
+    ),
+    (
+        "Pesca",
+        "pesca",
+        [
+            ("Cañas", [_numero("Longitud (m)")]),
+            ("Carretes", []),
+            ("Señuelos y accesorios", []),
+        ],
+    ),
+    (
+        "Senderismo",
+        "senderismo",
+        [
+            ("Botas y calzado", [_numero("Número de calzado")]),
+            ("Morrales", [_numero("Capacidad (litros)")]),
+            ("Bastones", []),
+            ("Ropa técnica", [_lista("Talla de ropa", *TALLAS)]),
+        ],
+    ),
+    (
+        "Escalada",
+        "escalada",
+        [
+            ("Arneses", [_lista("Talla del arnés", *TALLAS)]),
+            ("Pies de gato", [_numero("Número de calzado")]),
+            ("Cuerdas", [_numero("Longitud (m)")]),
+            ("Cascos y seguros", []),
+        ],
+    ),
+    (
+        "Acuáticos",
+        "acuaticos",
+        [
+            ("Kayaks", [_numero("Plazas")]),
+            ("Tablas de paddle", [_numero("Longitud (pies)")]),
+            ("Chalecos", [_lista("Talla del chaleco", *TALLAS)]),
+            ("Remos", []),
+        ],
+    ),
 ]
 
 
@@ -143,14 +170,29 @@ def _tablas_catalogo() -> tuple[sa.Table, sa.Table]:
 
 
 def _categoria(nombre: str, slug: str, orden: int, padre_id: str | None = None) -> dict:
-    return {"id": str(uuid.uuid4()), "padre_id": padre_id, "nombre": nombre, "slug": slug, "orden": orden,
-            "activa": True}
+    return {
+        "id": str(uuid.uuid4()),
+        "padre_id": padre_id,
+        "nombre": nombre,
+        "slug": slug,
+        "orden": orden,
+        "activa": True,
+    }
 
 
 def _atributo(categoria_id: str, orden: int, definicion: tuple) -> dict:
     nombre, tipo, opciones = definicion
-    return {"id": str(uuid.uuid4()), "categoria_id": categoria_id, "nombre": nombre, "clave": _slug(nombre),
-            "tipo": tipo, "opciones": opciones, "obligatorio": False, "orden": orden, "activo": True}
+    return {
+        "id": str(uuid.uuid4()),
+        "categoria_id": categoria_id,
+        "nombre": nombre,
+        "clave": _slug(nombre),
+        "tipo": tipo,
+        "opciones": opciones,
+        "obligatorio": False,
+        "orden": orden,
+        "activo": True,
+    }
 
 
 def _filas_iniciales() -> tuple[list[dict], list[dict]]:

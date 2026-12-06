@@ -2,8 +2,10 @@ from contextlib import nullcontext
 from unittest.mock import MagicMock
 
 import psycopg
+import pytest
 
 from app import db
+from app.core.database import url_base_de_datos
 
 
 def test_conninfo_usa_las_variables_de_entorno(monkeypatch):
@@ -14,6 +16,30 @@ def test_conninfo_usa_las_variables_de_entorno(monkeypatch):
 
     assert datos["host"] == "servidor"
     assert datos["dbname"] == "pruebas"
+
+
+def test_conninfo_prefiere_database_url(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@neon.tech/prod?sslmode=require")
+
+    datos = psycopg.conninfo.conninfo_to_dict(db.conninfo())
+
+    assert datos["host"] == "neon.tech"
+    assert datos["sslmode"] == "require"
+
+
+@pytest.mark.parametrize(
+    ("entrada", "esperada"),
+    [
+        ("postgres://u:p@h/d", "postgresql+psycopg://u:p@h/d"),
+        ("postgresql://u:p@h/d?sslmode=require", "postgresql+psycopg://u:p@h/d?sslmode=require"),
+        ("postgresql+psycopg://u:p@h/d", "postgresql+psycopg://u:p@h/d"),
+        ("sqlite://", "sqlite://"),
+    ],
+)
+def test_url_de_base_de_datos_usa_el_controlador_psycopg(monkeypatch, entrada, esperada):
+    monkeypatch.setenv("DATABASE_URL", f"  {entrada}\n")
+
+    assert url_base_de_datos() == esperada
 
 
 def test_conninfo_tiene_valores_por_defecto(monkeypatch):

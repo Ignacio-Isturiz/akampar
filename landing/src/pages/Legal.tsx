@@ -66,7 +66,7 @@ export function Privacidad() {
       <p>
         Con otros usuarios, solo lo necesario para la compra-venta (tu perfil público y tus publicaciones), y con
         proveedores que nos prestan servicios de alojamiento, envío de correos y notificaciones, bajo contratos que los
-        obligan a proteger tus datos. Los correos de verificación se envían a través de Google (Gmail), cuyos
+        obligan a proteger tus datos. Las fotos de tus publicaciones se guardan en Cloudflare y la foto principal se envía a poof.bg para recortar su fondo (no la conservan para otros fines). Si aceptas «Autocompletar con inteligencia artificial» al publicar, la foto principal de cada publicación se envía a Groq, que la analiza solo para proponerte el título, la descripción y la categoría; no se envía nada si no lo aceptas, puedes desactivarlo cuando quieras y puedes editar todo lo que se proponga. Los correos de verificación se envían a través de Google (Gmail), cuyos
         servidores pueden estar fuera de Colombia. Podemos entregar datos a autoridades cuando la ley lo exija.
       </p>
 

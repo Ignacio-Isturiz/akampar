@@ -31,7 +31,7 @@ def hash_contrasena(contrasena: str) -> str:
 def verificar_contrasena(hash_guardado: str | None, contrasena: str) -> bool:
     try:
         _hasher.verify(hash_guardado or _HASH_FICTICIO, contrasena)
-    except (VerificationError, InvalidHashError):
+    except VerificationError, InvalidHashError:
         return False
     return hash_guardado is not None
 

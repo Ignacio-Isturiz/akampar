@@ -1,0 +1,225 @@
+/** Publicaciones reales: lectura pública, publicar con fotos, gestión de las propias y reportes. */
+import { api, ApiError } from './api'
+import { apiConSesion } from './sesionApi'
+import { comprimirFoto, ErrorFoto } from './fotos'
+
+export type Entrega = 'persona' | 'envio' | 'ambas'
+export type Situacion = 'activa' | 'pausada' | 'vendida' | 'oculta'
+export type Orden = 'recientes' | 'menor' | 'mayor'
+
+export type Tarjeta = {
+  id: string
+  titulo: string
+  precio: number
+  estado: string
+  ciudad: string
+  foto: string | null
+  /** Producto recortado de la foto principal (WebP transparente), si se pudo; se pinta sobre una banda de color. */
+  recorte: string | null
+  tono: 'verde' | 'naranja'
+  negociable: boolean
+  envio: boolean
+  creadaEn: string
+}
+export type Referencia = { slug: string; nombre: string }
+export type Detalle = Tarjeta & {
+  descripcion: string
+  categoria: Referencia
+  subcategoria: Referencia | null
+  fotos: string[]
+  ficha: [string, string][]
+  entrega: Entrega
+  vendedor: { id: string; nombre: string; ciudad: string | null }
+}
+export type Mia = Tarjeta & { situacion: Situacion; precioMinimo: number }
+export type Pagina = { items: Tarjeta[]; total: number; pagina: number; porPagina: number }
+export type ItemActividad = { id: number; accion: string; objetoId: string; titulo: string; creadaEn: string }
+export type PaginaActividad = { items: ItemActividad[]; total: number; pagina: number; porPagina: number }
+
+export type Consulta = {
+  q?: string
+  categoria?: string
+  min?: number | null
+  max?: number | null
+  estados?: string[]
+  envio?: boolean
+  ofertas?: boolean
+  ciudad?: string
+  ids?: string[]
+  orden?: Orden
+  pagina?: number
+  porPagina?: number
+}
+
+/** Solo viaja lo que la persona eligió: la dirección queda corta y cacheable. */
+export function aParametros(c: Consulta): string {
+  const p = new URLSearchParams()
+  if (c.q?.trim()) p.set('q', c.q.trim())
+  if (c.categoria) p.set('categoria', c.categoria)
+  if (c.min != null) p.set('min', String(c.min))
+  if (c.max != null) p.set('max', String(c.max))
+  if (c.estados?.length) p.set('estados', c.estados.join(','))
+  if (c.envio) p.set('envio', 'true')
+  if (c.ofertas) p.set('ofertas', 'true')
+  if (c.ciudad) p.set('ciudad', c.ciudad)
+  if (c.ids?.length) p.set('ids', c.ids.join(','))
+  if (c.orden && c.orden !== 'recientes') p.set('orden', c.orden)
+  if (c.pagina && c.pagina > 1) p.set('pagina', String(c.pagina))
+  if (c.porPagina) p.set('porPagina', String(c.porPagina))
+  const texto = p.toString()
+  return texto ? `?${texto}` : ''
+}
+
+export const listarPublicaciones = (c: Consulta = {}) => api<Pagina>(`/api/v1/publicaciones${aParametros(c)}`)
+
+export const detallePublicacion = (id: string) => api<Detalle>(`/api/v1/publicaciones/${encodeURIComponent(id)}`)
+
+/** Favoritos: se piden juntos y salen en el orden guardado; lo vendido, oculto o borrado se omite. */
+export async function listarPorIds(ids: string[]): Promise<Tarjeta[]> {
+  if (!ids.length) return []
+  const { items } = await listarPublicaciones({ ids: ids.slice(0, 48), porPagina: 48 })
+  const porId = new Map(items.map((t) => [t.id, t]))
+  return ids.flatMap((id) => porId.get(id) ?? [])
+}
+
+// ----------------------------- Publicar -----------------------------
+
+export type DatosPublicacion = {
+  titulo: string
+  descripcion: string
+  estado: string
+  categoria: string
+  subcategoria: string
+  atributos: Record<string, string>
+  precio: number
+  aceptaOfertas: boolean
+  precioMinimo: number
+  entrega: Entrega
+  ciudad?: string
+}
+
+type FotoFirmada = { clave: string; url: string; cabeceras: Record<string, string> }
+
+/** Fotos ya subidas, por archivo: el autorrelleno las sube antes y al publicar no se repiten. */
+const subidas = new WeakMap<File, string>()
+
+/** Comprime la foto y la sube directo al almacenamiento con la URL firmada que da el API. */
+export async function subirFoto(archivo: File): Promise<string> {
+  const ya = subidas.get(archivo)
+  if (ya) return ya
+  const blob = await comprimirFoto(archivo)
+  const firma = await apiConSesion<FotoFirmada>('/api/v1/publicaciones/fotos', {
+    method: 'POST',
+    body: JSON.stringify({ tipo: blob.type, tamano: blob.size }),
+  })
+  const respuesta = await fetch(firma.url, { method: 'PUT', headers: firma.cabeceras, body: blob })
+  if (!respuesta.ok) throw new ErrorFoto('No pudimos subir una foto. Revisa tu conexión e inténtalo de nuevo.')
+  subidas.set(archivo, firma.clave)
+  return firma.clave
+}
+
+/** Lo que propone la IA a partir de las fotos; categoría y subcategoría ya vienen validadas contra el catálogo. */
+export type Sugerencia = { titulo: string; descripcion: string; categoria: string | null; subcategoria: string | null }
+
+/** Solo la foto principal se envía a la IA: basta para proponer la ficha y cuida la cuota del proveedor. */
+export const MAX_FOTOS_IA = 1
+
+/** Pide al servidor que proponga la ficha con las primeras fotos. Solo se llama cuando la persona toca el botón. */
+export async function autorrellenar(archivos: File[]): Promise<Sugerencia> {
+  const claves = await Promise.all(archivos.slice(0, MAX_FOTOS_IA).map(subirFoto))
+  return apiConSesion<Sugerencia>('/api/v1/publicaciones/autorrellenar', {
+    method: 'POST',
+    body: JSON.stringify({ claves }),
+  })
+}
+
+/** Mensaje claro cuando falla el autorrelleno: nunca bloquea, la persona puede completar a mano. */
+export function mensajeDeAutorrelleno(error: unknown): string {
+  if (error instanceof ErrorFoto) return error.message
+  if (error instanceof ApiError) {
+    if (error.status === 401) return 'Tu sesión venció. Vuelve a ingresar para continuar.'
+    // El servidor ya explica cada caso (IA ocupada, foto pesada, demasiados intentos) en español.
+    return error.message
+  }
+  return 'No pudimos autorrellenar. Revisa tu conexión o completa los datos a mano.'
+}
+
+/** El recorte es un adorno: si falla (sin créditos, sin red, sin objeto claro) se publica con la foto original. */
+async function recortarPrincipal(clave: string | undefined): Promise<string | undefined> {
+  if (!clave) return undefined
+  try {
+    return (await apiConSesion<{ clave: string }>('/api/v1/publicaciones/recorte', { method: 'POST', body: JSON.stringify({ clave }) })).clave
+  } catch {
+    return undefined
+  }
+}
+
+/** Sube las fotos (de tres en tres) y crea la publicación. `alAvanzar` informa cuántas van. */
+export async function crearPublicacion(
+  datos: DatosPublicacion,
+  archivos: File[],
+  alAvanzar: (hechas: number, total: number) => void = () => undefined,
+): Promise<Detalle> {
+  const claves: string[] = []
+  let hechas = 0
+  alAvanzar(0, archivos.length)
+  for (let i = 0; i < archivos.length; i += 3) {
+    const lote = await Promise.all(
+      archivos.slice(i, i + 3).map(async (archivo) => {
+        const clave = await subirFoto(archivo)
+        alAvanzar(++hechas, archivos.length)
+        return clave
+      }),
+    )
+    claves.push(...lote)
+  }
+  const recorte = await recortarPrincipal(claves[0])
+  return apiConSesion<Detalle>('/api/v1/publicaciones', {
+    method: 'POST',
+    body: JSON.stringify({ ...datos, subcategoria: datos.subcategoria || null, fotos: claves, recorte }),
+  })
+}
+
+/** Mensaje claro para la persona, sea cual sea el fallo. */
+export function mensajeDeError(error: unknown): string {
+  if (error instanceof ErrorFoto) return error.message
+  if (error instanceof ApiError) {
+    if (error.status === 429) return 'Estás publicando muy seguido. Espera un momento e inténtalo de nuevo.'
+    if (error.status === 503) return 'Las fotos no están disponibles por ahora. Inténtalo más tarde.'
+    if (error.status === 401) return 'Tu sesión venció. Vuelve a ingresar para publicar.'
+    return error.message
+  }
+  return 'No pudimos publicar. Revisa tu conexión e inténtalo de nuevo.'
+}
+
+// ------------------------- Mis publicaciones -------------------------
+
+export const misPublicaciones = () => apiConSesion<Mia[]>('/api/v1/cuenta/publicaciones')
+
+export const cambiarSituacion = (id: string, situacion: 'activa' | 'pausada' | 'vendida') =>
+  apiConSesion<void>(`/api/v1/cuenta/publicaciones/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ situacion }),
+  })
+
+export const eliminarPublicacion = (id: string) =>
+  apiConSesion<void>(`/api/v1/cuenta/publicaciones/${encodeURIComponent(id)}`, { method: 'DELETE' })
+
+export const miActividad = (pagina = 1) =>
+  apiConSesion<PaginaActividad>(`/api/v1/cuenta/actividad${pagina > 1 ? `?pagina=${pagina}` : ''}`)
+
+export type MotivoReporte = 'prohibido' | 'fraude' | 'enganoso' | 'otro'
+
+export const reportarPublicacion = (id: string, motivo: MotivoReporte, detalle?: string) =>
+  apiConSesion<void>(`/api/v1/publicaciones/${encodeURIComponent(id)}/reportes`, {
+    method: 'POST',
+    body: JSON.stringify({ motivo, detalle: detalle?.trim() || undefined }),
+  })
+
+export const ACCIONES: Record<string, string> = {
+  publicar: 'Publicaste',
+  pausar: 'Pausaste',
+  reactivar: 'Reactivaste',
+  marcar_vendida: 'Marcaste como vendida',
+  eliminar: 'Eliminaste',
+}
