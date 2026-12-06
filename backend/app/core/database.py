@@ -27,9 +27,17 @@ class FechaUTC(TypeDecorator):
         return value.replace(tzinfo=UTC)
 
 
+def _con_controlador(url: str) -> str:
+    """Neon y Render entregan `postgres://` o `postgresql://`; SQLAlchemy necesita el controlador psycopg."""
+    for prefijo in ("postgres://", "postgresql://"):
+        if url.startswith(prefijo):
+            return "postgresql+psycopg://" + url.removeprefix(prefijo)
+    return url
+
+
 def url_base_de_datos() -> str | URL:
     if url := os.getenv("DATABASE_URL"):
-        return url
+        return _con_controlador(url.strip())
     return URL.create(
         "postgresql+psycopg",
         username=os.getenv("POSTGRES_USER", "akampar"),

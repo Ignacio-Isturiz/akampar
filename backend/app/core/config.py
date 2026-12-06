@@ -28,6 +28,7 @@ class Ajustes:
     apple_team_id: str
     apple_key_id: str
     apple_clave_privada: str
+    origenes_extra: tuple[str, ...] = ()
 
     @property
     def produccion(self) -> bool:
@@ -63,4 +64,5 @@ def ajustes() -> Ajustes:
         apple_team_id=os.getenv("APPLE_TEAM_ID", ""),
         apple_key_id=os.getenv("APPLE_KEY_ID", ""),
         apple_clave_privada=os.getenv("APPLE_PRIVATE_KEY", "").replace("\\n", "\n"),
+        origenes_extra=tuple(o.rstrip("/") for o in _lista("CORS_ORIGINS")),
     )

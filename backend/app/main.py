@@ -24,6 +24,7 @@ app.add_middleware(
         "http://localhost:5173",  # web (Vite dev)
         "https://localhost",  # app Android (Capacitor)
         "capacitor://localhost",  # app iOS (Capacitor)
+        *ajustes().origenes_extra,  # CORS_ORIGINS: dominios de producción que llaman al API directamente
     ],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
