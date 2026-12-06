@@ -34,7 +34,7 @@ Las webs llaman a `/api/...` en su propio dominio y Vercel lo reenvía a Render
    `vercel.json` de `frontend/` y `admin/` por tu URL real.
 
 **Correo.** Render gratis bloquea los puertos SMTP 25, 465 y 587, así que Gmail no funciona ahí.
-`render.yaml` ya usa Brevo por el puerto 2525 (plan gratis, 300 correos/día): crea cuenta en brevo.com,
+Probado: Gmail por el 587 falla desde Render gratis (`OSError`). `render.yaml` usa Brevo por el puerto 2525 (plan gratis, 300 correos/día): crea cuenta en brevo.com,
 valida un remitente, y en SMTP & API toma el *login* (`SMTP_USER`) y una clave SMTP (`SMTP_PASSWORD`).
 `MAIL_FROM` es el remitente validado. El API no arranca en producción sin SMTP.
 
