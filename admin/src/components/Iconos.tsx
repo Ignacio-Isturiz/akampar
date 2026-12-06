@@ -83,6 +83,12 @@ export const IconoBasura = () => (
   </Icono>
 )
 
+export const IconoBandera = () => (
+  <Icono>
+    <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
+  </Icono>
+)
+
 export const IconoPuntos = () => (
   <svg className="icono" viewBox="0 0 24 24" fill="currentColor" aria-hidden focusable={false}>
     {[6, 12, 18].flatMap((y) => [9, 15].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.7" />))}

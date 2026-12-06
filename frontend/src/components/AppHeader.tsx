@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
-import { UBICACION } from '../data/mock'
+import { nombreCiudad } from '../data/ciudades'
 import { useSesion } from '../lib/sesion'
 import { destinoSeguro } from '../lib/validacion'
 import { IconBell, IconHeart, IconLogin, IconMessage, IconPin, IconSearch, IconUser } from './Icons'
@@ -11,6 +11,7 @@ export function AppHeader() {
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
   const { usuario } = useSesion()
+  const zona = nombreCiudad(usuario?.ciudad) ?? 'Colombia'
   const [q, setQ] = useState('')
   // Tras entrar, regresa a la pantalla donde estaba.
   const ingresar = pathname === '/' ? '/ingresar' : `/ingresar?volver=${encodeURIComponent(destinoSeguro(pathname + search))}`
@@ -40,8 +41,8 @@ export function AppHeader() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
-          <button type="button" className="buscador__zona" aria-label={`Ubicación: ${UBICACION.zona}. Cambiar`}>
-            <IconPin /> {UBICACION.zona}
+          <button type="button" className="buscador__zona" aria-label={`Ubicación: ${zona}`}>
+            <IconPin /> {zona}
           </button>
         </form>
 

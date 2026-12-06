@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router/dom'
 import { FavoritosProvider } from './components/FavoritosProvider'
 import { SesionProvider } from './components/SesionProvider'
 import { registrarBotonAtras } from './lib/botonAtras'
+import { capturarInstalacion } from './lib/instalacion'
 import { router } from './router'
 import './styles/base.css'
 import './styles/app.css'
@@ -15,7 +16,9 @@ import './styles/buscar.css'
 import './styles/chat.css'
 import './styles/publicar.css'
 import './styles/notificaciones.css'
+import './styles/instalacion.css'
 registrarBotonAtras(router)
+capturarInstalacion()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

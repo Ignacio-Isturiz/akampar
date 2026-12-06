@@ -7,6 +7,7 @@ from math import ceil
 from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
+from app.core.config import ajustes
 from app.core.errors import ErrorApi
 from app.core.security import ahora, hash_token
 from app.identidad.modelos import Intento
@@ -30,6 +31,11 @@ LOGIN_IP = Regla("login-ip", 30, timedelta(minutes=15))
 CODIGO_CORREO = Regla("codigo-correo", 15, timedelta(minutes=15))
 PETICION_IP = Regla("peticion-ip", 40, timedelta(minutes=15))
 ENVIO_SEGUIDO = Regla("envio-correo", 5, timedelta(hours=1), pausa_fija=timedelta(seconds=60))
+FIRMA_FOTO = Regla("firma-foto", 60, timedelta(hours=1))
+RECORTAR = Regla("recortar", 30, timedelta(hours=1))
+AUTORRELLENAR = Regla("autorrellenar", 20, timedelta(hours=1))
+PUBLICAR = Regla("publicar", 20, timedelta(days=1))
+REPORTAR = Regla("reportar", 20, timedelta(hours=1))
 _CORREOS_DIA = "correos-dia"
 
 
@@ -62,6 +68,8 @@ def _libre_en(regla: Regla, fechas: list[datetime]) -> datetime | None:
 
 def consumir(db: Session, *pares: tuple[Regla, str]) -> None:
     """Cuenta un intento en cada regla; si alguna está agotada responde 429 y no cuenta ninguno."""
+    if ajustes().limites_apagados:
+        return
     claves = [(regla, _clave(regla, sujeto)) for regla, sujeto in pares]
     for regla, clave in sorted(claves, key=lambda par: par[1]):
         _bloquear_clave(db, clave)

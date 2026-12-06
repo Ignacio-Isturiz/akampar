@@ -7,10 +7,10 @@
 | Panel admin | Vercel (proyecto 3) | `admin/` |
 | API | Render (Web Service gratis) | `backend/` (`render.yaml`) |
 | Base de datos | Neon (PostgreSQL) | — |
-| Fotos de usuarios | Cloudflare R2 | pendiente: llega con «subir producto» |
+| Fotos de usuarios | Cloudflare R2 | bucket público; el navegador sube directo con URL firmada |
 
 Las imágenes de categorías, banners e íconos viajan dentro del build del frontend
-(`frontend/src/assets/img`) y las sirve el CDN de Vercel; no necesitan R2 todavía.
+(`frontend/src/assets/img`) y las sirve el CDN de Vercel. Las fotos de los productos viven solo en R2.
 
 Las webs llaman a `/api/...` en su propio dominio y Vercel lo reenvía a Render
 (`vercel.json`). Por eso no hay CORS que configurar y la cookie de sesión (`SameSite=Strict`) funciona.
@@ -64,10 +64,62 @@ $env:DATABASE_URL = "<la URL de Neon>"
 .venv\Scripts\python -m app.admin_cli crear correo@dominio.com "Nombre Apellido"
 ```
 
-## 5. Cloudflare R2 (cuando se implemente subir productos)
+## 5. Cloudflare R2 (fotos de las publicaciones)
 
-Crear bucket, activar acceso público (o dominio propio) y generar credenciales S3.
-Se añadirán `R2_*` a `render.yaml` junto con esa funcionalidad.
+1. **Crear el bucket**: Cloudflare → R2 → *Create bucket* (p. ej. `akampar-fotos`).
+2. **Acceso público**: en el bucket → *Settings* → *Public access* → activar el dominio `r2.dev`
+   (o conectar un dominio propio, mejor para producción). Copia la URL pública, p. ej. `https://pub-xxxx.r2.dev`.
+3. **Credenciales S3**: R2 → *Manage API tokens* → *Create API token* con permiso *Object Read & Write*
+   limitado a ese bucket. Guarda *Access Key ID*, *Secret Access Key* y tu *Account ID*.
+4. **CORS del bucket** (Settings → CORS policy). El navegador sube con `PUT` directo, así que el bucket debe permitirlo
+   desde los orígenes de la app (y `https://localhost` / `capacitor://localhost` para la app móvil):
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://TU-APP.vercel.app", "https://localhost", "capacitor://localhost", "http://localhost:5173"],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["*"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+5. **Variables en Render** (servicio `akampar-api` → Environment): `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
+   `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` y `R2_PUBLIC_URL` (la URL del paso 2, sin `/` final).
+   Sin ellas el API responde 503 al pedir subir fotos, y el resto sigue funcionando.
+6. Aplicar la migración nueva (`0005_publicaciones`): se ejecuta sola al desplegar el API.
+
+Plan gratis de R2: 10 GB y sin costo de salida; las fotos se comprimen a WebP (~200 KB) antes de subir.
+
+## 6. Recorte del fondo (poof.bg)
+
+La foto principal de cada publicación se recorta automáticamente y la tarjeta la pinta sobre una de las dos
+bandas de color de la app (verde o naranja, fija por categoría). La galería del detalle conserva las fotos originales.
+
+remove.bg cerró su API el 1-dic-2026. Usamos poof.bg (documentación: <https://docs.poof.bg>), cuya API es casi idéntica.
+
+1. Crea una cuenta en <https://dash.poof.bg> (correo, Google o GitHub; sin tarjeta) y copia tu API key (empieza por `pk_`).
+2. En Render → `akampar-api` → **Environment** añade `POOF_API_KEY`. Sin ella todo funciona igual, con la foto original.
+3. **Costo:** 1 crédito por foto. El plan gratis da 100 créditos al mes y 4 peticiones por minuto; el plan Pro (USD 9/mes)
+   da 2.000 créditos y 12 por minuto. Cuando se acaban los créditos o se pasa el límite por minuto, esa publicación sale
+   con la foto original (nunca falla). Verifica los precios vigentes en <https://poof.bg/pricing>.
+4. La llave nunca va en el frontend: solo el backend llama a poof.bg. Límite propio: 30 recortes por usuario y hora.
+5. `RECORTE_TAMANO=medium` (por defecto, 1,5 MP) basta para las tarjetas; el precio no depende del tamaño.
+
+## 7. Autorrelleno con IA (Groq)
+
+En «Vender → Información», al subir la foto principal, la IA propone título, descripción y categoría de forma automática. Antes se pide una vez
+el permiso explícito (aviso con enlaces a privacidad y términos); solo se envía esa foto, lo propuesto se marca
+«Sugerido por IA» y siempre se puede editar.
+
+1. Crea una cuenta en <https://console.groq.com> y genera una API key.
+2. En Render → `akampar-api` → **Environment** añade `GROQ_API_KEY`. Sin ella el autocompletado avisa que no está disponible y
+   todo lo demás funciona igual.
+3. `GROQ_MODEL` debe ser un modelo con visión y modo JSON. El valor por defecto es `qwen/qwen3.8-27b`; los modelos de
+   Groq cambian a menudo, así que confírmalo en <https://console.groq.com/docs/vision> antes de desplegar.
+4. La llave nunca va en el frontend: solo el backend llama a Groq. Límite propio: 20 autorrellenos por usuario y hora.
+5. Las fotos se mandan en base64 (ya comprimidas a ≤1600 px). El proveedor está citado en la política de privacidad.
 
 ## Notas
 

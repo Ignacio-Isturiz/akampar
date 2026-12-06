@@ -2,6 +2,7 @@ import { lazy, type ComponentType } from 'react'
 import { createBrowserRouter } from 'react-router'
 import { AuthLayout, type AuthHandle } from './components/auth/AuthLayout'
 import { Layout } from './components/Layout'
+import { RequiereSesion } from './components/RequiereSesion'
 import { ErrorRuta, NoEncontrada, Pendiente } from './pages/Pendiente'
 
 // Cada pantalla es un chunk aparte: la carga inicial solo trae lo que se ve (Layout + Suspense con esqueleto).
@@ -63,25 +64,32 @@ export const router = createBrowserRouter([
       { path: 'categoria/:slug', element: <IrACategoria /> },
       { path: 'coleccion/:slug', element: <IrACategoria /> },
       { path: 'publicacion/:id', element: <Publicacion /> },
-      { path: 'publicacion/:id/oferta', element: <Oferta /> },
-      { path: 'chat', element: <Chat /> },
-      { path: 'chat/:id', element: <Chat /> },
-      { path: 'favoritos', element: <Favoritos /> },
-      { path: 'notificaciones', element: <Notificaciones /> },
+      // Inicio de perfil y ajustes muestran la invitación a entrar (y los enlaces legales) sin sesión.
       { path: 'perfil', element: <MiPerfil /> },
-      { path: 'perfil/operaciones', element: <Operaciones /> },
       { path: 'perfil/ajustes', element: <MiCuenta /> },
-      { path: 'perfil/contrasena', element: <CambiarContrasena /> },
-      { path: 'perfil/eliminar-cuenta', element: <EliminarCuenta /> },
+      // Lo personal y las acciones exigen sesión (lista en `lib/acceso.ts`).
       {
-        path: 'publicar',
-        element: <PublicarLayout />,
+        element: <RequiereSesion />,
         children: [
-          { index: true, element: <PasoFotos /> },
-          { path: 'informacion', element: <PasoInformacion /> },
-          { path: 'precio', element: <PasoPrecio /> },
-          { path: 'vista-previa', element: <VistaPrevia /> },
-          { path: 'publicado', element: <Publicado /> },
+          { path: 'publicacion/:id/oferta', element: <Oferta /> },
+          { path: 'chat', element: <Chat /> },
+          { path: 'chat/:id', element: <Chat /> },
+          { path: 'favoritos', element: <Favoritos /> },
+          { path: 'notificaciones', element: <Notificaciones /> },
+          { path: 'perfil/operaciones', element: <Operaciones /> },
+          { path: 'perfil/contrasena', element: <CambiarContrasena /> },
+          { path: 'perfil/eliminar-cuenta', element: <EliminarCuenta /> },
+          {
+            path: 'publicar',
+            element: <PublicarLayout />,
+            children: [
+              { index: true, element: <PasoFotos /> },
+              { path: 'informacion', element: <PasoInformacion /> },
+              { path: 'precio', element: <PasoPrecio /> },
+              { path: 'vista-previa', element: <VistaPrevia /> },
+              { path: 'publicado', element: <Publicado /> },
+            ],
+          },
         ],
       },
       { path: 'ayuda', element: pendiente('Centro de ayuda', 'Respuestas a las preguntas frecuentes y contacto.') },

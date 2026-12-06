@@ -2,10 +2,14 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { EsqueletoPagina } from '../../components/Esqueletos'
 import { IconArrowLeft } from '../../components/Icons'
+import { nombreCiudad } from '../../data/ciudades'
 import { useCatalogo } from '../../hooks/useCatalogo'
+import { useAutorrelleno, type AutorrellenoIA } from '../../hooks/useAutorrelleno'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
-import { destinoSeguro } from '../../lib/validacion'
+import { elegida, valorDe } from '../../lib/catalogo'
+import { crearPublicacion, mensajeDeError, type Detalle } from '../../lib/publicaciones'
 import { useSesion } from '../../lib/sesion'
+import { destinoSeguro } from '../../lib/validacion'
 
 export const MAX_FOTOS = 10
 
@@ -35,8 +39,17 @@ export type ContextoPublicar = {
   agregarFotos: (archivos: File[]) => void
   quitarFoto: (id: string) => void
   hacerPrincipal: (id: string) => void
-  publicado: boolean
+  /** La publicación creada; null mientras no se haya publicado. */
+  publicado: Detalle | null
+  enviando: boolean
+  /** Fotos subidas hasta ahora, mientras se publica. */
+  progreso: { hechas: number; total: number } | null
+  error: string
+  /** Ciudad del perfil: donde aparecerá la publicación. */
+  ciudad: string
   publicar: () => void
+  /** Autorrelleno con IA al subir la foto (con permiso previo de la persona). */
+  ia: AutorrellenoIA
 }
 
 const INICIAL: Borrador = {
@@ -73,7 +86,11 @@ export function PublicarLayout() {
   const { usuario } = useSesion()
   const catalogo = useCatalogo()
   const [borrador, setBorrador] = useState<Borrador>(INICIAL)
-  const [publicado, setPublicado] = useState(false)
+  const [publicado, setPublicado] = useState<Detalle | null>(null)
+  const [enviando, setEnviando] = useState(false)
+  const [progreso, setProgreso] = useState<ContextoPublicar['progreso']>(null)
+  const [error, setError] = useState('')
+  const ciudad = nombreCiudad(usuario?.ciudad) ?? 'Colombia'
   const urls = useRef(new Set<string>())
   useDocumentTitle(`${TITULOS[pathname] ?? 'Vender'} · Akampar`)
 
@@ -83,7 +100,22 @@ export function PublicarLayout() {
     return () => guardadas.forEach((u) => URL.revokeObjectURL(u))
   }, [])
 
-  const cambiar = useCallback((parcial: Partial<Borrador>) => setBorrador((b) => ({ ...b, ...parcial })), [])
+  const cambiarBorrador = useCallback((parcial: Partial<Borrador>) => setBorrador((b) => ({ ...b, ...parcial })), [])
+  const ia = useAutorrelleno({
+    principal: borrador.fotos[0]?.archivo,
+    borrador,
+    categorias: catalogo.categorias ?? [],
+    cambiar: cambiarBorrador,
+  })
+  const { editados } = ia
+  /** Cambios de la persona: lo que edite deja de marcarse como «sugerido por IA». */
+  const cambiar = useCallback(
+    (parcial: Partial<Borrador>) => {
+      editados(parcial)
+      cambiarBorrador(parcial)
+    },
+    [cambiarBorrador, editados],
+  )
 
   const agregarFotos = useCallback((archivos: File[]) => {
     const nuevas = archivos
@@ -108,14 +140,45 @@ export function PublicarLayout() {
   }, [])
 
   const publicar = useCallback(() => {
-    // TODO(backend): enviar el borrador al API con api() (multipart) cuando exista el endpoint.
-    setPublicado(true)
-    void navigate('/publicar/publicado', { replace: true })
-  }, [navigate])
+    if (enviando) return
+    const { atributos: definidos } = elegida(catalogo.categorias ?? [], borrador)
+    const atributos = Object.fromEntries(
+      definidos.flatMap((a) => {
+        const valor = valorDe(a, borrador.atributos)
+        return valor ? [[a.id, valor] as [string, string]] : []
+      }),
+    )
+    setEnviando(true)
+    setError('')
+    const datos = {
+      titulo: borrador.titulo.trim(),
+      descripcion: borrador.descripcion.trim(),
+      estado: borrador.estado,
+      categoria: borrador.categoria,
+      subcategoria: borrador.subcategoria,
+      atributos,
+      precio: borrador.precio,
+      aceptaOfertas: borrador.aceptaOfertas,
+      precioMinimo: borrador.aceptaOfertas ? borrador.precioMinimo : 0,
+      entrega: borrador.entrega,
+      ciudad,
+    }
+    crearPublicacion(datos, borrador.fotos.map((f) => f.archivo), (hechas, total) => setProgreso({ hechas, total })).then(
+      (creada) => {
+        setPublicado(creada)
+        setEnviando(false)
+        void navigate('/publicar/publicado', { replace: true })
+      },
+      (fallo: unknown) => {
+        setError(mensajeDeError(fallo))
+        setEnviando(false)
+      },
+    )
+  }, [borrador, catalogo.categorias, ciudad, enviando, navigate])
 
   const contexto = useMemo<ContextoPublicar>(
-    () => ({ borrador, catalogo, cambiar, agregarFotos, quitarFoto, hacerPrincipal, publicado, publicar }),
-    [borrador, catalogo, cambiar, agregarFotos, quitarFoto, hacerPrincipal, publicado, publicar],
+    () => ({ borrador, catalogo, cambiar, agregarFotos, quitarFoto, hacerPrincipal, publicado, enviando, progreso, error, ciudad, publicar, ia }),
+    [borrador, catalogo, cambiar, agregarFotos, quitarFoto, hacerPrincipal, publicado, enviando, progreso, error, ciudad, publicar, ia],
   )
 
   if (!usuario) return <Navigate to={`/ingresar?volver=${encodeURIComponent(destinoSeguro('/publicar'))}`} replace />

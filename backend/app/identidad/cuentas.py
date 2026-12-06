@@ -6,10 +6,12 @@ from fastapi import BackgroundTasks
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.core import almacenamiento
 from app.core import security as seg
 from app.core.errors import ErrorApi
 from app.identidad import correo, esquemas, limites, sesiones, social
 from app.identidad.modelos import Identidad, Recuperacion, RegistroPendiente, Usuario, nuevo_id
+from app.publicaciones.modelos import Foto, Publicacion
 
 DURACION_CODIGO = timedelta(minutes=10)
 DURACION_PENDIENTE = timedelta(days=1)
@@ -196,13 +198,25 @@ def eliminar(db: Session, usuario: Usuario, contrasena: str | None) -> None:
     """Borrado pedido por el propio usuario: confirma con su contraseña."""
     if usuario.hash_contrasena:
         _exigir_contrasena(db, usuario, contrasena or "", "La contraseña no es correcta.")
-    borrar(db, usuario)
+    claves = borrar(db, usuario)
     db.commit()
+    almacenamiento.borrar(claves)
 
 
-def borrar(db: Session, usuario: Usuario) -> None:
-    """Borrado real: las tablas dependientes caen en cascada. No confirma la transacción."""
+def borrar(db: Session, usuario: Usuario) -> list[str]:
+    """Borrado real: las tablas dependientes caen en cascada. No confirma la transacción.
+
+    Devuelve las claves de sus fotos: quien confirme debe pasarlas a `almacenamiento.borrar`.
+    """
+    claves = list(
+        db.scalars(
+            select(Foto.clave)
+            .join(Publicacion, Publicacion.id == Foto.publicacion_id)
+            .where(Publicacion.vendedor_id == usuario.id)
+        )
+    )
     for identidad in db.scalars(select(Identidad).where(Identidad.usuario_id == usuario.id)):
         social.revocar(identidad)
     db.execute(delete(RegistroPendiente).where(RegistroPendiente.correo == usuario.correo))
     db.execute(delete(Usuario).where(Usuario.id == usuario.id))
+    return claves

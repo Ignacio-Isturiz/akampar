@@ -1,0 +1,169 @@
+"""Lo que el equipo hace sobre publicaciones ajenas: ver, editar, eliminar y resolver reportes.
+
+Cada acción queda en la auditoría. Las fotos borradas se quitan del almacenamiento después de confirmar.
+"""
+
+from sqlalchemy import func, select, update
+from sqlalchemy.orm import Session, aliased
+
+from app.catalogo.modelos import Atributo, Categoria
+from app.core import almacenamiento
+from app.core.errors import ErrorApi
+from app.core.security import ahora
+from app.identidad import auditoria, usuarios_admin
+from app.identidad.modelos import Usuario
+from app.publicaciones import esquemas, servicio
+from app.publicaciones.modelos import Foto, Publicacion, Reporte
+
+
+def publicacion(db: Session, publicacion_id: str) -> Publicacion:
+    p = db.get(Publicacion, publicacion_id)
+    if not p:
+        raise ErrorApi(404, "No encontramos esa publicación.", "no_existe")
+    return p
+
+
+def _referencia(db: Session, categoria_id: str | None) -> esquemas.Referencia | None:
+    c = db.get(Categoria, categoria_id) if categoria_id else None
+    return esquemas.Referencia(slug=c.slug, nombre=c.nombre) if c else None
+
+
+def _galeria(db: Session, publicacion_id: str) -> list[Foto]:
+    consulta = select(Foto).where(Foto.publicacion_id == publicacion_id, Foto.orden >= 1).order_by(Foto.orden)
+    return list(db.scalars(consulta))
+
+
+def detalle(db: Session, publicacion_id: str) -> esquemas.DetallePanel:
+    """A diferencia del detalle público, incluye las ocultas, pausadas y vendidas."""
+    p = publicacion(db, publicacion_id)
+    vendedor = db.get(Usuario, p.vendedor_id)
+    return esquemas.DetallePanel(
+        id=p.id,
+        titulo=p.titulo,
+        descripcion=p.descripcion,
+        estado=p.estado,
+        precio=p.precio,
+        situacion=p.situacion,
+        categoria=_referencia(db, p.categoria_id),
+        subcategoria=_referencia(db, p.subcategoria_id),
+        fotos=[esquemas.FotoPanel(id=f.id, url=almacenamiento.url_publica(f.clave)) for f in _galeria(db, p.id)],
+        vendedor=esquemas.Vendedor(id=vendedor.id, nombre=vendedor.nombre, ciudad=vendedor.ciudad),
+    )
+
+
+def _cambiar_categoria(db: Session, p: Publicacion, datos: esquemas.EdicionPanel) -> None:
+    principal, sub = servicio.categoria_elegida(db, datos)
+    # La ficha conserva solo los datos que también existen en la categoría nueva.
+    ids = [principal.id, *([sub.id] if sub else [])]
+    nombres = set(db.scalars(select(Atributo.nombre).where(Atributo.categoria_id.in_(ids), Atributo.activo)))
+    p.categoria_id, p.subcategoria_id = principal.id, sub.id if sub else None
+    p.atributos = {nombre: valor for nombre, valor in p.atributos.items() if nombre in nombres}
+
+
+def _quitar_fotos(db: Session, p: Publicacion, ids: list[str]) -> list[str]:
+    galeria = _galeria(db, p.id)
+    quitar = [f for f in galeria if f.id in set(ids)]
+    if len(quitar) != len(set(ids)):
+        raise ErrorApi(422, "Una de las fotos no es de esta publicación.", "foto_invalida")
+    if len(quitar) == len(galeria):
+        raise ErrorApi(422, "La publicación debe conservar al menos una foto.", "sin_fotos")
+    for foto in quitar:
+        db.delete(foto)
+    db.flush()
+    # Se renumeran de menor a mayor: cada foto baja a un puesto que ya quedó libre.
+    for orden, foto in enumerate((f for f in galeria if f not in quitar), start=1):
+        if foto.orden != orden:
+            foto.orden = orden
+            db.flush()
+    return [f.clave for f in quitar]
+
+
+def editar(db: Session, admin: Usuario, publicacion_id: str, datos: esquemas.EdicionPanel) -> None:
+    p = publicacion(db, publicacion_id)
+    for campo in ("titulo", "descripcion", "estado", "precio"):
+        if (valor := getattr(datos, campo)) is not None:
+            setattr(p, campo, valor)
+    p.precio_minimo = min(p.precio_minimo, p.precio)
+    if datos.categoria:
+        _cambiar_categoria(db, p, datos)
+    claves = _quitar_fotos(db, p, datos.quitar_fotos) if datos.quitar_fotos else []
+    auditoria.anotar(db, admin.id, "editar_publicacion", p.id)
+    db.commit()
+    almacenamiento.borrar(claves)
+
+
+def eliminar(db: Session, admin: Usuario, publicacion_id: str) -> None:
+    """Borra la publicación, sus fotos y sus reportes. No se puede deshacer."""
+    p = publicacion(db, publicacion_id)
+    claves = list(db.scalars(select(Foto.clave).where(Foto.publicacion_id == p.id)))
+    auditoria.anotar(db, admin.id, "eliminar_publicacion", p.id)
+    db.delete(p)
+    db.commit()
+    almacenamiento.borrar(claves)
+
+
+# --------------------------------- Reportes ---------------------------------
+
+
+def listar_reportes(db: Session, filtro: esquemas.FiltroReportes) -> esquemas.PaginaReportes:
+    condiciones = []
+    if filtro.estado == "pendientes":
+        condiciones.append(Reporte.resuelto_en.is_(None))
+    if filtro.estado == "resueltos":
+        condiciones.append(Reporte.resuelto_en.is_not(None))
+    total = db.scalar(select(func.count()).select_from(Reporte).where(*condiciones))
+    reportante, vendedor = aliased(Usuario), aliased(Usuario)
+    filas = db.execute(
+        select(Reporte, Publicacion, reportante, vendedor)
+        .join(Publicacion, Publicacion.id == Reporte.publicacion_id)
+        .join(vendedor, vendedor.id == Publicacion.vendedor_id)
+        .join(reportante, reportante.id == Reporte.usuario_id, isouter=True)
+        .where(*condiciones)
+        .order_by(Reporte.creado_en.desc(), Reporte.id)
+        .offset((filtro.pagina - 1) * filtro.por_pagina)
+        .limit(filtro.por_pagina)
+    )
+    items = [
+        esquemas.ReportePanel(
+            id=r.id,
+            motivo=r.motivo,
+            detalle=r.detalle,
+            creado_en=r.creado_en,
+            resuelto_en=r.resuelto_en,
+            resolucion=r.resolucion,
+            publicacion=esquemas.PublicacionReportada(id=p.id, titulo=p.titulo, situacion=p.situacion),
+            reportante=esquemas.Persona(id=quien.id, nombre=quien.nombre) if quien else None,
+            vendedor=esquemas.Persona(id=v.id, nombre=v.nombre),
+        )
+        for r, p, quien, v in filas
+    ]
+    return esquemas.PaginaReportes(items=items, total=total, pagina=filtro.pagina, por_pagina=filtro.por_pagina)
+
+
+_RESULTADO = {"descartar": "descartado", "ocultar": "oculta", "suspender": "suspendido"}
+
+
+def resolver(db: Session, admin: Usuario, reporte_id: str, datos: esquemas.Resolucion) -> None:
+    reporte = db.get(Reporte, reporte_id)
+    if not reporte:
+        raise ErrorApi(404, "No encontramos ese reporte.", "no_existe")
+    if reporte.resuelto_en:
+        raise ErrorApi(409, "Este reporte ya se resolvió.", "ya_resuelto")
+    if datos.accion == "suspender" and not datos.motivo:
+        raise ErrorApi(422, "Escribe el motivo de la suspensión.", "motivo_faltante")
+    p = db.get(Publicacion, reporte.publicacion_id)
+    marca = {"resuelto_en": ahora(), "resolucion": _RESULTADO[datos.accion], "resuelto_por": admin.id}
+    if datos.accion == "descartar":
+        db.execute(update(Reporte).where(Reporte.id == reporte.id).values(**marca))
+    else:
+        # Ocultar resuelve todos los reportes pendientes de la publicación, no solo este.
+        pendientes = update(Reporte).where(Reporte.publicacion_id == p.id, Reporte.resuelto_en.is_(None))
+        db.execute(pendientes.values(**marca))
+        if p.situacion != "oculta":
+            p.situacion = "oculta"
+            auditoria.anotar(db, admin.id, "ocultar_publicacion", p.id)
+    auditoria.anotar(db, admin.id, f"reporte_{_RESULTADO[datos.accion]}", reporte.id)
+    if datos.accion == "suspender":
+        usuarios_admin.suspender(db, admin, p.vendedor_id, datos.motivo)  # confirma todo junto
+    else:
+        db.commit()

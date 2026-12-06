@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { STORE_LINKS } from '../config'
 import { img } from '../images'
+import { instalarApp } from '../instalar'
 import { IconApple, IconGooglePlay, IconPhoneInstall } from './Icons'
-import { InstallDialog } from './InstallDialog'
 
 type Tienda = 'appStore' | 'googlePlay'
 
@@ -12,7 +12,6 @@ const TIENDAS: Record<Tienda, { nombre: string; arriba: string; abajo: string; I
 }
 
 export function DownloadCta() {
-  const [instalar, setInstalar] = useState(false)
   const [aviso, setAviso] = useState('')
 
   return (
@@ -46,18 +45,17 @@ export function DownloadCta() {
                     type="button"
                     className="insignia"
                     aria-describedby="aviso-tiendas"
-                    onClick={() => setAviso(`Muy pronto en ${nombre}. Mientras tanto, instala Akampar como app web.`)}
+                    onClick={() => setAviso(`Muy pronto en ${nombre}. Mientras tanto, toca «Instalar».`)}
                   >
                     {contenido}
                   </button>
                 )
               })}
 
-              <button type="button" className="insignia insignia--pwa" onClick={() => setInstalar(true)}>
+              <button type="button" className="insignia insignia--pwa" onClick={() => void instalarApp()}>
                 <IconPhoneInstall className="insignia__icono" />
                 <span>
-                  <small>Instálala ya como</small>
-                  <strong>App web</strong>
+                  <strong>Instalar</strong>
                 </span>
               </button>
             </div>
@@ -67,16 +65,15 @@ export function DownloadCta() {
           </div>
 
           <div className="descargar__arte" aria-hidden>
-            <img className="arte arte--pesca" src={img.iconPesca} alt="" loading="lazy" width={260} height={260} />
-            <img className="arte arte--carpa" src={img.iconCarpa} alt="" loading="lazy" width={260} height={260} />
-            <img className="arte arte--bici" src={img.iconBici} alt="" loading="lazy" width={360} height={360} />
-            <img className="arte arte--botas" src={img.iconBotas} alt="" loading="lazy" width={260} height={260} />
-            <img className="arte arte--kayak" src={img.iconKayak} alt="" loading="lazy" width={260} height={260} />
+            <img className="arte arte--pesca" src={img.arteRunning} alt="" loading="lazy" width={360} height={284} />
+            <img className="arte arte--carpa" src={img.arteMontana} alt="" loading="lazy" width={360} height={275} />
+            <img className="arte arte--bici" src={img.arteCiclismo} alt="" loading="lazy" width={360} height={324} />
+            <img className="arte arte--botas" src={img.arteFutbol} alt="" loading="lazy" width={359} height={189} />
+            <img className="arte arte--kayak" src={img.arteAcuaticos} alt="" loading="lazy" width={360} height={275} />
           </div>
         </div>
       </div>
 
-      <InstallDialog abierto={instalar} onCerrar={() => setInstalar(false)} />
     </section>
   )
 }

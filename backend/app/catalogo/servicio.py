@@ -4,7 +4,7 @@ import re
 import unicodedata
 from collections import defaultdict
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.catalogo import esquemas
@@ -12,6 +12,7 @@ from app.catalogo.modelos import Atributo, Categoria
 from app.core.errors import ErrorApi
 from app.identidad import auditoria
 from app.identidad.modelos import Usuario
+from app.publicaciones.modelos import Publicacion
 
 
 def a_slug(texto: str) -> str:
@@ -92,8 +93,16 @@ def eliminar_categoria(db: Session, admin: Usuario, categoria_id: str) -> None:
     padre_id = categoria.padre_id
     hijas = list(db.scalars(select(Categoria.id).where(Categoria.padre_id == categoria.id)))
     familia = [categoria.id, *hijas]
+    en_uso = (
+        select(func.count())
+        .select_from(Publicacion)
+        .where(or_(Publicacion.categoria_id.in_(familia), Publicacion.subcategoria_id.in_(familia)))
+    )
+    if db.scalar(en_uso):
+        raise ErrorApi(
+            409, "Hay publicaciones en esta categoría. Desactívala en lugar de borrarla.", "categoria_en_uso"
+        )
     # De las hojas a la raíz, para no romper las claves foráneas.
-    # Cuando existan publicaciones, aquí habrá que impedir el borrado de categorías en uso.
     db.execute(delete(Atributo).where(Atributo.categoria_id.in_(familia)))
     db.execute(delete(Categoria).where(Categoria.id.in_(hijas)))
     db.execute(delete(Categoria).where(Categoria.id == categoria.id))

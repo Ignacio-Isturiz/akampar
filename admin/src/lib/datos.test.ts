@@ -24,6 +24,13 @@ describe('usuarios', () => {
     expect(ultima().method).toBe('DELETE')
   })
 
+  it('filtra por rol y lo cambia', async () => {
+    await usuarios.listarUsuarios('', 'todos', 1, 'admin')
+    expect(ultima().ruta).toBe('/usuarios?q=&estado=todos&pagina=1&rol=admin')
+    await usuarios.cambiarRol('a/b', 'admin')
+    expect(ultima()).toEqual({ ruta: '/usuarios/a%2Fb/rol', method: 'PUT', cuerpo: { rol: 'admin' } })
+  })
+
   it('elimina una cuenta', async () => {
     await usuarios.eliminarUsuario('a/b')
     expect(ultima()).toEqual({ ruta: '/usuarios/a%2Fb', method: 'DELETE', cuerpo: undefined })

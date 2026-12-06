@@ -74,9 +74,7 @@ def test_google_se_enlaza_a_la_cuenta_con_el_mismo_correo(cliente, buzon, provee
     assert _entrar(cliente).json()["usuario"]["id"] == existente["usuario"]["id"]
 
 
-@pytest.mark.parametrize(
-    "cambios", [{"aud": "otra-app"}, {"iss": "https://falso.example"}, {"email_verified": False}]
-)
+@pytest.mark.parametrize("cambios", [{"aud": "otra-app"}, {"iss": "https://falso.example"}, {"email_verified": False}])
 def test_rechaza_tokens_no_validos(cliente, proveedores, cambios):
     assert _entrar(cliente, token=_id_token(**cambios)).status_code == 401
 

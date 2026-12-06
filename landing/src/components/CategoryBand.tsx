@@ -1,12 +1,17 @@
 import { img } from '../images'
 
 const CATEGORIAS = [
-  { nombre: 'Pedalea', icono: img.iconBici },
-  { nombre: 'Acampa', icono: img.iconCarpa },
-  { nombre: 'Pesca', icono: img.iconPesca },
-  { nombre: 'Camina', icono: img.iconBotas },
-  { nombre: 'Escala', icono: img.iconEscalada },
-  { nombre: 'Rema', icono: img.iconKayak },
+  { nombre: 'Fútbol y equipo', icono: img.iconFutbol },
+  { nombre: 'Tiro deportivo', icono: img.iconTiro },
+  { nombre: 'Ciclismo', icono: img.iconCiclismo },
+  { nombre: 'Running', icono: img.iconRunning },
+  { nombre: 'Gimnasio', icono: img.iconGimnasio },
+  { nombre: 'Acuáticos', icono: img.iconAcuaticos },
+  { nombre: 'Montaña y camping', icono: img.iconMontana },
+  { nombre: 'Raqueta', icono: img.iconRaqueta },
+  { nombre: 'Patinaje', icono: img.iconPatinaje },
+  { nombre: 'Combate', icono: img.iconCombate },
+  { nombre: 'Invierno', icono: img.iconInvierno },
 ]
 
 /** Cinta verde de categorías en movimiento continuo (se detiene con reduced-motion). */
