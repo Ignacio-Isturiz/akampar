@@ -17,7 +17,7 @@ Las webs llaman a `/api/...` en su propio dominio y Vercel lo reenvía a Render
 
 ## 1. Neon (base de datos)
 
-1. Crea un proyecto en neon.com (región cercana a la de Render, p. ej. AWS us-east/us-west).
+1. Crea un proyecto en neon.com (región cercana a la de Render, p. ej. AWS US East 2 (Ohio)).
 2. Copia la **connection string** (pooled, con `?sslmode=require`). Esa es `DATABASE_URL`.
 3. No hay que crear tablas: el API ejecuta `alembic upgrade head` en cada arranque
    (crea el esquema y siembra las categorías).

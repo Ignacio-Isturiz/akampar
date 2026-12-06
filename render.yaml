@@ -5,7 +5,7 @@ services:
     name: akampar-api
     runtime: docker
     plan: free
-    region: oregon
+    region: ohio
     dockerContext: ./backend
     dockerfilePath: ./backend/Dockerfile
     healthCheckPath: /api/health
