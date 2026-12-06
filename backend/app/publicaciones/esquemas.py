@@ -1,0 +1,268 @@
+"""Contratos de publicaciones, fotos, reportes y actividad."""
+
+from datetime import datetime
+from typing import Annotated, Literal, Protocol
+
+from pydantic import Field, StringConstraints
+
+from app.core.almacenamiento import MAX_BYTES
+from app.identidad.esquemas import Esquema
+
+Estado = Literal["Como nuevo", "Buen estado", "Usado", "Para reparar"]
+Entrega = Literal["persona", "envio", "ambas"]
+Situacion = Literal["activa", "pausada", "vendida", "oculta"]
+MAX_FOTOS = 10
+MAX_PRECIO = 999_999_999
+
+Titulo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=70)]
+Descripcion = Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=600)]
+
+
+class FirmaFoto(Esquema):
+    tipo: Literal["image/jpeg", "image/png", "image/webp"]
+    tamano: Annotated[int, Field(ge=1, le=MAX_BYTES)]
+
+
+class FotoFirmada(Esquema):
+    clave: str
+    url: str
+    cabeceras: dict[str, str]
+
+
+class PedidoRecorte(Esquema):
+    clave: str
+
+
+class Recorte(Esquema):
+    clave: str
+
+
+class PedidoAutorrelleno(Esquema):
+    claves: Annotated[list[str], Field(min_length=1, max_length=3)]
+
+
+class Sugerencia(Esquema):
+    """Propuesta de la IA: la persona la revisa y la edita antes de publicar."""
+
+    titulo: str
+    descripcion: str
+    categoria: str | None
+    subcategoria: str | None
+
+
+class PublicacionNueva(Esquema):
+    titulo: Titulo
+    descripcion: Descripcion
+    estado: Estado
+    categoria: Annotated[str, Field(min_length=1, max_length=130)]
+    subcategoria: Annotated[str, Field(min_length=1, max_length=130)] | None = None
+    atributos: Annotated[
+        dict[Annotated[str, Field(max_length=64)], Annotated[str, Field(max_length=80)]], Field(max_length=40)
+    ] = {}
+    precio: Annotated[int, Field(ge=1, le=MAX_PRECIO)]
+    acepta_ofertas: bool
+    precio_minimo: Annotated[int, Field(ge=0, le=MAX_PRECIO)] = 0
+    entrega: Entrega
+    # Nombre de la ciudad tal como la muestra la app; sin él se usa la del perfil.
+    ciudad: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)] | None = None
+    fotos: Annotated[list[str], Field(min_length=1, max_length=MAX_FOTOS)]
+    # Producto recortado de la foto principal (WebP transparente, opcional); solo se usa en las tarjetas.
+    recorte: str | None = None
+
+
+class CambioSituacion(Esquema):
+    situacion: Literal["activa", "pausada", "vendida"]
+
+
+class NuevoReporte(Esquema):
+    motivo: Literal["prohibido", "fraude", "enganoso", "otro"]
+    detalle: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
+
+
+class FiltroPublicaciones(Esquema):
+    q: Annotated[str, Field(max_length=80)] = ""
+    categoria: Annotated[str, Field(max_length=130)] = ""
+    subcategoria: Annotated[str, Field(max_length=130)] = ""
+    min: Annotated[int, Field(ge=0, le=MAX_PRECIO)] | None = None
+    max: Annotated[int, Field(ge=0, le=MAX_PRECIO)] | None = None
+    estados: Annotated[str, Field(max_length=80)] = ""  # separados por comas
+    envio: bool = False
+    ofertas: bool = False
+    ciudad: Annotated[str, Field(max_length=80)] = ""
+    ids: Annotated[str, Field(max_length=2000)] = ""  # separados por comas (favoritos)
+    orden: Literal["recientes", "menor", "mayor"] = "recientes"
+    pagina: Annotated[int, Field(ge=1, le=100_000)] = 1
+    por_pagina: Annotated[int, Field(ge=1, le=48)] = 24
+
+
+class Tarjeta(Esquema):
+    id: str
+    titulo: str
+    precio: int
+    estado: str
+    ciudad: str
+    foto: str | None
+    recorte: str | None = None
+    tono: Literal["verde", "naranja"] = "verde"
+    negociable: bool
+    envio: bool
+    creada_en: datetime
+
+
+class Referencia(Esquema):
+    slug: str
+    nombre: str
+
+
+class Vendedor(Esquema):
+    id: str
+    nombre: str
+    ciudad: str | None
+
+
+class Detalle(Tarjeta):
+    descripcion: str
+    categoria: Referencia
+    subcategoria: Referencia | None
+    fotos: list[str]
+    ficha: list[tuple[str, str]]
+    entrega: Entrega
+    vendedor: Vendedor
+
+
+class Mia(Tarjeta):
+    situacion: Situacion
+    precio_minimo: int
+
+
+class PaginaPublicaciones(Esquema):
+    items: list[Tarjeta]
+    total: int
+    pagina: int
+    por_pagina: int
+
+
+class ItemActividad(Esquema):
+    id: int
+    accion: str
+    objeto_id: str
+    titulo: str
+    creada_en: datetime
+    usuario: str | None = None  # solo en el panel
+
+
+class PaginaActividad(Esquema):
+    items: list[ItemActividad]
+    total: int
+    pagina: int
+    por_pagina: int
+
+
+class FiltroPanel(Esquema):
+    q: Annotated[str, Field(max_length=100)] = ""
+    situacion: Literal["todas", "activa", "pausada", "vendida", "oculta"] = "todas"
+    pagina: Annotated[int, Field(ge=1, le=100_000)] = 1
+    por_pagina: Annotated[int, Field(ge=1, le=100)] = 20
+
+
+class PublicacionPanel(Tarjeta):
+    situacion: Situacion
+    vendedor: Vendedor
+    reportes: int
+
+
+class PaginaPanel(Esquema):
+    items: list[PublicacionPanel]
+    total: int
+    pagina: int
+    por_pagina: int
+
+
+class FiltroActividad(Esquema):
+    pagina: Annotated[int, Field(ge=1, le=100_000)] = 1
+    por_pagina: Annotated[int, Field(ge=1, le=100)] = 30
+
+
+class ConCategoria(Protocol):
+    categoria: str
+    subcategoria: str | None
+
+
+# ------------------------------- Moderación (panel) -------------------------------
+
+
+class FotoPanel(Esquema):
+    id: str
+    url: str
+
+
+class DetallePanel(Esquema):
+    id: str
+    titulo: str
+    descripcion: str
+    estado: str
+    precio: int
+    situacion: Situacion
+    categoria: Referencia
+    subcategoria: Referencia | None
+    fotos: list[FotoPanel]
+    vendedor: Vendedor
+
+
+class EdicionPanel(Esquema):
+    """Cambios del equipo sobre una publicación ajena. Lo que no viene, no cambia."""
+
+    titulo: Titulo | None = None
+    descripcion: Descripcion | None = None
+    estado: Estado | None = None
+    precio: Annotated[int, Field(ge=1, le=MAX_PRECIO)] | None = None
+    # Para cambiar de categoría se envían las dos (la subcategoría si la categoría tiene).
+    categoria: Annotated[str, Field(min_length=1, max_length=130)] | None = None
+    subcategoria: Annotated[str, Field(min_length=1, max_length=130)] | None = None
+    quitar_fotos: Annotated[list[str], Field(max_length=MAX_FOTOS)] = []
+
+
+EstadoReporte = Literal["pendientes", "resueltos", "todos"]
+
+
+class FiltroReportes(Esquema):
+    estado: EstadoReporte = "pendientes"
+    pagina: Annotated[int, Field(ge=1, le=100_000)] = 1
+    por_pagina: Annotated[int, Field(ge=1, le=100)] = 20
+
+
+class Persona(Esquema):
+    id: str
+    nombre: str
+
+
+class PublicacionReportada(Esquema):
+    id: str
+    titulo: str
+    situacion: Situacion
+
+
+class ReportePanel(Esquema):
+    id: str
+    motivo: str
+    detalle: str | None
+    creado_en: datetime
+    resuelto_en: datetime | None
+    resolucion: str | None
+    publicacion: PublicacionReportada
+    reportante: Persona | None
+    vendedor: Persona
+
+
+class PaginaReportes(Esquema):
+    items: list[ReportePanel]
+    total: int
+    pagina: int
+    por_pagina: int
+
+
+class Resolucion(Esquema):
+    """descartar: el reporte no procede · ocultar: se oculta la publicación · suspender: además, la cuenta."""
+
+    accion: Literal["descartar", "ocultar", "suspender"]
+    motivo: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=300)] | None = None

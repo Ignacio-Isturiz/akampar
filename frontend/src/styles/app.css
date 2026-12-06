@@ -1491,3 +1491,121 @@
     width: 100%;
   }
 }
+
+/* Fotos reales de los vendedores: se recortan al marco (no son recortes sobre bandas). */
+.producto__foto--real {
+  position: relative;
+  background: var(--musgo-2);
+}
+
+.producto__foto--real img {
+  padding: 0;
+  object-fit: cover;
+}
+
+.producto__sin-foto {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--liquen);
+  font-size: 13px;
+}
+
+.producto--esqueleto .producto__foto {
+  animation: esqueleto-brillo 1.4s ease-in-out infinite;
+}
+
+.esqueleto-linea {
+  display: block;
+  height: 12px;
+  margin-top: 10px;
+  border-radius: 6px;
+  background: var(--musgo-2);
+  animation: esqueleto-brillo 1.4s ease-in-out infinite;
+}
+
+.esqueleto-linea--corta {
+  width: 55%;
+}
+
+@keyframes esqueleto-brillo {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .producto--esqueleto .producto__foto,
+  .esqueleto-linea {
+    animation: none;
+  }
+}
+
+/* Estado vacío o de error de un listado */
+.listado-aviso {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 36px 16px;
+  text-align: center;
+  color: var(--liquen);
+}
+
+.listado-aviso h3 {
+  color: var(--noche);
+  font-size: 18px;
+}
+
+/* Reportar publicación */
+.reportar__abrir {
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--liquen);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.reportar {
+  display: grid;
+  gap: 8px;
+  max-width: 460px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--linea);
+  border-radius: 16px;
+  background: var(--blanco);
+}
+
+.reportar label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.reportar select,
+.reportar textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 16px;
+}
+
+.reportar__acciones {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.reportar__gracias {
+  margin-top: 16px;
+  color: var(--bosque);
+  font-weight: 600;
+}

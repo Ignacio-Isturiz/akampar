@@ -4,13 +4,13 @@ import { IconArrowLeft, IconArrowRight, IconCheck, IconDots, IconSend, IconTag, 
 import {
   CONVERSACIONES,
   MENSAJES_INICIALES,
+  buscarProductoChat,
   horaActual,
   resumen,
   type Conversacion,
   type Mensaje,
 } from '../data/chat'
 import { formatoPrecio } from '../data/mock'
-import { buscarPublicacion } from '../data/perfil'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { NoEncontrada } from './Pendiente'
 import { Imagen } from '../components/Imagen'
@@ -65,7 +65,7 @@ export function Chat() {
 
   if (id && !activa) return <NoEncontrada />
   if (!activa) return null
-  const publicacion = buscarPublicacion(activa.publicacion)
+  const publicacion = buscarProductoChat(activa.publicacion)
   if (!publicacion) return <NoEncontrada />
   const bloqueado = bloqueados.has(activa.id)
   const menu = menuDe === activa.id
@@ -189,9 +189,7 @@ export function Chat() {
         </header>
 
         <Link to={`/publicacion/${publicacion.id}`} className="chat__producto">
-          <span className={`chat__producto-foto producto__foto--${publicacion.banda}`}>
-            <Imagen src={publicacion.foto} alt="" width={64} height={64} />
-          </span>
+          <span className="chat__producto-foto producto__foto--verde" aria-hidden />
           <span className="chat__producto-datos">
             <b>{publicacion.titulo}</b>
             <span>{formatoPrecio(publicacion.precio)}</span>
@@ -309,9 +307,7 @@ export function Chat() {
 
       {/* ===== Producto y acciones (web) ===== */}
       <aside className="chat__aside" aria-label="Producto de la conversación">
-        <div className={`chat__aside-foto producto__foto--${publicacion.banda}`}>
-          <Imagen src={publicacion.foto} alt={publicacion.titulo} width={400} height={300} />
-        </div>
+        <div className="chat__aside-foto producto__foto--verde" aria-hidden />
         <h2>{publicacion.titulo}</h2>
         <p className="chat__aside-precio">{formatoPrecio(publicacion.precio)}</p>
         <span className="etiqueta-negociable">Negociable</span>

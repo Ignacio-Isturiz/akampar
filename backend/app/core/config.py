@@ -29,6 +29,21 @@ class Ajustes:
     apple_key_id: str
     apple_clave_privada: str
     origenes_extra: tuple[str, ...] = ()
+    r2_cuenta: str = ""
+    r2_acceso: str = ""
+    r2_secreto: str = ""
+    r2_bucket: str = ""
+    r2_url_publica: str = ""
+    recorte_clave: str = ""  # POOF_API_KEY
+    recorte_tamano: str = "medium"
+    groq_clave: str = ""  # GROQ_API_KEY: autorrelleno de «Publicar» con IA
+    groq_modelo: str = "qwen/qwen3.8-27b"  # GROQ_MODEL: debe aceptar imágenes y modo JSON
+    # Solo desarrollo: permite repetir flujos (recuperar contraseña, ingresar) sin chocar con los límites.
+    limites_apagados: bool = False
+
+    @property
+    def r2_configurado(self) -> bool:
+        return all((self.r2_cuenta, self.r2_acceso, self.r2_secreto, self.r2_bucket, self.r2_url_publica))
 
     @property
     def produccion(self) -> bool:
@@ -65,4 +80,14 @@ def ajustes() -> Ajustes:
         apple_key_id=os.getenv("APPLE_KEY_ID", ""),
         apple_clave_privada=os.getenv("APPLE_PRIVATE_KEY", "").replace("\\n", "\n"),
         origenes_extra=tuple(o.rstrip("/") for o in _lista("CORS_ORIGINS")),
+        r2_cuenta=os.getenv("R2_ACCOUNT_ID", ""),
+        r2_acceso=os.getenv("R2_ACCESS_KEY_ID", ""),
+        r2_secreto=os.getenv("R2_SECRET_ACCESS_KEY", ""),
+        r2_bucket=os.getenv("R2_BUCKET", ""),
+        r2_url_publica=os.getenv("R2_PUBLIC_URL", "").strip().rstrip("/"),
+        recorte_clave=os.getenv("POOF_API_KEY", "").strip(),
+        recorte_tamano=os.getenv("RECORTE_TAMANO", "medium").strip() or "medium",
+        groq_clave=os.getenv("GROQ_API_KEY", "").strip(),
+        groq_modelo=os.getenv("GROQ_MODEL", "").strip() or "qwen/qwen3.8-27b",
+        limites_apagados=os.getenv("LIMITES_APAGADOS") == "1" and os.getenv("APP_ENV", "development") != "production",
     )

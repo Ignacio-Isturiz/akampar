@@ -1,0 +1,177 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from './api'
+import { ErrorFoto } from './fotos'
+import * as pub from './publicaciones'
+
+const { apiConSesion, comprimirFoto } = vi.hoisted(() => ({ apiConSesion: vi.fn(), comprimirFoto: vi.fn() }))
+vi.mock('./sesionApi', () => ({ apiConSesion }))
+vi.mock('./fotos', async (original) => ({ ...(await original<typeof import('./fotos')>()), comprimirFoto }))
+
+const datos: pub.DatosPublicacion = {
+  titulo: 'Carpa',
+  descripcion: 'Casi nueva',
+  estado: 'Como nuevo',
+  categoria: 'camping',
+  subcategoria: '',
+  atributos: {},
+  precio: 100000,
+  aceptaOfertas: false,
+  precioMinimo: 0,
+  entrega: 'persona',
+}
+const foto = () => new File(['x'], 'f.jpg')
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  comprimirFoto.mockResolvedValue(new Blob(['w'], { type: 'image/webp' }))
+})
+
+describe('aParametros', () => {
+  it('no envía nada cuando no hay filtros', () => {
+    expect(pub.aParametros({})).toBe('')
+    expect(pub.aParametros({ q: '  ', orden: 'recientes', pagina: 1 })).toBe('')
+  })
+  it('envía solo lo elegido', () => {
+    const t = pub.aParametros({ q: ' carpa ', categoria: 'camping', min: 0, max: 5, estados: ['a', 'b'], envio: true, ofertas: true, ciudad: 'Cali', ids: ['1', '2'], orden: 'menor', pagina: 2, porPagina: 12 })
+    const p = new URLSearchParams(t)
+    expect(Object.fromEntries(p)).toEqual({
+      q: 'carpa', categoria: 'camping', min: '0', max: '5', estados: 'a,b', envio: 'true', ofertas: 'true', ciudad: 'Cali', ids: '1,2', orden: 'menor', pagina: '2', porPagina: '12',
+    })
+  })
+})
+
+describe('lectura', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json({ items: [{ id: 'b' }, { id: 'a' }], url })))
+  })
+  it('lista y pide el detalle con el id codificado', async () => {
+    await pub.listarPublicaciones({ q: 'x' })
+    await pub.detallePublicacion('a/b')
+    const urls = vi.mocked(fetch).mock.calls.map((c) => String(c[0]))
+    expect(urls[0]).toContain('/api/v1/publicaciones?q=x')
+    expect(urls[1]).toContain('/api/v1/publicaciones/a%2Fb')
+  })
+  it('favoritos salen en el orden guardado y omite los que ya no existen', async () => {
+    const r = await pub.listarPorIds(['a', 'z', 'b'])
+    expect(r.map((t) => t.id)).toEqual(['a', 'b'])
+    expect(await pub.listarPorIds([])).toEqual([])
+  })
+})
+
+describe('crearPublicacion', () => {
+  it('sube cada foto y crea la publicación con sus claves', async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    let n = 0
+    apiConSesion.mockImplementation(async (ruta: string) => {
+      if (ruta.endsWith('/fotos')) return { clave: `k${++n}`, url: 'https://r2/x', cabeceras: { 'Content-Type': 'image/webp' } }
+      if (ruta.endsWith('/recorte')) return { clave: 'recortada' }
+      return { id: 'nueva' }
+    })
+    const avance = vi.fn()
+
+    const creada = await pub.crearPublicacion(datos, [foto(), foto(), foto(), foto()], avance)
+
+    expect(creada).toEqual({ id: 'nueva' })
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+    expect(avance).toHaveBeenLastCalledWith(4, 4)
+    const [, init] = apiConSesion.mock.calls.at(-1) as [string, RequestInit]
+    const cuerpo = JSON.parse(init.body as string)
+    expect(cuerpo.fotos).toHaveLength(4)
+    expect(cuerpo.subcategoria).toBeNull()
+    expect(cuerpo.recorte).toBe('recortada')
+  })
+
+  it('publica con la foto original si el recorte falla', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 200 })))
+    apiConSesion.mockImplementation(async (ruta: string) => {
+      if (ruta.endsWith('/fotos')) return { clave: 'k1', url: 'https://r2/x', cabeceras: {} }
+      if (ruta.endsWith('/recorte')) throw new Error('sin créditos')
+      return { id: 'nueva' }
+    })
+    expect(await pub.crearPublicacion(datos, [foto()])).toEqual({ id: 'nueva' })
+    const [, init] = apiConSesion.mock.calls.at(-1) as [string, RequestInit]
+    expect(JSON.parse(init.body as string).recorte).toBeUndefined()
+  })
+
+  it('falla con un mensaje claro si el almacenamiento rechaza la foto', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 403 })))
+    apiConSesion.mockResolvedValue({ clave: 'k', url: 'https://r2/x', cabeceras: {} })
+    await expect(pub.crearPublicacion(datos, [foto()])).rejects.toBeInstanceOf(ErrorFoto)
+    expect(apiConSesion).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('mensajeDeError', () => {
+  it.each([
+    [new ErrorFoto('foto mala'), 'foto mala'],
+    [new ApiError(429, 'x', null), 'muy seguido'],
+    [new ApiError(503, 'x', null), 'Las fotos'],
+    [new ApiError(401, 'x', null), 'sesión venció'],
+    [new ApiError(422, 'Título corto', null), 'Título corto'],
+    [new Error('red'), 'No pudimos publicar'],
+  ])('traduce %#', (error, esperado) => {
+    expect(pub.mensajeDeError(error)).toContain(esperado)
+  })
+})
+
+describe('mis publicaciones, reportes y actividad', () => {
+  it('llama a las rutas de la cuenta', async () => {
+    apiConSesion.mockResolvedValue(undefined)
+    await pub.misPublicaciones()
+    await pub.cambiarSituacion('a b', 'pausada')
+    await pub.eliminarPublicacion('a')
+    await pub.miActividad()
+    await pub.miActividad(3)
+    await pub.reportarPublicacion('a', 'fraude', '  mentira ')
+    await pub.reportarPublicacion('a', 'otro')
+    const rutas = apiConSesion.mock.calls.map((c) => c[0])
+    expect(rutas).toEqual([
+      '/api/v1/cuenta/publicaciones',
+      '/api/v1/cuenta/publicaciones/a%20b',
+      '/api/v1/cuenta/publicaciones/a',
+      '/api/v1/cuenta/actividad',
+      '/api/v1/cuenta/actividad?pagina=3',
+      '/api/v1/publicaciones/a/reportes',
+      '/api/v1/publicaciones/a/reportes',
+    ])
+    expect(JSON.parse((apiConSesion.mock.calls[5][1] as RequestInit).body as string)).toEqual({ motivo: 'fraude', detalle: 'mentira' })
+    expect(JSON.parse((apiConSesion.mock.calls[6][1] as RequestInit).body as string)).toEqual({ motivo: 'otro' })
+  })
+})
+
+describe('autorrellenar con IA', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 200 })))
+  })
+
+  it('sube solo la foto principal y pide la sugerencia con sus claves', async () => {
+    apiConSesion.mockImplementation(async (ruta: string) =>
+      ruta.endsWith('/fotos')
+        ? { clave: `clave-${apiConSesion.mock.calls.length}`, url: 'https://r2.test/x', cabeceras: {} }
+        : { titulo: 'Bici', descripcion: 'Roja', categoria: 'ciclismo', subcategoria: null },
+    )
+    const sugerencia = await pub.autorrellenar([foto(), foto(), foto(), foto()])
+    expect(sugerencia.titulo).toBe('Bici')
+    const pedido = apiConSesion.mock.calls.find(([ruta]) => String(ruta).endsWith('/autorrellenar'))!
+    expect(JSON.parse(pedido[1].body as string).claves).toHaveLength(1)
+    expect(comprimirFoto).toHaveBeenCalledTimes(1)
+  })
+
+  it('una foto ya subida no se sube otra vez al publicar', async () => {
+    apiConSesion.mockResolvedValue({ clave: 'unica', url: 'https://r2.test/x', cabeceras: {} })
+    const archivo = foto()
+    expect(await pub.subirFoto(archivo)).toBe('unica')
+    expect(await pub.subirFoto(archivo)).toBe('unica')
+    expect(comprimirFoto).toHaveBeenCalledTimes(1)
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('explica cada fallo sin bloquear', () => {
+    expect(pub.mensajeDeAutorrelleno(new ErrorFoto('Foto rota'))).toBe('Foto rota')
+    expect(pub.mensajeDeAutorrelleno(new ApiError(503, 'La IA está ocupada.', {}))).toBe('La IA está ocupada.')
+    expect(pub.mensajeDeAutorrelleno(new ApiError(401, 'x', {}))).toContain('sesión')
+    expect(pub.mensajeDeAutorrelleno(new ApiError(502, 'No pudimos autorrellenar los datos. Complétalos tú.', {}))).toContain('Complétalos')
+    expect(pub.mensajeDeAutorrelleno(new Error('red'))).toContain('a mano')
+  })
+})

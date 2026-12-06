@@ -589,3 +589,86 @@
 .favoritos__vacio p {
   color: var(--liquen);
 }
+
+/* Gestión de mis publicaciones */
+.perfil__situacion {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--musgo);
+  color: var(--bosque);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.perfil__situacion--pausada {
+  background: var(--arena);
+  color: var(--fogata-oscuro);
+}
+
+.perfil__situacion--oculta {
+  background: #fde8e6;
+  color: var(--error);
+}
+
+.perfil__gestion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.perfil__gestion .btn {
+  min-height: 44px;
+  padding-inline: 14px;
+  font-size: 14px;
+}
+
+.perfil__eliminar {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--error);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.perfil__vacio {
+  padding: 24px 0;
+  color: var(--liquen);
+}
+
+.actividad {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.actividad li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--linea);
+}
+
+.actividad time {
+  color: var(--liquen);
+  font-size: 13px;
+}
+
+.actividad__paginas {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 16px;
+}

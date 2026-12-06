@@ -42,3 +42,24 @@ services:
       # Solo si algo llama al API directamente desde otro dominio (las webs usan el rewrite de Vercel).
       - key: CORS_ORIGINS
         value: ""
+      # Recorte del fondo de la foto principal (poof.bg: 100 gratis al mes). Sin llave, se publica con la original.
+      - key: POOF_API_KEY
+        sync: false
+      # Autorrelleno de «Publicar» con IA (Groq). Sin llave, el botón avisa que no está disponible.
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL # debe aceptar imágenes y modo JSON (console.groq.com/docs/vision)
+        value: qwen/qwen3.8-27b
+      - key: RECORTE_TAMANO # preview (0,25 MP) | medium (1,5 MP) | hd | full; el precio no cambia
+        value: medium
+      # Fotos de las publicaciones en Cloudflare R2 (DESPLIEGUE.md, sección 5).
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_PUBLIC_URL # p. ej. https://pub-xxxx.r2.dev (sin / final)
+        sync: false

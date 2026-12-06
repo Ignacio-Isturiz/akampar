@@ -2,8 +2,9 @@
 
 import uuid
 from datetime import datetime
+from typing import Literal
 
-from sqlalchemy import ForeignKey, Index, String, UniqueConstraint, false
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, FechaUTC
@@ -18,8 +19,14 @@ def _fk_usuario():
     return mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
 
 
+# Roles. «admin» puede todo en el panel; «usuario» solo actúa sobre lo suyo en la app.
+Rol = Literal["usuario", "admin"]
+ROLES: tuple[Rol, ...] = ("usuario", "admin")
+
+
 class Usuario(Base):
     __tablename__ = "usuarios"
+    __table_args__ = (CheckConstraint("rol IN ('usuario', 'admin')", name="ck_usuarios_rol"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=nuevo_id)
     correo: Mapped[str] = mapped_column(String(254), unique=True)
@@ -29,9 +36,13 @@ class Usuario(Base):
     hash_contrasena: Mapped[str | None] = mapped_column(String(255))
     acepto_terminos_en: Mapped[datetime] = mapped_column(FechaUTC)
     creado_en: Mapped[datetime] = mapped_column(FechaUTC, default=ahora)
-    es_admin: Mapped[bool] = mapped_column(default=False, server_default=false())
+    rol: Mapped[str] = mapped_column(String(10), default="usuario", server_default="usuario")
     suspendido_en: Mapped[datetime | None] = mapped_column(FechaUTC)
     motivo_suspension: Mapped[str | None] = mapped_column(String(300))
+
+    @property
+    def es_admin(self) -> bool:
+        return self.rol == "admin"
 
 
 class Identidad(Base):

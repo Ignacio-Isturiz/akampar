@@ -1,6 +1,10 @@
 import { conSesion } from './api'
 
 export type Estado = 'todos' | 'activos' | 'suspendidos'
+export type Rol = 'usuario' | 'admin'
+export type FiltroRol = Rol | 'todos'
+
+export const ROLES: Record<Rol, string> = { usuario: 'Usuario', admin: 'Administrador' }
 
 export type Usuario = {
   id: string
@@ -8,7 +12,7 @@ export type Usuario = {
   correo: string
   telefono: string | null
   proveedor: 'correo' | 'google' | 'apple'
-  esAdmin: boolean
+  rol: Rol
   creadoEn: string
   aceptoTerminosEn: string
   suspendidoEn: string | null
@@ -17,8 +21,9 @@ export type Usuario = {
 
 export type Pagina = { items: Usuario[]; total: number; pagina: number; porPagina: number }
 
-export function listarUsuarios(q: string, estado: Estado, pagina: number): Promise<Pagina> {
+export function listarUsuarios(q: string, estado: Estado, pagina: number, rol: FiltroRol = 'todos'): Promise<Pagina> {
   const consulta = new URLSearchParams({ q, estado, pagina: String(pagina) })
+  if (rol !== 'todos') consulta.set('rol', rol)
   return conSesion<Pagina>(`/usuarios?${consulta}`)
 }
 
@@ -28,6 +33,10 @@ export const suspender = (id: string, motivo: string) =>
   conSesion<Usuario>(rutaSuspension(id), { method: 'POST', body: JSON.stringify({ motivo }) })
 
 export const reactivar = (id: string) => conSesion<Usuario>(rutaSuspension(id), { method: 'DELETE' })
+
+/** Nombra o quita administradores. Nadie puede cambiar su propio rol. */
+export const cambiarRol = (id: string, rol: Rol) =>
+  conSesion<Usuario>(`/usuarios/${encodeURIComponent(id)}/rol`, { method: 'PUT', body: JSON.stringify({ rol }) })
 
 /** Borra la cuenta y sus datos. No se puede deshacer. */
 export const eliminarUsuario = (id: string) => conSesion<void>(`/usuarios/${encodeURIComponent(id)}`, { method: 'DELETE' })

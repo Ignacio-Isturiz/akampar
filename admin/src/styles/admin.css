@@ -1065,3 +1065,24 @@ ul {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---- Edición de publicaciones ---- */
+.fotos-edicion {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.fotos-edicion__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+}
+
+.fotos-edicion__foto img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 12px;
+  background: var(--musgo);
+}

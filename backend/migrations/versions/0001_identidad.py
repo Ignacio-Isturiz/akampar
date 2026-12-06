@@ -91,7 +91,12 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     for tabla in (
-        "intentos", "tokens_renovacion", "sesiones", "recuperaciones",
-        "registros_pendientes", "identidades", "usuarios",
+        "intentos",
+        "tokens_renovacion",
+        "sesiones",
+        "recuperaciones",
+        "registros_pendientes",
+        "identidades",
+        "usuarios",
     ):
         op.drop_table(tabla)

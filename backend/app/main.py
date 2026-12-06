@@ -8,6 +8,8 @@ from app.catalogo import rutas as rutas_catalogo
 from app.core.config import ajustes
 from app.core.errors import registrar_errores
 from app.identidad import rutas, rutas_admin
+from app.publicaciones import panel as panel_publicaciones
+from app.publicaciones import rutas as rutas_publicaciones
 
 
 @asynccontextmanager
@@ -38,8 +40,9 @@ async def cabeceras_de_seguridad(request: Request, call_next):
     respuesta = await call_next(request)
     respuesta.headers["X-Content-Type-Options"] = "nosniff"
     respuesta.headers["Referrer-Policy"] = "no-referrer"
-    if request.url.path.startswith("/api/v1/"):
-        respuesta.headers["Cache-Control"] = "no-store"  # respuestas con tokens o datos personales
+    if request.url.path.startswith("/api/v1/") and "cache-control" not in respuesta.headers:
+        # Respuestas con tokens o datos personales. Las lecturas públicas fijan su propia caché.
+        respuesta.headers["Cache-Control"] = "no-store"
     return respuesta
 
 
@@ -50,6 +53,9 @@ app.include_router(rutas_admin.auth)
 app.include_router(rutas_admin.usuarios)
 app.include_router(rutas_catalogo.publico)
 app.include_router(rutas_catalogo.admin)
+app.include_router(rutas_publicaciones.publico)
+app.include_router(rutas_publicaciones.propias)
+app.include_router(panel_publicaciones.router)
 
 
 @app.get("/api/health")

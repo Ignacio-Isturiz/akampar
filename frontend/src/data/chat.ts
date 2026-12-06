@@ -1,8 +1,5 @@
 // Conversaciones de ejemplo mientras no exista el backend. Cuando haya API, estas listas
 // se reemplazan por llamadas con `api()` (src/lib/api.ts) sin cambiar los componentes.
-import hexBotas from '../assets/img/hex-botas.webp'
-import hexCamping from '../assets/img/hex-camping.webp'
-import hexMochila from '../assets/img/hex-mochila.webp'
 import { formatoPrecio } from './mock'
 
 export type Mensaje =
@@ -27,11 +24,23 @@ export type Conversacion = {
   sinLeer: boolean
 }
 
+/** Producto de cada conversación de ejemplo (el chat real llegará con su propio servicio). */
+export type ProductoChat = { id: string; titulo: string; precio: number }
+
+const PRODUCTOS_CHAT: ProductoChat[] = [
+  { id: 'z1', titulo: 'Bicicleta MTB GW Zeta', precio: 1_200_000 },
+  { id: 'z2', titulo: 'Carpa domo 4 personas', precio: 450_000 },
+  { id: 'z4', titulo: 'Botas de montaña T. 42', precio: 320_000 },
+  { id: 'z5', titulo: 'Casco MTB talla M', precio: 150_000 },
+]
+
+export const buscarProductoChat = (id: string) => PRODUCTOS_CHAT.find((p) => p.id === id)
+
 export const CONVERSACIONES: Conversacion[] = [
   { id: 'juan', nombre: 'Juan Pérez', publicacion: 'z1', enLinea: true, cuando: '10:24', sinLeer: true },
-  { id: 'laura', nombre: 'Laura M.', avatar: hexCamping, publicacion: 'z5', enLinea: false, cuando: 'Ayer', sinLeer: false },
-  { id: 'andres', nombre: 'Andrés R.', avatar: hexMochila, publicacion: 'z2', enLinea: false, cuando: '1 mar', sinLeer: true },
-  { id: 'sofia', nombre: 'Sofía G.', avatar: hexBotas, publicacion: 'z4', enLinea: false, cuando: '28 feb', sinLeer: false },
+  { id: 'laura', nombre: 'Laura M.', publicacion: 'z5', enLinea: false, cuando: 'Ayer', sinLeer: false },
+  { id: 'andres', nombre: 'Andrés R.', publicacion: 'z2', enLinea: false, cuando: '1 mar', sinLeer: true },
+  { id: 'sofia', nombre: 'Sofía G.', publicacion: 'z4', enLinea: false, cuando: '28 feb', sinLeer: false },
 ]
 
 export const MENSAJES_INICIALES: Record<string, Mensaje[]> = {

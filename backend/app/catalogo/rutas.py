@@ -1,8 +1,9 @@
 """Rutas del catálogo: lectura pública y gestión desde el panel."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request, Response
 
 from app.catalogo import esquemas, servicio
+from app.core.cache import respuesta_cacheable
 from app.identidad.rutas import Db
 from app.identidad.rutas_admin import Admin
 
@@ -12,9 +13,10 @@ admin = APIRouter(prefix="/api/v1/admin/catalogo", tags=["panel: catálogo"])
 Arbol = list[esquemas.CategoriaVista]
 
 
-@publico.get("/categorias")
-def categorias_activas(db: Db) -> Arbol:
-    return servicio.arbol(db, solo_activos=True)
+@publico.get("/categorias", response_model=Arbol)
+def categorias_activas(request: Request, db: Db) -> Response:
+    # Caché corta: un cambio del panel llega a la app en menos de un minuto.
+    return respuesta_cacheable(request, servicio.arbol(db, solo_activos=True), 30)
 
 
 @admin.get("/categorias")

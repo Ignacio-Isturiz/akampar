@@ -1,27 +1,48 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { BotonFavorito } from '../components/BotonFavorito'
-import { IconArrowLeft, IconCheck, IconChevronRight, IconStar, IconUser } from '../components/Icons'
-import { buscarDetalle, formatoPrecio } from '../data/mock'
-import { useDocumentTitle } from '../hooks/useDocumentTitle'
-import { NoEncontrada } from './Pendiente'
+import { EsqueletoPagina } from '../components/Esqueletos'
+import { IconArrowLeft, IconChevronRight, IconUser } from '../components/Icons'
 import { Imagen } from '../components/Imagen'
+import { ReportarPublicacion } from '../components/ReportarPublicacion'
+import { formatoPrecio } from '../data/mock'
+import { nombreCiudad } from '../data/ciudades'
+import { useCarga } from '../hooks/useCarga'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { ApiError } from '../lib/api'
+import { detallePublicacion, type Entrega } from '../lib/publicaciones'
+import { useSesion } from '../lib/sesion'
+import { NoEncontrada } from './Pendiente'
 
-/** Detalle del producto: foto grande mejorada con IA y miniaturas con las fotos reales del vendedor. */
+const ENTREGA: Record<Entrega, string> = { persona: 'Entrega en persona', envio: 'Envío', ambas: 'Entrega y envío' }
+
+/** Detalle del producto: las fotos reales que subió el vendedor, ficha y descripción. */
 export function Publicacion() {
   const { id = '' } = useParams()
-  const d = buscarDetalle(id)
-  // null = foto mejorada con IA; número = índice de la foto real elegida
-  const [actual, setActual] = useState<number | null>(null)
-  useDocumentTitle(d ? `${d.publicacion.titulo} · Akampar` : 'Publicación · Akampar')
+  const { usuario } = useSesion()
+  const { datos: d, cargando, fallo, error, reintentar } = useCarga(() => detallePublicacion(id), id)
+  const [actual, setActual] = useState(0)
+  useDocumentTitle(d ? `${d.titulo} · Akampar` : 'Publicación · Akampar')
 
-  if (!d) return <NoEncontrada />
-  const { publicacion: p, vendedor: v } = d
+  if (cargando) return <EsqueletoPagina />
+  if (fallo && error instanceof ApiError && error.status === 404) return <NoEncontrada />
+  if (fallo || !d) {
+    return (
+      <section className="contenedor listado-aviso" role="alert">
+        <h1>No pudimos cargar la publicación</h1>
+        <p>Revisa tu conexión e inténtalo de nuevo.</p>
+        <button type="button" className="btn" onClick={reintentar}>
+          Reintentar
+        </button>
+      </section>
+    )
+  }
 
-  const ia = actual === null
-  const src = ia ? d.fotoIA : d.fotosReales[actual]
-  const total = d.fotosReales.length + 1
-  const posicion = ia ? 0 : actual + 1
+  const propia = usuario?.id === d.vendedor.id
+  const fotos = d.fotos
+  const indice = Math.min(actual, Math.max(0, fotos.length - 1))
+  const etiquetas = [d.estado, ENTREGA[d.entrega], d.ciudad, ...(d.negociable ? ['Negociable'] : [])]
+  const ficha: [string, string][] = [...d.ficha, ['Estado', d.estado]]
 
   return (
     <div className="contenedor detalle">
@@ -31,74 +52,73 @@ export function Publicacion() {
         </Link>
         <Link to="/">Inicio</Link>
         <span aria-hidden>/</span>
-        <Link to={`/categoria/${d.categoria.slug}`}>{d.categoria.nombre}</Link>
+        <Link to={`/buscar?categoria=${d.categoria.slug}`}>{d.categoria.nombre}</Link>
         <span aria-hidden>/</span>
-        <b>{p.titulo}</b>
+        <b>{d.titulo}</b>
       </nav>
 
       <div className="detalle__grid">
         <section className="galeria" aria-label="Fotos del producto">
-          <div className={`galeria__principal producto__foto--${p.banda}${ia ? '' : ' galeria__principal--real'}`}>
-            <div className="galeria__progreso" aria-hidden>
-              {Array.from({ length: total }, (_, i) => (
-                <span key={i} className={i === posicion ? 'activo' : ''} />
-              ))}
-            </div>
-            <span className="galeria__sello">{ia ? 'Mejorada con IA' : 'Foto real'}</span>
-            <BotonFavorito id={p.id} className="galeria__favorito" />
-            <Imagen key={src} src={src} alt={ia ? p.titulo : `${p.titulo}, foto real ${actual + 1}`} width={800} height={600} prioridad />
+          <div className="galeria__principal galeria__principal--real">
+            {fotos.length > 1 && (
+              <div className="galeria__progreso" aria-hidden>
+                {fotos.map((f, i) => (
+                  <span key={f} className={i === indice ? 'activo' : ''} />
+                ))}
+              </div>
+            )}
+            <BotonFavorito id={d.id} className="galeria__favorito" />
+            {fotos[indice] && <Imagen key={fotos[indice]} src={fotos[indice]} alt={`${d.titulo}, foto ${indice + 1} de ${fotos.length}`} width={800} height={600} prioridad />}
 
-            <ul className="galeria__miniaturas">
-              {d.fotosReales.map((f, i) => (
-                <li key={i}>
-                  <button
-                    type="button"
-                    className={i === actual ? 'activa' : ''}
-                    aria-label={`Ver foto real ${i + 1}`}
-                    aria-pressed={i === actual}
-                    onClick={() => setActual(i === actual ? null : i)}
-                  >
-                    <Imagen src={f} alt="" width={96} height={96} />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            {fotos.length > 1 && (
+              <ul className="galeria__miniaturas">
+                {fotos.map((f, i) => (
+                  <li key={f}>
+                    <button type="button" className={i === indice ? 'activa' : ''} aria-label={`Ver foto ${i + 1}`} aria-pressed={i === indice} onClick={() => setActual(i)}>
+                      <Imagen src={f} alt="" width={96} height={96} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-          <p className="galeria__nota">La foto grande está mejorada con IA. Toca una miniatura para ver la foto real del vendedor.</p>
         </section>
 
         <div className="detalle__info">
-          <h1 className="detalle__titulo">{p.titulo}</h1>
+          <h1 className="detalle__titulo">{d.titulo}</h1>
           <div className="detalle__precio">
-            <p>{formatoPrecio(p.precio)}</p>
+            <p>{formatoPrecio(d.precio)}</p>
             <ul className="detalle__etiquetas">
-              {d.etiquetas.map((e) => (
+              {etiquetas.map((e) => (
                 <li key={e}>{e}</li>
               ))}
             </ul>
           </div>
 
-          <div className="detalle__acciones">
-            <Link to={`/publicacion/${p.id}/oferta`} className="btn btn--fogata">
-              Hacer oferta
-            </Link>
-            <Link to="/chat" className="btn btn--contorno">
-              Chat con el vendedor
-            </Link>
-          </div>
+          {propia ? (
+            <div className="detalle__acciones">
+              <Link to="/perfil" className="btn">
+                Gestionar mis publicaciones
+              </Link>
+            </div>
+          ) : (
+            <div className="detalle__acciones">
+              <Link to={`/publicacion/${d.id}/oferta`} className="btn btn--fogata">
+                Hacer oferta
+              </Link>
+              <Link to="/chat" className="btn btn--contorno">
+                Chat con el vendedor
+              </Link>
+            </div>
+          )}
 
-          <Link to="/perfil" className="vendedor">
+          <Link to={propia ? '/perfil' : '/chat'} className="vendedor">
             <span className="vendedor__avatar">
               <IconUser />
             </span>
             <span className="vendedor__datos">
-              <b>
-                {v.nombre}
-                {v.verificado && <IconCheck className="vendedor__ok" aria-label="Verificado" />}
-              </b>
-              <small>
-                <IconStar /> {String(v.calificacion).replace('.', ',')} · {v.ventas} ventas · {v.ciudad}
-              </small>
+              <b>{propia ? `${d.vendedor.nombre} (tú)` : d.vendedor.nombre}</b>
+              {d.vendedor.ciudad && <small>{nombreCiudad(d.vendedor.ciudad)}</small>}
             </span>
             <IconChevronRight className="vendedor__flecha" />
           </Link>
@@ -106,7 +126,7 @@ export function Publicacion() {
           <section className="detalle__ficha" aria-labelledby="ficha-t">
             <h2 id="ficha-t">Detalles</h2>
             <dl>
-              {d.ficha.map(([k, val]) => (
+              {ficha.map(([k, val]) => (
                 <div key={k}>
                   <dt>{k}</dt>
                   <dd>{val}</dd>
@@ -120,6 +140,7 @@ export function Publicacion() {
       <section className="detalle__descripcion" aria-labelledby="desc-t">
         <h2 id="desc-t">Descripción</h2>
         <p>{d.descripcion}</p>
+        {!propia && <ReportarPublicacion id={d.id} />}
       </section>
     </div>
   )

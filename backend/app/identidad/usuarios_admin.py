@@ -1,12 +1,13 @@
-"""Casos de uso del panel sobre las cuentas: consultar, suspender, reactivar y eliminar."""
+"""Casos de uso del panel sobre las cuentas: consultar, cambiar el rol, suspender, reactivar y eliminar."""
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
+from app.core import almacenamiento
 from app.core.errors import ErrorApi
 from app.core.security import ahora
 from app.identidad import auditoria, cuentas, esquemas_admin, sesiones
-from app.identidad.modelos import Usuario
+from app.identidad.modelos import Sesion, Usuario
 
 
 def _filtros(filtro: esquemas_admin.FiltroUsuarios) -> list:
@@ -19,6 +20,8 @@ def _filtros(filtro: esquemas_admin.FiltroUsuarios) -> list:
         condiciones.append(Usuario.suspendido_en.is_(None))
     if filtro.estado == "suspendidos":
         condiciones.append(Usuario.suspendido_en.is_not(None))
+    if filtro.rol != "todos":
+        condiciones.append(Usuario.rol == filtro.rol)
     return condiciones
 
 
@@ -34,6 +37,28 @@ def obtener(db: Session, usuario_id: str) -> Usuario:
     usuario = db.get(Usuario, usuario_id)
     if not usuario:
         raise ErrorApi(404, "No encontramos ese usuario.", "usuario_no_existe")
+    return usuario
+
+
+def cambiar_rol(db: Session, admin: Usuario, usuario_id: str, rol: str) -> Usuario:
+    usuario = obtener(db, usuario_id)
+    # Nadie se quita el rol a sí mismo: así siempre queda al menos un administrador.
+    if usuario.id == admin.id:
+        raise ErrorApi(409, "No puedes cambiar tu propio rol.", "rol_propio")
+    if usuario.rol == rol:
+        return usuario
+    if rol == "admin" and usuario.suspendido_en:
+        raise ErrorApi(409, "Reactiva la cuenta antes de nombrarla administradora.", "suspendido")
+    usuario.rol = rol
+    if rol == "usuario":
+        # Cierra sus sesiones del panel; las de la app siguen abiertas.
+        db.execute(
+            update(Sesion)
+            .where(Sesion.usuario_id == usuario.id, Sesion.ambito == "admin", Sesion.revocada_en.is_(None))
+            .values(revocada_en=ahora())
+        )
+    auditoria.anotar(db, admin.id, "nombrar_admin" if rol == "admin" else "quitar_admin", usuario.id)
+    db.commit()
     return usuario
 
 
@@ -64,5 +89,6 @@ def eliminar(db: Session, admin: Usuario, usuario_id: str) -> None:
     if usuario.es_admin:
         raise ErrorApi(409, "No se puede eliminar a un administrador.", "es_administrador")
     auditoria.anotar(db, admin.id, "eliminar_usuario", usuario.id)
-    cuentas.borrar(db, usuario)
+    claves = cuentas.borrar(db, usuario)
     db.commit()
+    almacenamiento.borrar(claves)

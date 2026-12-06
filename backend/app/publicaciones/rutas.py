@@ -1,0 +1,72 @@
+"""Rutas de publicaciones: lectura pública (con caché), publicar y gestión de las propias."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Request, Response
+
+from app.core.cache import respuesta_cacheable
+from app.identidad.rutas import Actual, Db
+from app.publicaciones import esquemas, servicio
+
+SEGUNDOS_CACHE = 30
+
+publico = APIRouter(prefix="/api/v1/publicaciones", tags=["publicaciones"])
+propias = APIRouter(prefix="/api/v1/cuenta", tags=["mis publicaciones"])
+
+
+@publico.get("", response_model=esquemas.PaginaPublicaciones)
+def listar(request: Request, db: Db, filtro: Annotated[esquemas.FiltroPublicaciones, Query()]) -> Response:
+    return respuesta_cacheable(request, servicio.listar(db, filtro), SEGUNDOS_CACHE)
+
+
+@publico.get("/{publicacion_id}", response_model=esquemas.Detalle)
+def detalle(publicacion_id: str, request: Request, db: Db) -> Response:
+    return respuesta_cacheable(request, servicio.detalle(db, publicacion_id), SEGUNDOS_CACHE)
+
+
+@publico.post("/fotos", status_code=201)
+def firmar_foto(datos: esquemas.FirmaFoto, db: Db, actual: Actual) -> esquemas.FotoFirmada:
+    return servicio.firmar_foto(db, actual[0], datos)
+
+
+@publico.post("/recorte")
+def recortar(datos: esquemas.PedidoRecorte, db: Db, actual: Actual) -> esquemas.Recorte:
+    return servicio.recortar_foto(db, actual[0], datos.clave)
+
+
+@publico.post("/autorrellenar")
+def autorrellenar(datos: esquemas.PedidoAutorrelleno, db: Db, actual: Actual) -> esquemas.Sugerencia:
+    return servicio.autorrellenar(db, actual[0], datos.claves)
+
+
+@publico.post("", status_code=201)
+def publicar(datos: esquemas.PublicacionNueva, db: Db, actual: Actual) -> esquemas.Detalle:
+    publicacion = servicio.crear(db, actual[0], datos)
+    return servicio.detalle(db, publicacion.id)
+
+
+@publico.post("/{publicacion_id}/reportes", status_code=204)
+def reportar(publicacion_id: str, datos: esquemas.NuevoReporte, db: Db, actual: Actual) -> None:
+    servicio.reportar(db, actual[0], publicacion_id, datos)
+
+
+@propias.get("/publicaciones")
+def mis_publicaciones(db: Db, actual: Actual) -> list[esquemas.Mia]:
+    return servicio.mias(db, actual[0])
+
+
+@propias.patch("/publicaciones/{publicacion_id}", status_code=204)
+def cambiar_situacion(publicacion_id: str, datos: esquemas.CambioSituacion, db: Db, actual: Actual) -> None:
+    servicio.cambiar_situacion(db, actual[0], publicacion_id, datos.situacion)
+
+
+@propias.delete("/publicaciones/{publicacion_id}", status_code=204)
+def eliminar(publicacion_id: str, db: Db, actual: Actual) -> None:
+    servicio.eliminar(db, actual[0], publicacion_id)
+
+
+@propias.get("/actividad")
+def mi_actividad(
+    db: Db, actual: Actual, filtro: Annotated[esquemas.FiltroActividad, Query()]
+) -> esquemas.PaginaActividad:
+    return servicio.actividad_de(db, actual[0], filtro.pagina, filtro.por_pagina)

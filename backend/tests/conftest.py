@@ -15,6 +15,7 @@ from app.core.config import ajustes
 from app.core.database import Base, obtener_db
 from app.identidad import correo, limites, modelos  # noqa: F401
 from app.main import app
+from app.publicaciones import modelos as publicaciones  # noqa: F401
 
 CLAVE = "Segura123*"
 
@@ -45,7 +46,14 @@ def db(motor):
 
 @pytest.fixture(autouse=True)
 def entorno(monkeypatch):
-    for nombre in ("APP_ENV", "SMTP_PASSWORD", "GOOGLE_CLIENT_IDS", "APPLE_CLIENT_IDS", "APPLE_TEAM_ID"):
+    for nombre in (
+        "APP_ENV",
+        "LIMITES_APAGADOS",
+        "SMTP_PASSWORD",
+        "GOOGLE_CLIENT_IDS",
+        "APPLE_CLIENT_IDS",
+        "APPLE_TEAM_ID",
+    ):
         monkeypatch.delenv(nombre, raising=False)
     ajustes.cache_clear()
     yield monkeypatch

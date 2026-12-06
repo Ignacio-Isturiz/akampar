@@ -1,24 +1,14 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { IconArrowLeft, IconArrowRight, IconClose, IconSearch, IconStar } from '../components/Icons'
-import { ListingCard } from '../components/ListingCard'
-import {
-  CATEGORIAS_EJEMPLO,
-  COLORES,
-  contarActivos,
-  DISTANCIAS,
-  ESTADOS,
-  FILTROS_VACIOS,
-  MARCAS_BUSQUEDA,
-  buscar,
-  ORDENES,
-  TALLAS,
-  type Filtros,
-  type Orden,
-} from '../data/busqueda'
-import { UBICACION } from '../data/mock'
+import { IconArrowLeft, IconArrowRight, IconClose, IconSearch } from '../components/Icons'
+import { ListingCard, TarjetaEsqueleto } from '../components/ListingCard'
+import { CATEGORIAS_EJEMPLO, contarActivos, ESTADOS, FILTROS_VACIOS, ORDENES, type Opciones } from '../data/busqueda'
+import { nombreCiudad } from '../data/ciudades'
+import { useCarga } from '../hooks/useCarga'
 import { useCatalogo } from '../hooks/useCatalogo'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { listarPublicaciones, type Orden, type Tarjeta } from '../lib/publicaciones'
+import { useSesion } from '../lib/sesion'
 
 // Web: 4 columnas × 8 filas (32); móvil: 8 (2 × 4).
 const POR_PAGINA_WEB = 32
@@ -29,8 +19,6 @@ const suscribirWeb = (cb: () => void) => {
   mq.addEventListener('change', cb)
   return () => mq.removeEventListener('change', cb)
 }
-
-type Opciones = Omit<Filtros, 'q'>
 
 /** Alterna un valor dentro de una lista. */
 const alternar = <T,>(lista: T[], v: T) => (lista.includes(v) ? lista.filter((x) => x !== v) : [...lista, v])
@@ -67,13 +55,12 @@ function Casillas({ valores, marcadas, onCambio, nombre = (v) => v }: CasillasPr
   )
 }
 
-function Fichas({ valores, marcadas, onCambio, sufijo = '' }: { valores: readonly (string | number)[]; marcadas: (string | number)[]; onCambio: (v: string | number) => void; sufijo?: string }) {
+function Fichas({ valores, marcadas, onCambio }: { valores: readonly string[]; marcadas: string[]; onCambio: (v: string) => void }) {
   return (
     <div className="filtro__fichas">
       {valores.map((v) => (
         <button key={v} type="button" className="ficha" aria-pressed={marcadas.includes(v)} onClick={() => onCambio(v)}>
           {v}
-          {sufijo}
         </button>
       ))}
     </div>
@@ -90,7 +77,7 @@ function Interruptor({ texto, activo, onCambio }: { texto: string; activo: boole
   )
 }
 
-/** Las categorías activas del panel; mientras llegan, las de las publicaciones de ejemplo. */
+/** Las categorías activas del panel; mientras llegan, las de arranque. */
 function useCategorias() {
   const categorias = useCatalogo().categorias ?? CATEGORIAS_EJEMPLO
   return {
@@ -103,55 +90,21 @@ function useCategorias() {
  * Filtros elegidos. Otra categoría en la dirección empieza de cero; si solo cambió el catálogo
  * (llegó, o el panel quitó algo), se conserva lo demás que la persona marcó.
  */
-function useOpciones(pedida: string | null, categoria: string | undefined) {
-  const inicial = (): Opciones => ({ ...FILTROS_VACIOS, categorias: categoria ? [categoria] : [] })
+function useOpciones(pedida: string | null, categoria: string | undefined, cerca: boolean) {
+  const inicial = (): Opciones => ({ ...FILTROS_VACIOS, categoria: categoria ?? '', cerca })
   const [opc, setOpc] = useState<Opciones>(inicial)
   const [aplicada, setAplicada] = useState({ pedida, categoria })
   if (pedida !== aplicada.pedida || categoria !== aplicada.categoria) {
     setAplicada({ pedida, categoria })
     if (pedida !== aplicada.pedida) setOpc(inicial())
-    else if (categoria) setOpc((o) => ({ ...o, categorias: [categoria] }))
+    else if (categoria) setOpc((o) => ({ ...o, categoria }))
   }
   return [opc, setOpc] as const
 }
 
-/** Buscar: filtros a la izquierda (panel con scroll propio) y resultados a la derecha (otro scroll). En móvil, los filtros van en un cajón. */
-export function Buscar() {
-  const [params] = useSearchParams()
-  const q = params.get('q')?.slice(0, 80) ?? ''
-  const { slugs, nombreDe } = useCategorias()
-  // `?categoria=` llega desde categorías, colecciones y banners; solo se aceptan las conocidas
-  const categoria = slugs.find((c) => c === params.get('categoria'))
-  const [opc, setOpc] = useOpciones(params.get('categoria'), categoria)
-  const [orden, setOrden] = useState<Orden>('cercanos')
+/** Cajón de filtros móvil: Escape lo cierra y se bloquea el scroll de fondo mientras está abierto. */
+function useCajon() {
   const [cajon, setCajon] = useState(false)
-  const idOrden = useId()
-  useDocumentTitle(q ? `${q} · Buscar · Akampar` : 'Buscar · Akampar')
-
-  // Una categoría que el panel quitó deja de filtrar.
-  const filtros: Filtros = { q, ...opc, categorias: opc.categorias.filter((c) => slugs.includes(c)) }
-  const resultados = buscar(filtros, orden)
-  const activos = contarActivos(filtros)
-
-  const esWeb = useSyncExternalStore(suscribirWeb, () => window.matchMedia(consultaWeb).matches, () => false)
-  const POR_PAGINA = esWeb ? POR_PAGINA_WEB : POR_PAGINA_MOVIL
-  // Paginación (32 en web, 8 en móvil): vuelve a la página 1 cuando cambia la búsqueda, un filtro o el orden.
-  const clave = JSON.stringify([filtros, orden])
-  const [actual, setActual] = useState({ clave: '', pagina: 0 })
-  const total = Math.max(1, Math.ceil(resultados.length / POR_PAGINA))
-  const pagina = actual.clave === clave ? Math.min(actual.pagina, total - 1) : 0
-  const visibles = resultados.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA)
-  const panel = useRef<HTMLElement>(null)
-  const irAPagina = (n: number) => {
-    setActual({ clave, pagina: n })
-    // Cada página empieza arriba del panel de resultados (el sidebar no se mueve).
-    panel.current?.scrollTo({ top: 0 })
-    if (panel.current && window.matchMedia('(max-width: 899px)').matches) window.scrollTo({ top: 0 })
-  }
-
-  const cambiar = (parte: Partial<Opciones>) => setOpc((o) => ({ ...o, ...parte }))
-
-  // Cajón móvil: Escape lo cierra y se bloquea el scroll de fondo mientras está abierto.
   useEffect(() => {
     if (!cajon) return
     const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && setCajon(false)
@@ -162,199 +115,312 @@ export function Buscar() {
       document.body.style.overflow = ''
     }
   }, [cajon])
+  return [cajon, setCajon] as const
+}
+
+function ErrorCarga({ onReintentar }: { onReintentar: () => void }) {
+  return (
+    <div className="buscar__vacio" role="alert">
+      <h2>No pudimos cargar los resultados</h2>
+      <p>Revisa tu conexión e inténtalo de nuevo.</p>
+      <button type="button" className="btn" onClick={onReintentar}>
+        Reintentar
+      </button>
+    </div>
+  )
+}
+
+function SinResultados({ filtrado, onLimpiar }: { filtrado: boolean; onLimpiar: () => void }) {
+  return (
+    <div className="buscar__vacio">
+      <span aria-hidden>
+        <IconSearch />
+      </span>
+      <h2>{filtrado ? 'Sin resultados' : 'Aún no hay publicaciones'}</h2>
+      <p>{filtrado ? 'Prueba quitando algún filtro o buscando con otras palabras.' : 'Sé el primero en publicar tu equipo outdoor.'}</p>
+      {filtrado ? (
+        <button type="button" className="btn" onClick={onLimpiar}>
+          Limpiar filtros
+        </button>
+      ) : (
+        <Link to="/publicar" className="btn">
+          Vender un artículo
+        </Link>
+      )}
+      <Link to="/" className="buscar__enlace">
+        Volver al inicio
+      </Link>
+    </div>
+  )
+}
+
+function Paginacion({ pagina, total, onIr }: { pagina: number; total: number; onIr: (n: number) => void }) {
+  if (total <= 1) return null
+  return (
+    <nav className="paginacion buscar__paginacion" aria-label="Páginas de resultados">
+      <button type="button" className="paginacion__flecha" aria-label="Página anterior" disabled={pagina === 0} onClick={() => onIr(pagina - 1)}>
+        <IconArrowLeft />
+      </button>
+      <ol>
+        {Array.from({ length: total }, (_, i) => (
+          <li key={i}>
+            <button type="button" className="paginacion__numero" aria-label={`Página ${i + 1} de ${total}`} aria-current={i === pagina ? 'page' : undefined} onClick={() => onIr(i)}>
+              {i + 1}
+            </button>
+          </li>
+        ))}
+      </ol>
+      <button type="button" className="paginacion__flecha" aria-label="Página siguiente" disabled={pagina === total - 1} onClick={() => onIr(pagina + 1)}>
+        <IconArrowRight />
+      </button>
+    </nav>
+  )
+}
+
+interface PropsPanel {
+  abierto: boolean
+  onCerrar: () => void
+  filtros: Opciones
+  activos: number
+  cantidad: number
+  ciudad: string | undefined
+  slugs: string[]
+  nombreDe: (slug: string) => string
+  cambiar: (parte: Partial<Opciones>) => void
+  onLimpiar: () => void
+}
+
+function PanelFiltros({ abierto, onCerrar, filtros: opc, activos, cantidad, ciudad, slugs, nombreDe, cambiar, onLimpiar }: PropsPanel) {
+  const filtros = opc
+  return (
+      <aside className={abierto ? 'buscar__filtros buscar__filtros--abierto' : 'buscar__filtros'} aria-label="Filtros">
+      <div className="buscar__filtros-cabeza">
+        <h2>Filtros</h2>
+        <button type="button" className="buscar__limpiar" onClick={() => onLimpiar()} disabled={!activos}>
+          Limpiar
+        </button>
+        <button type="button" className="buscar__cerrar" onClick={() => onCerrar()} aria-label="Cerrar filtros">
+          <IconClose />
+        </button>
+      </div>
+
+      <Grupo titulo="Categoría">
+        <Casillas
+          valores={slugs}
+          nombre={nombreDe}
+          marcadas={filtros.categoria ? [filtros.categoria] : []}
+          onCambio={(v) => cambiar({ categoria: filtros.categoria === v ? '' : v })}
+        />
+      </Grupo>
+
+      <Grupo titulo="Precio (COP)">
+        <div className="filtro__precio">
+          <label>
+            <span className="sr-only">Precio mínimo</span>
+            <input type="text" inputMode="numeric" placeholder="Mín" value={opc.min === null ? '' : opc.min} onChange={(e) => cambiar({ min: aNumero(e.target.value) })} />
+          </label>
+          <span aria-hidden>–</span>
+          <label>
+            <span className="sr-only">Precio máximo</span>
+            <input type="text" inputMode="numeric" placeholder="Máx" value={opc.max === null ? '' : opc.max} onChange={(e) => cambiar({ max: aNumero(e.target.value) })} />
+          </label>
+        </div>
+      </Grupo>
+
+      <Grupo titulo="Estado">
+        <Fichas valores={ESTADOS} marcadas={opc.estados} onCambio={(v) => cambiar({ estados: alternar(opc.estados, v) })} />
+      </Grupo>
+
+      <div className="filtro filtro--interruptores">
+        {ciudad && <Interruptor texto={`Solo en ${ciudad}`} activo={opc.cerca} onCambio={(v) => cambiar({ cerca: v })} />}
+        <Interruptor texto="Acepta ofertas" activo={opc.ofertas} onCambio={(v) => cambiar({ ofertas: v })} />
+        <Interruptor texto="Con envío" activo={opc.envio} onCambio={(v) => cambiar({ envio: v })} />
+      </div>
+
+      <div className="buscar__ver">
+        <button type="button" className="btn" onClick={() => onCerrar()}>
+          Ver {cantidad} {cantidad === 1 ? 'resultado' : 'resultados'}
+        </button>
+      </div>
+    </aside>
+  )
+}
+
+interface ParamsResultados {
+  q: string
+  filtros: Opciones
+  orden: Orden
+  ciudad: string | undefined
+}
+
+/** Resultados del API paginados; vuelve a la página 1 cuando cambia la búsqueda, un filtro o el orden. */
+function useResultados({ q, filtros, orden, ciudad }: ParamsResultados) {
+  const esWeb = useSyncExternalStore(suscribirWeb, () => window.matchMedia(consultaWeb).matches, () => false)
+  const porPagina = esWeb ? POR_PAGINA_WEB : POR_PAGINA_MOVIL
+  const clave = JSON.stringify([q, filtros, orden, porPagina])
+  const [actual, setActual] = useState({ clave: '', pagina: 0 })
+  const pagina = actual.clave === clave ? actual.pagina : 0
+  const carga = useCarga(
+    () =>
+      listarPublicaciones({
+        q,
+        categoria: filtros.categoria,
+        min: filtros.min,
+        max: filtros.max,
+        estados: filtros.estados,
+        envio: filtros.envio,
+        ofertas: filtros.ofertas,
+        ciudad: filtros.cerca ? ciudad : undefined,
+        orden,
+        pagina: pagina + 1,
+        porPagina,
+      }),
+    `${clave}|${pagina}`,
+  )
+  const total = Math.max(1, Math.ceil((carga.datos?.total ?? 0) / porPagina))
+  const panel = useRef<HTMLElement>(null)
+  const irAPagina = (n: number) => {
+    setActual({ clave, pagina: n })
+    // Cada página empieza arriba del panel de resultados (el sidebar no se mueve).
+    panel.current?.scrollTo({ top: 0 })
+    if (panel.current && window.matchMedia('(max-width: 899px)').matches) window.scrollTo({ top: 0 })
+  }
+  return { ...carga, porPagina, pagina, total, clave, irAPagina, panel }
+}
+
+interface PropsCabeza {
+  titulo: string
+  texto: string
+  activos: number
+  orden: Orden
+  onOrden: (o: Orden) => void
+  onAbrir: () => void
+}
+
+function CabezaResultados({ titulo, texto, activos, orden, onOrden, onAbrir }: PropsCabeza) {
+  const idOrden = useId()
+  return (
+    <header className="buscar__cabeza">
+      <div>
+        <h1 id="buscar-titulo">{titulo}</h1>
+        <p aria-live="polite">{texto}</p>
+      </div>
+      <div className="buscar__acciones">
+        <button type="button" className="buscar__abrir" onClick={onAbrir}>
+          Filtros{activos > 0 && <b>{activos}</b>}
+        </button>
+        <label className="buscar__orden" htmlFor={idOrden}>
+          <span className="sr-only">Ordenar por</span>
+          <select id={idOrden} value={orden} onChange={(e) => onOrden(e.target.value as Orden)}>
+            {ORDENES.map((o) => (
+              <option key={o.valor} value={o.valor}>
+                {o.texto}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+    </header>
+  )
+}
+
+const etiquetaDe = (a: Tarjeta) => (a.envio ? 'Envío' : a.negociable ? 'Negociable' : undefined)
+
+function textoDeCantidad(cargando: boolean, cantidad: number, ciudad: string | undefined) {
+  if (cargando) return 'Buscando…'
+  return `${cantidad} ${cantidad === 1 ? 'resultado' : 'resultados'}${ciudad ? ` en ${ciudad}` : ''}`
+}
+
+interface PropsLista {
+  clave: string
+  items: Tarjeta[]
+  pagina: number
+  total: number
+  onIr: (n: number) => void
+}
+
+function ListaResultados({ clave, items, pagina, total, onIr }: PropsLista) {
+  return (
+    <>
+      <div key={clave} className="buscar__lista">
+        {items.map((a) => (
+          <ListingCard key={a.id} p={a} etiqueta={etiquetaDe(a)} />
+        ))}
+      </div>
+      <Paginacion pagina={pagina} total={total} onIr={onIr} />
+    </>
+  )
+}
+
+/** Texto buscado y filtros activos, tomados de la dirección y de lo que la persona marca. */
+function useBusqueda() {
+  const [params] = useSearchParams()
+  const { usuario } = useSesion()
+  const ciudad = nombreCiudad(usuario?.ciudad)
+  const q = params.get('q')?.slice(0, 80) ?? ''
+  const { slugs, nombreDe } = useCategorias()
+  // `?categoria=` llega desde categorías, colecciones y banners; solo se aceptan las conocidas
+  const categoria = slugs.find((c) => c === params.get('categoria'))
+  const [opc, setOpc] = useOpciones(params.get('categoria'), categoria, params.get('cerca') === '1' && Boolean(ciudad))
+  useDocumentTitle(q ? `${q} · Buscar · Akampar` : 'Buscar · Akampar')
+  // Una categoría que el panel quitó deja de filtrar.
+  const filtros: Opciones = { ...opc, categoria: slugs.includes(opc.categoria) ? opc.categoria : '' }
+  return { q, ciudad, slugs, nombreDe, filtros, activos: contarActivos(filtros), setOpc }
+}
+
+/** Buscar: filtros a la izquierda (panel con scroll propio) y resultados a la derecha (otro scroll). En móvil, los filtros van en un cajón. */
+export function Buscar() {
+  const { q, ciudad, slugs, nombreDe, filtros, activos, setOpc } = useBusqueda()
+  const [orden, setOrden] = useState<Orden>('recientes')
+  const [cajon, setCajon] = useCajon()
+  const { datos, cargando, fallo, reintentar, porPagina, pagina, total, clave, irAPagina, panel } = useResultados({ q, filtros, orden, ciudad })
+  const resultados = datos?.items ?? []
+  const cantidad = datos?.total ?? 0
+
+  const cambiar = (parte: Partial<Opciones>) => setOpc((o) => ({ ...o, ...parte }))
+
+  const textoCantidad = textoDeCantidad(cargando, cantidad, filtros.cerca ? ciudad : undefined)
 
   return (
     <div className="buscar">
       {cajon && <div className="buscar__velo" onClick={() => setCajon(false)} aria-hidden />}
 
-      <aside className={cajon ? 'buscar__filtros buscar__filtros--abierto' : 'buscar__filtros'} aria-label="Filtros">
-        <div className="buscar__filtros-cabeza">
-          <h2>Filtros</h2>
-          <button type="button" className="buscar__limpiar" onClick={() => setOpc(FILTROS_VACIOS)} disabled={!activos}>
-            Limpiar
-          </button>
-          <button type="button" className="buscar__cerrar" onClick={() => setCajon(false)} aria-label="Cerrar filtros">
-            <IconClose />
-          </button>
-        </div>
-
-        <Grupo titulo="Categoría">
-          <Casillas valores={slugs} nombre={nombreDe} marcadas={filtros.categorias} onCambio={(v) => cambiar({ categorias: alternar(filtros.categorias, v) })} />
-        </Grupo>
-
-        <Grupo titulo="Precio (COP)">
-          <div className="filtro__precio">
-            <label>
-              <span className="sr-only">Precio mínimo</span>
-              <input
-                type="text"
-                inputMode="numeric"
-                placeholder="Mín"
-                value={opc.min === null ? '' : opc.min}
-                onChange={(e) => cambiar({ min: aNumero(e.target.value) })}
-              />
-            </label>
-            <span aria-hidden>–</span>
-            <label>
-              <span className="sr-only">Precio máximo</span>
-              <input
-                type="text"
-                inputMode="numeric"
-                placeholder="Máx"
-                value={opc.max === null ? '' : opc.max}
-                onChange={(e) => cambiar({ max: aNumero(e.target.value) })}
-              />
-            </label>
-          </div>
-        </Grupo>
-
-        <Grupo titulo="Estado">
-          <Fichas valores={ESTADOS} marcadas={opc.estados} onCambio={(v) => cambiar({ estados: alternar(opc.estados, v as (typeof ESTADOS)[number]) })} />
-        </Grupo>
-
-        <Grupo titulo="Distancia">
-          <Fichas
-            valores={DISTANCIAS}
-            marcadas={opc.distancia === null ? [] : [opc.distancia]}
-            sufijo=" km"
-            onCambio={(v) => cambiar({ distancia: opc.distancia === v ? null : (v as number) })}
-          />
-          <p className="filtro__nota">Desde {UBICACION.zona}</p>
-        </Grupo>
-
-        <Grupo titulo="Calificación del vendedor">
-          <ul className="filtro__lista">
-            {[4, 3].map((n) => (
-              <li key={n}>
-                <label className="casilla">
-                  <input type="radio" name="calificacion" checked={opc.calificacion === n} onChange={() => cambiar({ calificacion: n })} />
-                  <span className="estrellas">
-                    {[1, 2, 3, 4, 5].map((i) => (
-                      <IconStar key={i} className={i <= n ? 'estrellas__on' : 'estrellas__off'} />
-                    ))}
-                    <span>o más</span>
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-          {opc.calificacion > 0 && (
-            <button type="button" className="buscar__enlace" onClick={() => cambiar({ calificacion: 0 })}>
-              Quitar calificación
-            </button>
-          )}
-        </Grupo>
-
-        <Grupo titulo="Marca">
-          <Casillas valores={MARCAS_BUSQUEDA} marcadas={opc.marcas} onCambio={(v) => cambiar({ marcas: alternar(opc.marcas, v) })} />
-        </Grupo>
-
-        <Grupo titulo="Talla">
-          <Fichas valores={TALLAS} marcadas={opc.tallas} onCambio={(v) => cambiar({ tallas: alternar(opc.tallas, String(v)) })} />
-        </Grupo>
-
-        <Grupo titulo="Color">
-          <div className="filtro__colores">
-            {COLORES.map((c) => (
-              <button
-                key={c.nombre}
-                type="button"
-                className="color"
-                style={{ '--c': c.hex } as CSSProperties}
-                aria-pressed={opc.colores.includes(c.nombre)}
-                aria-label={c.nombre}
-                title={c.nombre}
-                onClick={() => cambiar({ colores: alternar(opc.colores, c.nombre) })}
-              />
-            ))}
-          </div>
-        </Grupo>
-
-        <div className="filtro filtro--interruptores">
-          <Interruptor texto="Acepta ofertas" activo={opc.ofertas} onCambio={(v) => cambiar({ ofertas: v })} />
-          <Interruptor texto="Con envío" activo={opc.envio} onCambio={(v) => cambiar({ envio: v })} />
-        </div>
-
-        <div className="buscar__ver">
-          <button type="button" className="btn" onClick={() => setCajon(false)}>
-            Ver {resultados.length} {resultados.length === 1 ? 'resultado' : 'resultados'}
-          </button>
-        </div>
-      </aside>
+      <PanelFiltros
+        abierto={cajon}
+        onCerrar={() => setCajon(false)}
+        filtros={filtros}
+        activos={activos}
+        cantidad={cantidad}
+        ciudad={ciudad}
+        slugs={slugs}
+        nombreDe={nombreDe}
+        cambiar={cambiar}
+        onLimpiar={() => setOpc(FILTROS_VACIOS)}
+      />
 
       <section ref={panel} className="buscar__resultados" aria-labelledby="buscar-titulo">
-        <header className="buscar__cabeza">
-          <div>
-            <h1 id="buscar-titulo">{q || (filtros.categorias.length === 1 ? nombreDe(filtros.categorias[0]) : 'Todo el equipo')}</h1>
-            <p aria-live="polite">
-              {resultados.length} {resultados.length === 1 ? 'resultado' : 'resultados'} cerca de {UBICACION.zona.split(',')[0]}
-            </p>
-          </div>
-          <div className="buscar__acciones">
-            <button type="button" className="buscar__abrir" onClick={() => setCajon(true)}>
-              Filtros{activos > 0 && <b>{activos}</b>}
-            </button>
-            <label className="buscar__orden" htmlFor={idOrden}>
-              <span className="sr-only">Ordenar por</span>
-              <select id={idOrden} value={orden} onChange={(e) => setOrden(e.target.value as Orden)}>
-                {ORDENES.map((o) => (
-                  <option key={o.valor} value={o.valor}>
-                    {o.texto}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </header>
+        <CabezaResultados
+          titulo={q || (filtros.categoria ? nombreDe(filtros.categoria) : 'Todo el equipo')}
+          texto={textoCantidad}
+          activos={activos}
+          orden={orden}
+          onOrden={setOrden}
+          onAbrir={() => setCajon(true)}
+        />
 
-        {resultados.length ? (
-          <>
-            <div key={`${clave}-${pagina}`} className="buscar__lista">
-              {visibles.map((a) => (
-                <ListingCard key={a.id} p={a} etiqueta={a.envio ? 'Envío' : a.negociable ? 'Negociable' : undefined} />
-              ))}
-            </div>
-            {total > 1 && (
-              <nav className="paginacion buscar__paginacion" aria-label="Páginas de resultados">
-                <button type="button" className="paginacion__flecha" aria-label="Página anterior" disabled={pagina === 0} onClick={() => irAPagina(pagina - 1)}>
-                  <IconArrowLeft />
-                </button>
-                <ol>
-                  {Array.from({ length: total }, (_, i) => (
-                    <li key={i}>
-                      <button
-                        type="button"
-                        className="paginacion__numero"
-                        aria-label={`Página ${i + 1} de ${total}`}
-                        aria-current={i === pagina ? 'page' : undefined}
-                        onClick={() => irAPagina(i)}
-                      >
-                        {i + 1}
-                      </button>
-                    </li>
-                  ))}
-                </ol>
-                <button type="button" className="paginacion__flecha" aria-label="Página siguiente" disabled={pagina === total - 1} onClick={() => irAPagina(pagina + 1)}>
-                  <IconArrowRight />
-                </button>
-              </nav>
-            )}
-          </>
-        ) : (
-          <div className="buscar__vacio">
-            <span aria-hidden>
-              <IconSearch />
-            </span>
-            <h2>Sin resultados</h2>
-            <p>Prueba quitando algún filtro o buscando con otras palabras.</p>
-            <button type="button" className="btn" onClick={() => setOpc(FILTROS_VACIOS)}>
-              Limpiar filtros
-            </button>
-            <Link to="/" className="buscar__enlace">
-              Volver al inicio
-            </Link>
+        {cargando && (
+          <div className="buscar__lista" aria-busy>
+            {Array.from({ length: porPagina }, (_, i) => (
+              <TarjetaEsqueleto key={i} />
+            ))}
           </div>
         )}
+
+        {fallo && <ErrorCarga onReintentar={reintentar} />}
+
+        {datos && resultados.length > 0 && <ListaResultados clave={`${clave}-${pagina}`} items={resultados} pagina={pagina} total={total} onIr={irAPagina} />}
+
+        {datos && resultados.length === 0 && <SinResultados filtrado={Boolean(activos || q)} onLimpiar={() => setOpc(FILTROS_VACIOS)} />}
       </section>
     </div>
   )

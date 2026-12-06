@@ -104,8 +104,13 @@ def _credenciales_apple(client_id: str) -> dict[str, str] | None:
     if not (cfg.apple_team_id and cfg.apple_key_id and cfg.apple_clave_privada):
         return None
     emitido = seg.ahora()
-    datos = {"iss": cfg.apple_team_id, "iat": emitido, "exp": emitido + timedelta(minutes=5), "aud": APPLE,
-             "sub": client_id}
+    datos = {
+        "iss": cfg.apple_team_id,
+        "iat": emitido,
+        "exp": emitido + timedelta(minutes=5),
+        "aud": APPLE,
+        "sub": client_id,
+    }
     firmado = jwt.encode(datos, cfg.apple_clave_privada, algorithm="ES256", headers={"kid": cfg.apple_key_id})
     return {"client_id": client_id, "client_secret": firmado}
 
