@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints
 
-from app.identidad.esquemas import Codigo, Contrasena, Correo, Esquema, Identificador
+from app.identidad.esquemas import Codigo, Contrasena, Correo, Esquema, Identificador, Nombre
 from app.identidad.modelos import Rol
 
 
@@ -68,3 +68,8 @@ class Suspension(Esquema):
 
 class CambioRol(Esquema):
     rol: Rol
+
+
+class CuentaEquipo(Esquema):
+    nombre: Nombre
+    correo: Correo

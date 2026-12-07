@@ -131,6 +131,7 @@ class Auditoria(Base):
     admin_id: Mapped[str | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"), index=True)
     accion: Mapped[str] = mapped_column(String(40))
     objeto_id: Mapped[str] = mapped_column(String(36), index=True)
+    detalle: Mapped[str | None] = mapped_column(String(70))
     creada_en: Mapped[datetime] = mapped_column(FechaUTC, default=ahora)
 
 

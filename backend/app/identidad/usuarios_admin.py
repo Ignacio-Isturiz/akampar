@@ -1,12 +1,13 @@
 """Casos de uso del panel sobre las cuentas: consultar, cambiar el rol, suspender, reactivar y eliminar."""
 
+from fastapi import BackgroundTasks
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core import almacenamiento
 from app.core.errors import ErrorApi
 from app.core.security import ahora
-from app.identidad import auditoria, cuentas, esquemas_admin, sesiones
+from app.identidad import auditoria, correo, cuentas, esquemas_admin, sesiones
 from app.identidad.modelos import Sesion, Usuario
 
 
@@ -40,7 +41,23 @@ def obtener(db: Session, usuario_id: str) -> Usuario:
     return usuario
 
 
-def cambiar_rol(db: Session, admin: Usuario, usuario_id: str, rol: str) -> Usuario:
+def crear_equipo(db: Session, admin: Usuario, datos: esquemas_admin.CuentaEquipo, tareas: BackgroundTasks) -> Usuario:
+    """Cuenta nueva para soporte, por ahora con rol de administrador. Nace sin contraseña: la crea su dueño."""
+    if cuentas.buscar_por_correo(db, datos.correo):
+        mensaje = "Ya hay una cuenta con ese correo. Búscala y usa «Nombrar administrador»."
+        raise ErrorApi(409, mensaje, "correo_en_uso")
+    correo.reservar(db)
+    # La columna es obligatoria; igual que en `admin_cli`, queda la fecha del alta.
+    usuario = Usuario(correo=datos.correo, nombre=datos.nombre, rol="admin", acepto_terminos_en=ahora())
+    db.add(usuario)
+    db.flush()
+    auditoria.anotar(db, admin.id, "crear_soporte", usuario.id)
+    db.commit()
+    correo.programar(tareas, usuario.correo, correo.ACCESO_AL_PANEL)
+    return usuario
+
+
+def cambiar_rol(db: Session, admin: Usuario, usuario_id: str, rol: str, tareas: BackgroundTasks) -> Usuario:
     usuario = obtener(db, usuario_id)
     # Nadie se quita el rol a sí mismo: así siempre queda al menos un administrador.
     if usuario.id == admin.id:
@@ -49,6 +66,10 @@ def cambiar_rol(db: Session, admin: Usuario, usuario_id: str, rol: str) -> Usuar
         return usuario
     if rol == "admin" and usuario.suspendido_en:
         raise ErrorApi(409, "Reactiva la cuenta antes de nombrarla administradora.", "suspendido")
+    # Quien entra con Google o Apple no tiene contraseña y el panel la exige: se le explica cómo crearla.
+    sin_clave = rol == "admin" and not usuario.hash_contrasena
+    if sin_clave:
+        correo.reservar(db)
     usuario.rol = rol
     if rol == "usuario":
         # Cierra sus sesiones del panel; las de la app siguen abiertas.
@@ -59,6 +80,8 @@ def cambiar_rol(db: Session, admin: Usuario, usuario_id: str, rol: str) -> Usuar
         )
     auditoria.anotar(db, admin.id, "nombrar_admin" if rol == "admin" else "quitar_admin", usuario.id)
     db.commit()
+    if sin_clave:
+        correo.programar(tareas, usuario.correo, correo.ACCESO_AL_PANEL)
     return usuario
 
 

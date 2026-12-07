@@ -474,6 +474,19 @@ def test_reportar_es_idempotente_y_no_vale_para_lo_propio(cliente, surtido, ana,
     assert db.query(Reporte).count() == 1
 
 
+def test_todos_los_motivos_de_reporte_se_aceptan_y_caben_en_la_columna():
+    from typing import get_args
+
+    from app.publicaciones.esquemas import MotivoReporte, NuevoReporte
+    from app.publicaciones.modelos import Reporte
+
+    motivos = get_args(MotivoReporte)
+    assert {"falsificado", "ofensivo", "spam"} <= set(motivos)
+    for motivo in motivos:
+        assert NuevoReporte(motivo=motivo).motivo == motivo
+        assert len(motivo) <= Reporte.__table__.c.motivo.type.length
+
+
 # ----------------------------------- Panel -----------------------------------
 
 

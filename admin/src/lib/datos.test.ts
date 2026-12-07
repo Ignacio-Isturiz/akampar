@@ -27,6 +27,8 @@ describe('usuarios', () => {
   it('filtra por rol y lo cambia', async () => {
     await usuarios.listarUsuarios('', 'todos', 1, 'admin')
     expect(ultima().ruta).toBe('/usuarios?q=&estado=todos&pagina=1&rol=admin')
+    await usuarios.crearSoporte('Sara', 'sara@correo.com')
+    expect(ultima()).toEqual({ ruta: '/usuarios/equipo', method: 'POST', cuerpo: { nombre: 'Sara', correo: 'sara@correo.com' } })
     await usuarios.cambiarRol('a/b', 'admin')
     expect(ultima()).toEqual({ ruta: '/usuarios/a%2Fb/rol', method: 'PUT', cuerpo: { rol: 'admin' } })
   })

@@ -6,7 +6,7 @@ export type Accion = 'descartar' | 'ocultar' | 'suspender'
 
 export type Reporte = {
   id: string
-  motivo: 'prohibido' | 'fraude' | 'enganoso' | 'otro'
+  motivo: 'fraude' | 'prohibido' | 'falsificado' | 'enganoso' | 'ofensivo' | 'spam' | 'otro'
   detalle: string | null
   creadoEn: string
   resueltoEn: string | null
@@ -17,9 +17,12 @@ export type Reporte = {
 }
 
 export const MOTIVOS: Record<Reporte['motivo'], string> = {
-  prohibido: 'Artículo prohibido',
   fraude: 'Posible fraude',
+  prohibido: 'Artículo prohibido',
+  falsificado: 'Falsificado o réplica',
   enganoso: 'Engañosa',
+  ofensivo: 'Contenido ofensivo',
+  spam: 'Spam o repetida',
   otro: 'Otro motivo',
 }
 

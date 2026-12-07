@@ -38,6 +38,10 @@ export const reactivar = (id: string) => conSesion<Usuario>(rutaSuspension(id), 
 export const cambiarRol = (id: string, rol: Rol) =>
   conSesion<Usuario>(`/usuarios/${encodeURIComponent(id)}/rol`, { method: 'PUT', body: JSON.stringify({ rol }) })
 
+/** Cuenta nueva de soporte (hoy con rol administrador); su dueño crea la contraseña. */
+export const crearSoporte = (nombre: string, correo: string) =>
+  conSesion<Usuario>('/usuarios/equipo', { method: 'POST', body: JSON.stringify({ nombre, correo }) })
+
 /** Borra la cuenta y sus datos. No se puede deshacer. */
 export const eliminarUsuario = (id: string) => conSesion<void>(`/usuarios/${encodeURIComponent(id)}`, { method: 'DELETE' })
 

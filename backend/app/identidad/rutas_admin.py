@@ -105,9 +105,18 @@ def detalle(usuario_id: str, db: Db, _: Admin) -> esquemas_admin.UsuarioAdmin:
     return _vista(db, usuarios_admin.obtener(db, usuario_id))
 
 
+@usuarios.post("/equipo", status_code=201)
+def crear_equipo(
+    datos: esquemas_admin.CuentaEquipo, db: Db, admin: Admin, tareas: BackgroundTasks
+) -> esquemas_admin.UsuarioAdmin:
+    return _vista(db, usuarios_admin.crear_equipo(db, admin, datos, tareas))
+
+
 @usuarios.put("/{usuario_id}/rol")
-def cambiar_rol(usuario_id: str, datos: esquemas_admin.CambioRol, db: Db, admin: Admin) -> esquemas_admin.UsuarioAdmin:
-    return _vista(db, usuarios_admin.cambiar_rol(db, admin, usuario_id, datos.rol))
+def cambiar_rol(
+    usuario_id: str, datos: esquemas_admin.CambioRol, db: Db, admin: Admin, tareas: BackgroundTasks
+) -> esquemas_admin.UsuarioAdmin:
+    return _vista(db, usuarios_admin.cambiar_rol(db, admin, usuario_id, datos.rol, tareas))
 
 
 @usuarios.post("/{usuario_id}/suspension")

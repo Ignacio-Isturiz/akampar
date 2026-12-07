@@ -37,6 +37,15 @@ CUENTA_EXISTENTE = Mensaje(
 )
 
 
+ACCESO_AL_PANEL = Mensaje(
+    "Tienes acceso al panel de Akampar",
+    "Te dieron acceso de administrador al panel de Akampar.\n\n"
+    "Para crear tu contraseña, abre Akampar, entra a «Ingresar», toca «¿Olvidaste tu contraseña?» "
+    "y escribe este correo. Con esa contraseña podrás entrar al panel.\n\n"
+    "Si no esperabas este mensaje, ignóralo.",
+)
+
+
 def enviar(destino: str, mensaje: Mensaje) -> None:
     cfg = ajustes()
     if not cfg.smtp_contrasena:

@@ -78,37 +78,17 @@ export function diferencias(original: Detalle, nuevo: Edicion): Edicion {
 }
 
 export type Registro = 'actividad' | 'auditoria'
+export type Tema = 'todo' | 'cuentas' | 'publicaciones' | 'reportes' | 'categorias' | 'accesos'
 
-export const listarMovimientos = (registro: Registro, pagina: number) =>
-  conSesion<Pagina<Movimiento>>(`/${registro}${pagina > 1 ? `?pagina=${pagina}` : ''}`)
+export function listarMovimientos(registro: Registro, pagina: number, tema: Tema = 'todo') {
+  const consulta = new URLSearchParams()
+  if (tema !== 'todo') consulta.set('tema', tema)
+  if (pagina > 1) consulta.set('pagina', String(pagina))
+  return conSesion<Pagina<Movimiento>>(`/${registro}${consulta.size ? `?${consulta}` : ''}`)
+}
 
 export const totalPaginas = ({ total, porPagina }: Pagina<unknown>) => Math.max(1, Math.ceil(total / porPagina))
 
 export const formatoPrecio = (n: number) => `$${n.toLocaleString('es-CO')}`
-
-const ACCIONES: Record<string, string> = {
-  publicar: 'Publicó',
-  pausar: 'Pausó',
-  reactivar: 'Reactivó',
-  marcar_vendida: 'Marcó como vendida',
-  eliminar: 'Eliminó',
-  ocultar_publicacion: 'Ocultó la publicación',
-  mostrar_publicacion: 'Volvió a mostrar la publicación',
-  editar_publicacion: 'Editó la publicación',
-  eliminar_publicacion: 'Eliminó la publicación',
-  nombrar_admin: 'Nombró administrador',
-  quitar_admin: 'Quitó el rol de administrador',
-  suspender_usuario: 'Suspendió la cuenta',
-  reactivar_usuario: 'Reactivó la cuenta',
-  eliminar_usuario: 'Eliminó la cuenta',
-  reporte_descartado: 'Descartó un reporte',
-  reporte_oculta: 'Ocultó por un reporte',
-  reporte_suspendido: 'Suspendió por un reporte',
-  ingreso: 'Entró al panel',
-}
-
-/** «Ana · Publicó · Carpa 4 personas» (el título falta en las acciones del equipo). */
-export const describir = (m: Movimiento) =>
-  [ACCIONES[m.accion] ?? m.accion, m.titulo || m.objetoId].join(' · ')
 
 export const cuando = (iso: string) => formatoFecha(iso)

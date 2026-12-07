@@ -7,10 +7,10 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.identidad import auditoria
-from app.identidad.modelos import Auditoria, Usuario
+from app.identidad.modelos import Usuario
 from app.identidad.rutas import Db
 from app.identidad.rutas_admin import Admin
-from app.publicaciones import esquemas, moderacion, servicio
+from app.publicaciones import bitacora, esquemas, moderacion, servicio
 from app.publicaciones.modelos import Actividad, Publicacion, Reporte
 
 router = APIRouter(prefix="/api/v1/admin", tags=["panel: publicaciones"])
@@ -111,21 +111,6 @@ def actividad(db: Db, _: Admin, filtro: Annotated[esquemas.FiltroActividad, Quer
 
 @router.get("/auditoria")
 def acciones_del_equipo(
-    db: Db, _: Admin, filtro: Annotated[esquemas.FiltroActividad, Query()]
+    db: Db, _: Admin, filtro: Annotated[esquemas.FiltroAuditoria, Query()]
 ) -> esquemas.PaginaActividad:
-    """Lo que hizo el equipo en el panel (ya existía la tabla): mismo formato que la actividad de usuarios."""
-    total = db.scalar(select(func.count()).select_from(Auditoria))
-    filas = db.execute(
-        select(Auditoria, Usuario.nombre)
-        .join(Usuario, Usuario.id == Auditoria.admin_id, isouter=True)
-        .order_by(Auditoria.creada_en.desc(), Auditoria.id.desc())
-        .offset((filtro.pagina - 1) * filtro.por_pagina)
-        .limit(filtro.por_pagina)
-    )
-    items = [
-        esquemas.ItemActividad(
-            id=a.id, accion=a.accion, objeto_id=a.objeto_id, titulo="", creada_en=a.creada_en, usuario=n
-        )
-        for a, n in filas
-    ]
-    return esquemas.PaginaActividad(items=items, total=total, pagina=filtro.pagina, por_pagina=filtro.por_pagina)
+    return bitacora.listar(db, filtro)

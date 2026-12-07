@@ -90,7 +90,7 @@ def editar_categoria(db: Session, admin: Usuario, categoria_id: str, datos: esqu
 def eliminar_categoria(db: Session, admin: Usuario, categoria_id: str) -> None:
     """Borra también sus subcategorías y los atributos de todas. No se puede deshacer."""
     categoria = _obtener(db, Categoria, categoria_id)
-    padre_id = categoria.padre_id
+    padre_id, nombre = categoria.padre_id, categoria.nombre
     hijas = list(db.scalars(select(Categoria.id).where(Categoria.padre_id == categoria.id)))
     familia = [categoria.id, *hijas]
     en_uso = (
@@ -107,7 +107,7 @@ def eliminar_categoria(db: Session, admin: Usuario, categoria_id: str) -> None:
     db.execute(delete(Categoria).where(Categoria.id.in_(hijas)))
     db.execute(delete(Categoria).where(Categoria.id == categoria.id))
     _numerar(db, Categoria, _hermanas(padre_id))
-    auditoria.anotar(db, admin.id, "eliminar_categoria", categoria_id)
+    auditoria.anotar(db, admin.id, "eliminar_categoria", categoria_id, nombre)
     db.commit()
 
 
@@ -157,11 +157,11 @@ def editar_atributo(db: Session, admin: Usuario, atributo_id: str, datos: esquem
 
 def eliminar_atributo(db: Session, admin: Usuario, atributo_id: str) -> None:
     atributo = _obtener(db, Atributo, atributo_id)
-    categoria_id = atributo.categoria_id
+    categoria_id, nombre = atributo.categoria_id, atributo.nombre
     db.delete(atributo)
     db.flush()
     _numerar(db, Atributo, Atributo.categoria_id == categoria_id)
-    auditoria.anotar(db, admin.id, "eliminar_atributo", atributo_id)
+    auditoria.anotar(db, admin.id, "eliminar_atributo", atributo_id, nombre)
     db.commit()
 
 
