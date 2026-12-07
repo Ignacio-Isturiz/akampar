@@ -77,6 +77,23 @@ export function marcarBienvenida(ventana: Window = window): void {
   }
 }
 
+/**
+ * Registra `public/sw.js` en la web publicada. Chrome lo exige para instalar la app como app de
+ * verdad (WebAPK, sin barra del navegador). No se registra en la app de las tiendas ni en desarrollo.
+ */
+export function registrarServiceWorker(ventana: Window = window, produccion = import.meta.env.PROD): boolean {
+  const sw = ventana.navigator.serviceWorker
+  if (!produccion || !sw || Capacitor.isNativePlatform()) return false
+  const registrar = () => {
+    sw.register('/sw.js').catch(() => {
+      // sin service worker la app funciona igual; solo no se podrá instalar ni abrir sin conexión
+    })
+  }
+  if (ventana.document.readyState === 'complete') registrar()
+  else ventana.addEventListener('load', registrar, { once: true })
+  return true
+}
+
 /** Solo para pruebas. */
 export function _reiniciar(): void {
   pendiente = null
