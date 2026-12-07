@@ -972,6 +972,149 @@ ul {
   overflow-wrap: anywhere;
 }
 
+/* ---------- Teléfono: todo en filas cortas y fáciles de tocar ----------
+   Barra fija con logo y «Salir»; debajo, las secciones en una sola fila que se desliza.
+   Los filtros también van en filas deslizables, así la lista aparece sin tener que bajar. */
+@media (max-width: 899px) {
+  .lateral {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    justify-content: space-between;
+    gap: 0 12px;
+    padding: max(10px, env(safe-area-inset-top)) 0 0;
+    box-shadow: 0 6px 18px -10px rgb(0 0 0 / 0.45);
+  }
+
+  .lateral > .logo {
+    margin-left: max(16px, env(safe-area-inset-left));
+  }
+
+  .lateral__cuenta {
+    margin-right: max(12px, env(safe-area-inset-right));
+  }
+
+  .lateral__cuenta button {
+    padding: 0 14px;
+    background: transparent;
+    font-size: 0.9rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* La fila de secciones ocupa todo el ancho, debajo del logo. */
+  .lateral nav {
+    flex-wrap: nowrap;
+    gap: 4px;
+    margin-top: 6px;
+    padding: 0 max(12px, env(safe-area-inset-left)) 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 16px;
+  }
+
+  .lateral nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lateral__pronto {
+    display: none;
+  }
+
+  /* Pestañas: texto sobre el verde y una línea bajo la sección activa. */
+  .lateral nav a {
+    flex: none;
+    min-height: 46px;
+    padding: 0 12px;
+    border-radius: 0;
+    background: none;
+    color: rgb(255 255 255 / 0.72);
+    box-shadow: inset 0 -3px 0 transparent;
+  }
+
+  .lateral nav a[aria-current='page'] {
+    background: none;
+    color: var(--blanco);
+    box-shadow: inset 0 -3px 0 var(--blanco);
+  }
+
+  .contenido {
+    gap: 14px;
+    padding: 16px max(16px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+
+  .encabezado {
+    gap: 12px;
+    min-height: 0;
+    padding-bottom: 12px;
+  }
+
+  .encabezado h1 {
+    font-size: 1.45rem;
+  }
+
+  .encabezado__icono {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+  }
+
+  .encabezado .paisaje {
+    max-width: 120px;
+    height: 56px;
+  }
+
+  .filtros {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  /* Cada grupo de filtros en una sola fila: se desliza de lado en vez de apilarse. */
+  .fichas {
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .fichas::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ficha {
+    flex: none;
+    min-height: 44px;
+    padding: 0 16px;
+  }
+
+  /* Usuario: avatar a la izquierda; nombre, correo (una línea) y su estado debajo. */
+  .fila--usuario {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    column-gap: 12px;
+    row-gap: 6px;
+  }
+
+  .fila--usuario .avatar {
+    grid-row: span 2;
+    align-self: start;
+  }
+
+  .fila--usuario .fila__principal .nota {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .fila--usuario .marca {
+    justify-self: start;
+  }
+}
+
 @media (min-width: 900px) {
   .marco {
     display: grid;

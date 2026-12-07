@@ -1,7 +1,8 @@
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useOutletContext } from 'react-router'
 import { EnlaceExterno } from '../../components/EnlaceExterno'
-import { IconArrowLeft, IconCheckCircle, IconClose, IconInfo, IconPin, IconPlus } from '../../components/Icons'
+import { IconArrowLeft, IconCamera, IconCheckCircle, IconClose, IconInfo, IconPin, IconPlus } from '../../components/Icons'
+import { useTactil } from '../../hooks/useTactil'
 import { formatoPrecio } from '../../data/mock'
 import { elegida, ficha as fichaCatalogo, seleccionValida, type Categoria } from '../../lib/catalogo'
 import { URL_PRIVACIDAD, URL_TERMINOS } from '../../lib/legal'
@@ -86,6 +87,8 @@ export function PasoFotos() {
   const { borrador: b, agregarFotos, quitarFoto, hacerPrincipal } = useCtx()
   const navigate = useNavigate()
   const entrada = useRef<HTMLInputElement>(null)
+  const camara = useRef<HTMLInputElement>(null)
+  const tactil = useTactil()
 
   const elegir = (e: ChangeEvent<HTMLInputElement>) => {
     agregarFotos(Array.from(e.target.files ?? []))
@@ -115,17 +118,27 @@ export function PasoFotos() {
               </button>
             </li>
           ))}
+          {!lleno && tactil && (
+            <li>
+              <button type="button" className="publicar__agregar" onClick={() => camara.current?.click()}>
+                <IconCamera />
+                <span>Tomar foto</span>
+              </button>
+            </li>
+          )}
           {!lleno && (
             <li>
               <button type="button" className="publicar__agregar" onClick={() => entrada.current?.click()}>
                 <IconPlus />
-                <span>Agregar fotos</span>
+                <span>{tactil ? 'Galería' : 'Agregar fotos'}</span>
               </button>
             </li>
           )}
         </ul>
-        {/* Selector del sistema: en Android/iOS abre la galería o la cámara sin pedir permisos amplios. */}
+        {/* Selectores del sistema, sin permisos amplios. El de galería (multiple) en Android 13+ abre el selector de
+            fotos, que no ofrece cámara; por eso la cámara va aparte con `capture`. */}
         <input ref={entrada} type="file" accept="image/*" multiple hidden onChange={elegir} />
+        <input ref={camara} type="file" accept="image/*" capture="environment" hidden onChange={elegir} data-testid="entrada-camara" />
 
         <PermisoIA />
 

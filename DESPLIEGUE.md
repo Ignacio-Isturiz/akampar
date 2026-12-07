@@ -72,12 +72,14 @@ $env:DATABASE_URL = "<la URL de Neon>"
 3. **Credenciales S3**: R2 → *Manage API tokens* → *Create API token* con permiso *Object Read & Write*
    limitado a ese bucket. Guarda *Access Key ID*, *Secret Access Key* y tu *Account ID*.
 4. **CORS del bucket** (Settings → CORS policy). El navegador sube con `PUT` directo, así que el bucket debe permitirlo
-   desde los orígenes de la app (y `https://localhost` / `capacitor://localhost` para la app móvil):
+   desde los orígenes de la app (y `https://localhost` / `capacitor://localhost` para la app móvil).
+   **Sin esta regla nada se puede publicar** (ni el autorrelleno con IA): el API firma la subida (`POST /fotos` → 201)
+   pero el navegador bloquea el `PUT` a R2 y la app dice «No pudimos subir la foto al almacenamiento». Regla:
 
 ```json
 [
   {
-    "AllowedOrigins": ["https://TU-APP.vercel.app", "https://localhost", "capacitor://localhost", "http://localhost:5173"],
+    "AllowedOrigins": ["https://akampar.vercel.app", "https://localhost", "capacitor://localhost", "http://localhost:5173"],
     "AllowedMethods": ["PUT"],
     "AllowedHeaders": ["*"],
     "MaxAgeSeconds": 3600
