@@ -678,3 +678,120 @@
   justify-content: center;
   margin-top: 16px;
 }
+
+/* Foto de perfil o iniciales: llena el círculo que la contiene (ese fija el tamaño). */
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  /* Mientras descarga la foto, el círculo no queda en blanco. */
+  background: var(--musgo);
+  object-fit: cover;
+}
+
+.avatar--iniciales {
+  background: linear-gradient(180deg, var(--bosque-claro), var(--bosque));
+  color: var(--blanco);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.perfil__avatar .avatar--iniciales {
+  font-size: 36px;
+}
+
+.vendedor__avatar .avatar--iniciales {
+  font-size: 17px;
+}
+
+.cuenta__avatar .avatar--iniciales,
+.editar-perfil__avatar .avatar--iniciales {
+  font-size: 24px;
+}
+
+.perfil__editar {
+  grid-column: 1 / -1;
+}
+
+/* Editar perfil */
+.editar-perfil__foto {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.editar-perfil__avatar {
+  position: relative;
+  display: grid;
+  width: 96px;
+  height: 96px;
+  border: 4px solid var(--blanco);
+  border-radius: 50%;
+  box-shadow: var(--neo);
+}
+
+.editar-perfil__girando {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: -4px;
+  border-width: 4px;
+}
+
+.editar-perfil__texto h1 {
+  font-size: 22px;
+}
+
+.editar-perfil__texto p {
+  color: var(--liquen);
+  font-size: 14px;
+}
+
+.editar-perfil__botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.editar-perfil__botones .btn {
+  min-height: 44px;
+  padding-inline: 16px;
+  font-size: 14px;
+}
+
+.editar-perfil__quitar {
+  color: var(--error);
+}
+
+.editar-perfil__estado:empty {
+  display: none;
+}
+
+.editar-perfil__estado {
+  margin-top: 8px;
+}
+
+.cuenta__editar {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 16px;
+}
+
+@media (min-width: 600px) {
+  .editar-perfil__foto {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    justify-items: start;
+    text-align: left;
+  }
+
+  .editar-perfil__botones {
+    justify-content: flex-start;
+  }
+}

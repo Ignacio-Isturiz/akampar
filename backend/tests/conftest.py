@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app import admin_cli
-from app.catalogo import modelos as catalogo  # noqa: F401
+from app.catalogo.modelos import Atributo, Categoria
+from app.core import almacenamiento
 from app.core.config import ajustes
 from app.core.database import Base, obtener_db
 from app.identidad import correo, limites, modelos  # noqa: F401
@@ -133,3 +134,100 @@ def panel(cliente, buzon, db, sin_pausas):
     crear_cuenta(cliente, buzon, correo=ADMIN, nombre="Jefa")
     nombrar(db, ADMIN)
     return entrar_admin(cliente, buzon)
+
+
+# ---------------------- Fotos y catálogo para publicar ----------------------
+
+BASE = "/api/v1/publicaciones"
+
+
+class FakeR2:
+    def __init__(self):
+        self.subidas: set[str] = set()
+        self.borradas: list[str] = []
+
+
+@pytest.fixture
+def r2(monkeypatch):
+    fake = FakeR2()
+    for nombre, valor in {
+        "R2_ACCOUNT_ID": "cuenta",
+        "R2_ACCESS_KEY_ID": "acceso",
+        "R2_SECRET_ACCESS_KEY": "secreto",
+        "R2_BUCKET": "fotos",
+        "R2_PUBLIC_URL": "https://fotos.test/",
+    }.items():
+        monkeypatch.setenv(nombre, valor)
+    ajustes.cache_clear()
+    monkeypatch.setattr(
+        almacenamiento,
+        "firmar_subida",
+        lambda clave, tipo, tamano: {"url": f"https://r2.test/{clave}", "cabeceras": {}},
+    )
+    monkeypatch.setattr(almacenamiento, "existe", lambda clave: clave in fake.subidas)
+    monkeypatch.setattr(almacenamiento, "borrar", lambda claves: fake.borradas.extend(claves))
+    return fake
+
+
+@pytest.fixture
+def catalogo(db):
+    ciclismo = Categoria(nombre="Ciclismo", slug="ciclismo", orden=1)
+    db.add(ciclismo)
+    db.flush()
+    bicis = Categoria(nombre="Bicicletas", slug="ciclismo-bicicletas", padre_id=ciclismo.id, orden=1)
+    db.add(bicis)
+    db.flush()
+    db.add_all(
+        [
+            Atributo(categoria_id=ciclismo.id, nombre="Marca", clave="marca", tipo="texto", obligatorio=True, orden=1),
+            Atributo(
+                categoria_id=bicis.id, nombre="Talla", clave="talla", tipo="lista", opciones=["S", "M", "L"], orden=1
+            ),
+            Atributo(categoria_id=bicis.id, nombre="Eléctrica", clave="electrica", tipo="si_no", orden=2),
+            Atributo(categoria_id=bicis.id, nombre="Rodado", clave="rodado", tipo="numero", orden=3),
+        ]
+    )
+    db.commit()
+    atributos = {a.nombre: a.id for a in db.query(Atributo)}
+    return {"principal": ciclismo, "sub": bicis, "atributos": atributos}
+
+
+@pytest.fixture
+def ana(cliente, buzon, sin_pausas):
+    sesion = crear_cuenta(cliente, buzon)
+    return autorizacion(sesion) | {"id": sesion["usuario"]["id"]}
+
+
+def cabecera_de(sesion: dict) -> dict:
+    return {"Authorization": sesion["Authorization"]}
+
+
+def subir_foto(cliente, r2, sesion, tipo="image/webp", tamano=1000) -> str:
+    respuesta = cliente.post(f"{BASE}/fotos", json={"tipo": tipo, "tamano": tamano}, headers=cabecera_de(sesion))
+    assert respuesta.status_code == 201, respuesta.text
+    clave = respuesta.json()["clave"]
+    r2.subidas.add(clave)
+    return clave
+
+
+def datos(catalogo, fotos, **cambios) -> dict:
+    atributos = catalogo["atributos"]
+    base = {
+        "titulo": "Bicicleta MTB GW Zeta",
+        "descripcion": "Muy bien cuidada, con mantenimiento al día.",
+        "estado": "Buen estado",
+        "categoria": "ciclismo",
+        "subcategoria": "ciclismo-bicicletas",
+        "atributos": {atributos["Marca"]: "GW", atributos["Talla"]: "M"},
+        "precio": 1_200_000,
+        "aceptaOfertas": True,
+        "precioMinimo": 1_000_000,
+        "entrega": "ambas",
+        "fotos": fotos,
+    }
+    return base | cambios
+
+
+def publicar(cliente, r2, sesion, catalogo, n_fotos=1, **cambios):
+    fotos = [subir_foto(cliente, r2, sesion) for _ in range(n_fotos)]
+    return cliente.post(BASE, json=datos(catalogo, fotos, **cambios), headers=cabecera_de(sesion))

@@ -1,19 +1,29 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router'
 import { EsqueletoPagina } from '../../components/Esqueletos'
 import { IconArrowLeft } from '../../components/Icons'
 import { nombreCiudad } from '../../data/ciudades'
+import { useCarga } from '../../hooks/useCarga'
 import { useCatalogo } from '../../hooks/useCatalogo'
 import { useAutorrelleno, type AutorrellenoIA } from '../../hooks/useAutorrelleno'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { elegida, valorDe } from '../../lib/catalogo'
-import { crearPublicacion, mensajeDeError, type Detalle } from '../../lib/publicaciones'
+import {
+  borradorDesde,
+  crearPublicacion,
+  guardarPublicacion,
+  mensajeDeError,
+  miPublicacion,
+  type DatosPublicacion,
+  type Editable,
+} from '../../lib/publicaciones'
 import { useSesion } from '../../lib/sesion'
 import { destinoSeguro } from '../../lib/validacion'
 
 export const MAX_FOTOS = 10
 
-export type Foto = { id: string; url: string; archivo: File }
+/** Una foto del borrador: nueva (con archivo, aún sin subir) o ya guardada en la publicación (con clave). */
+export type Foto = { id: string; url: string; archivo?: File; clave?: string }
 export type Entrega = 'persona' | 'envio' | 'ambas'
 
 export type Borrador = {
@@ -32,6 +42,9 @@ export type Borrador = {
   entrega: Entrega
 }
 
+/** Lo que se muestra al terminar: la publicación creada o la editada. */
+export type Resultado = { id: string; titulo: string; ciudad: string; pausada?: boolean }
+
 export type ContextoPublicar = {
   borrador: Borrador
   catalogo: ReturnType<typeof useCatalogo>
@@ -39,16 +52,20 @@ export type ContextoPublicar = {
   agregarFotos: (archivos: File[]) => void
   quitarFoto: (id: string) => void
   hacerPrincipal: (id: string) => void
-  /** La publicación creada; null mientras no se haya publicado. */
-  publicado: Detalle | null
+  /** Ruta del primer paso: `/publicar` o `/publicacion/<id>/editar`. Los demás pasos cuelgan de ella. */
+  base: string
+  /** Se está editando una publicación ya guardada (no publicando una nueva). */
+  editando: boolean
+  /** La publicación creada o guardada; null mientras no se haya enviado. */
+  publicado: Resultado | null
   enviando: boolean
   /** Fotos subidas hasta ahora, mientras se publica. */
   progreso: { hechas: number; total: number } | null
   error: string
-  /** Ciudad del perfil: donde aparecerá la publicación. */
+  /** Ciudad donde aparece la publicación: la del perfil al publicar, la que ya tenía al editar. */
   ciudad: string
   publicar: () => void
-  /** Autorrelleno con IA al subir la foto (con permiso previo de la persona). */
+  /** Autorrelleno con IA al subir la foto (con permiso previo de la persona). Solo al publicar. */
   ia: AutorrellenoIA
 }
 
@@ -67,32 +84,60 @@ const INICIAL: Borrador = {
 }
 
 const PASOS = [
-  { ruta: '/publicar', nombre: 'Fotos' },
-  { ruta: '/publicar/informacion', nombre: 'Información' },
-  { ruta: '/publicar/precio', nombre: 'Precio y entrega' },
+  { ruta: '', nombre: 'Fotos' },
+  { ruta: '/informacion', nombre: 'Información' },
+  { ruta: '/precio', nombre: 'Precio y entrega' },
 ] as const
 
-const TITULOS: Record<string, string> = {
-  '/publicar': 'Vender un artículo',
-  '/publicar/informacion': 'Vender un artículo',
-  '/publicar/precio': 'Vender un artículo',
-  '/publicar/vista-previa': 'Vista previa',
+/** Publicar (`/publicar`) o editar una publicación propia (`/publicacion/:id/editar`): mismos pasos. */
+export function PublicarLayout() {
+  const { id } = useParams()
+  const { usuario } = useSesion()
+  const { pathname } = useLocation()
+  if (!usuario) return <Navigate to={`/ingresar?volver=${encodeURIComponent(destinoSeguro(pathname))}`} replace />
+  return id ? <CargarEditable id={id} /> : <Flujo />
+}
+
+/** Trae la publicación guardada antes de abrir los pasos con sus datos. */
+function CargarEditable({ id }: { id: string }) {
+  useDocumentTitle('Editar publicación · Akampar')
+  const { datos, fallo, error, reintentar } = useCarga(() => miPublicacion(id), id)
+  if (datos) return <Flujo key={datos.id} original={datos} />
+  if (!fallo) return <EsqueletoPagina />
+  return (
+    <section className="contenedor publicar">
+      <div className="listado-aviso" role="alert">
+        <h1 className="publicar__titulo">No se puede editar esta publicación</h1>
+        <p>{mensajeDeError(error)}</p>
+        <button type="button" className="btn btn--contorno" onClick={reintentar}>
+          Reintentar
+        </button>
+        <Link to="/perfil" className="btn">
+          Mis publicaciones
+        </Link>
+      </div>
+    </section>
+  )
 }
 
 /** Estado del borrador compartido por los pasos: fotos, información, precio y entrega. */
-export function PublicarLayout() {
+function Flujo({ original }: { original?: Editable }) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const { usuario } = useSesion()
   const catalogo = useCatalogo()
-  const [borrador, setBorrador] = useState<Borrador>(INICIAL)
-  const [publicado, setPublicado] = useState<Detalle | null>(null)
+  const editando = Boolean(original)
+  const base = original ? `/publicacion/${original.id}/editar` : '/publicar'
+  const [borrador, setBorrador] = useState<Borrador>(() => (original ? borradorDesde(original) : INICIAL))
+  const [publicado, setPublicado] = useState<Resultado | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [progreso, setProgreso] = useState<ContextoPublicar['progreso']>(null)
   const [error, setError] = useState('')
-  const ciudad = nombreCiudad(usuario?.ciudad) ?? 'Colombia'
+  const ciudad = (original ? nombreCiudad(original.ciudad) : nombreCiudad(usuario?.ciudad)) ?? 'Colombia'
   const urls = useRef(new Set<string>())
-  useDocumentTitle(`${TITULOS[pathname] ?? 'Vender'} · Akampar`)
+  const paso = pathname.slice(base.length).replace(/\/$/, '')
+  const titulo = editando ? 'Editar publicación' : 'Vender un artículo'
+  useDocumentTitle(`${paso === '/vista-previa' ? 'Vista previa' : titulo} · Akampar`)
 
   // Libera las vistas previas de las fotos al salir del flujo.
   useEffect(() => {
@@ -102,7 +147,8 @@ export function PublicarLayout() {
 
   const cambiarBorrador = useCallback((parcial: Partial<Borrador>) => setBorrador((b) => ({ ...b, ...parcial })), [])
   const ia = useAutorrelleno({
-    principal: borrador.fotos[0]?.archivo,
+    // Al editar la ficha ya está escrita: no se analiza nada con IA.
+    principal: editando ? undefined : borrador.fotos[0]?.archivo,
     borrador,
     categorias: catalogo.categorias ?? [],
     cambiar: cambiarBorrador,
@@ -150,7 +196,7 @@ export function PublicarLayout() {
     )
     setEnviando(true)
     setError('')
-    const datos = {
+    const datos: DatosPublicacion = {
       titulo: borrador.titulo.trim(),
       descripcion: borrador.descripcion.trim(),
       estado: borrador.estado,
@@ -161,29 +207,41 @@ export function PublicarLayout() {
       aceptaOfertas: borrador.aceptaOfertas,
       precioMinimo: borrador.aceptaOfertas ? borrador.precioMinimo : 0,
       entrega: borrador.entrega,
-      ciudad,
+      // Al editar, la publicación sigue en su ciudad aunque el perfil haya cambiado.
+      ciudad: original ? original.ciudad : ciudad,
     }
-    crearPublicacion(datos, borrador.fotos.map((f) => f.archivo), (hechas, total) => setProgreso({ hechas, total })).then(
-      (creada) => {
-        setPublicado(creada)
+    const avance = (hechas: number, total: number) => setProgreso(total ? { hechas, total } : null)
+    const envio: Promise<Resultado> = original
+      ? guardarPublicacion(original, datos, borrador.fotos, avance).then(() => ({
+          id: original.id,
+          titulo: datos.titulo,
+          ciudad,
+          pausada: original.situacion === 'pausada',
+        }))
+      : crearPublicacion(
+          datos,
+          borrador.fotos.flatMap((f) => (f.archivo ? [f.archivo] : [])),
+          avance,
+        )
+    envio.then(
+      (resultado) => {
+        setPublicado(resultado)
         setEnviando(false)
-        void navigate('/publicar/publicado', { replace: true })
+        void navigate(`${base}/publicado`, { replace: true })
       },
       (fallo: unknown) => {
         setError(mensajeDeError(fallo))
         setEnviando(false)
       },
     )
-  }, [borrador, catalogo.categorias, ciudad, enviando, navigate])
+  }, [base, borrador, catalogo.categorias, ciudad, enviando, navigate, original])
 
   const contexto = useMemo<ContextoPublicar>(
-    () => ({ borrador, catalogo, cambiar, agregarFotos, quitarFoto, hacerPrincipal, publicado, enviando, progreso, error, ciudad, publicar, ia }),
-    [borrador, catalogo, cambiar, agregarFotos, quitarFoto, hacerPrincipal, publicado, enviando, progreso, error, ciudad, publicar, ia],
+    () => ({ borrador, catalogo, cambiar, agregarFotos, quitarFoto, hacerPrincipal, base, editando, publicado, enviando, progreso, error, ciudad, publicar, ia }),
+    [borrador, catalogo, cambiar, agregarFotos, quitarFoto, hacerPrincipal, base, editando, publicado, enviando, progreso, error, ciudad, publicar, ia],
   )
 
-  if (!usuario) return <Navigate to={`/ingresar?volver=${encodeURIComponent(destinoSeguro('/publicar'))}`} replace />
-
-  const indice = PASOS.findIndex((p) => p.ruta === pathname)
+  const indice = PASOS.findIndex((p) => p.ruta === paso)
   const enPaso = indice >= 0
 
   return (
@@ -191,10 +249,10 @@ export function PublicarLayout() {
       {enPaso && (
         <>
           <header className="publicar__movil">
-            <button type="button" className="oferta__atras" aria-label="Volver" onClick={() => void (indice > 0 ? navigate(PASOS[indice - 1].ruta) : navigate(-1))}>
+            <button type="button" className="oferta__atras" aria-label="Volver" onClick={() => void (indice > 0 ? navigate(base + PASOS[indice - 1].ruta) : navigate(-1))}>
               <IconArrowLeft />
             </button>
-            <h1>Publicar artículo</h1>
+            <h1>{editando ? 'Editar publicación' : 'Publicar artículo'}</h1>
           </header>
           <div className="publicar__barras" aria-hidden>
             {PASOS.map((p, i) => (
@@ -208,9 +266,15 @@ export function PublicarLayout() {
           <nav className="detalle__migas publicar__migas" aria-label="Ruta">
             <Link to="/">Inicio</Link>
             <span aria-hidden>/</span>
-            <b>Vender un artículo</b>
+            {editando && (
+              <>
+                <Link to="/perfil">Mi perfil</Link>
+                <span aria-hidden>/</span>
+              </>
+            )}
+            <b>{titulo}</b>
           </nav>
-          <h1 className="publicar__titulo">Vender un artículo</h1>
+          <h1 className="publicar__titulo">{titulo}</h1>
           <ol className="publicar__pasos" aria-label="Progreso">
             {PASOS.map((p, i) => (
               <li key={p.ruta} className={i === indice ? 'actual' : i < indice ? 'hecho' : ''} aria-current={i === indice ? 'step' : undefined}>

@@ -2,6 +2,7 @@
 import { api, ApiError } from './api'
 import { apiConSesion } from './sesionApi'
 import { comprimirFoto, ErrorFoto } from './fotos'
+import { subirConFirma } from './subida'
 
 export type Entrega = 'persona' | 'envio' | 'ambas'
 export type Situacion = 'activa' | 'pausada' | 'vendida' | 'oculta'
@@ -29,7 +30,7 @@ export type Detalle = Tarjeta & {
   fotos: string[]
   ficha: [string, string][]
   entrega: Entrega
-  vendedor: { id: string; nombre: string; ciudad: string | null }
+  vendedor: { id: string; nombre: string; ciudad: string | null; foto?: string | null }
 }
 export type Mia = Tarjeta & { situacion: Situacion; precioMinimo: number }
 export type Pagina = { items: Tarjeta[]; total: number; pagina: number; porPagina: number }
@@ -98,8 +99,6 @@ export type DatosPublicacion = {
   ciudad?: string
 }
 
-type FotoFirmada = { clave: string; url: string; cabeceras: Record<string, string> }
-
 /** Fotos ya subidas, por archivo: el autorrelleno las sube antes y al publicar no se repiten. */
 const subidas = new WeakMap<File, string>()
 
@@ -107,21 +106,9 @@ const subidas = new WeakMap<File, string>()
 export async function subirFoto(archivo: File): Promise<string> {
   const ya = subidas.get(archivo)
   if (ya) return ya
-  const blob = await comprimirFoto(archivo)
-  const firma = await apiConSesion<FotoFirmada>('/api/v1/publicaciones/fotos', {
-    method: 'POST',
-    body: JSON.stringify({ tipo: blob.type, tamano: blob.size }),
-  })
-  let respuesta: Response
-  try {
-    respuesta = await fetch(firma.url, { method: 'PUT', headers: firma.cabeceras, body: blob })
-  } catch {
-    // El API sí respondió (acaba de firmar): un fallo de red aquí suele ser el CORS del bucket, no la conexión.
-    throw new ErrorFoto('No pudimos subir la foto al almacenamiento. Inténtalo de nuevo en un momento.')
-  }
-  if (!respuesta.ok) throw new ErrorFoto('No pudimos subir una foto. Revisa tu conexión e inténtalo de nuevo.')
-  subidas.set(archivo, firma.clave)
-  return firma.clave
+  const clave = await subirConFirma('/api/v1/publicaciones/fotos', await comprimirFoto(archivo))
+  subidas.set(archivo, clave)
+  return clave
 }
 
 /** Lo que propone la IA a partir de las fotos; categoría y subcategoría ya vienen validadas contra el catálogo. */
@@ -160,30 +147,101 @@ async function recortarPrincipal(clave: string | undefined): Promise<string | un
   }
 }
 
+type Avance = (hechas: number, total: number) => void
+
+/**
+ * Sube de tres en tres las fotos nuevas (las que traen archivo) y devuelve todas las claves en orden.
+ * Las que ya estaban subidas (edición) conservan su clave. `alAvanzar` cuenta solo las nuevas.
+ */
+async function claves(fotos: { archivo?: File; clave?: string }[], alAvanzar: Avance): Promise<string[]> {
+  const nuevas = fotos.filter((f) => !f.clave && f.archivo)
+  const subidasAhora = new Map<File, string>()
+  let hechas = 0
+  alAvanzar(0, nuevas.length)
+  for (let i = 0; i < nuevas.length; i += 3) {
+    await Promise.all(
+      nuevas.slice(i, i + 3).map(async ({ archivo }) => {
+        subidasAhora.set(archivo as File, await subirFoto(archivo as File))
+        alAvanzar(++hechas, nuevas.length)
+      }),
+    )
+  }
+  return fotos.map((f) => f.clave ?? subidasAhora.get(f.archivo as File) ?? '')
+}
+
+const cuerpo = (datos: DatosPublicacion, fotos: string[], recorte: string | undefined) =>
+  JSON.stringify({ ...datos, subcategoria: datos.subcategoria || null, fotos, recorte })
+
 /** Sube las fotos (de tres en tres) y crea la publicación. `alAvanzar` informa cuántas van. */
 export async function crearPublicacion(
   datos: DatosPublicacion,
   archivos: File[],
-  alAvanzar: (hechas: number, total: number) => void = () => undefined,
+  alAvanzar: Avance = () => undefined,
 ): Promise<Detalle> {
-  const claves: string[] = []
-  let hechas = 0
-  alAvanzar(0, archivos.length)
-  for (let i = 0; i < archivos.length; i += 3) {
-    const lote = await Promise.all(
-      archivos.slice(i, i + 3).map(async (archivo) => {
-        const clave = await subirFoto(archivo)
-        alAvanzar(++hechas, archivos.length)
-        return clave
-      }),
-    )
-    claves.push(...lote)
+  const fotos = await claves(
+    archivos.map((archivo) => ({ archivo })),
+    alAvanzar,
+  )
+  const recorte = await recortarPrincipal(fotos[0])
+  return apiConSesion<Detalle>('/api/v1/publicaciones', { method: 'POST', body: cuerpo(datos, fotos, recorte) })
+}
+
+// ----------------------------- Editar -----------------------------
+
+/** Una publicación propia lista para editar: fotos con su clave y atributos por id del catálogo. */
+export type Editable = {
+  id: string
+  situacion: Situacion
+  titulo: string
+  descripcion: string
+  estado: string
+  categoria: string
+  subcategoria: string | null
+  atributos: Record<string, string>
+  precio: number
+  aceptaOfertas: boolean
+  precioMinimo: number
+  entrega: Entrega
+  ciudad: string
+  fotos: { clave: string; url: string }[]
+  recorte: string | null
+}
+
+/** El borrador del flujo de publicar a partir de una publicación guardada: cada foto conserva su clave. */
+export function borradorDesde(e: Editable) {
+  return {
+    fotos: e.fotos.map((f) => ({ id: f.clave, url: f.url, clave: f.clave })),
+    titulo: e.titulo,
+    categoria: e.categoria,
+    subcategoria: e.subcategoria ?? '',
+    atributos: e.atributos,
+    estado: e.estado,
+    descripcion: e.descripcion,
+    precio: e.precio,
+    aceptaOfertas: e.aceptaOfertas,
+    precioMinimo: e.aceptaOfertas ? e.precioMinimo : 0,
+    entrega: e.entrega,
   }
-  const recorte = await recortarPrincipal(claves[0])
-  return apiConSesion<Detalle>('/api/v1/publicaciones', {
-    method: 'POST',
-    body: JSON.stringify({ ...datos, subcategoria: datos.subcategoria || null, fotos: claves, recorte }),
-  })
+}
+
+const rutaMia = (id: string) => `/api/v1/cuenta/publicaciones/${encodeURIComponent(id)}`
+
+export const miPublicacion = (id: string) => apiConSesion<Editable>(rutaMia(id))
+
+/**
+ * Guarda todos los cambios. Sube solo las fotos nuevas; si la principal sigue siendo la misma se conserva su
+ * recorte, y si cambió se pide uno nuevo (si falla, la tarjeta usa la foto original).
+ */
+export async function guardarPublicacion(
+  original: Pick<Editable, 'id' | 'fotos' | 'recorte'>,
+  datos: DatosPublicacion,
+  fotos: { archivo?: File; clave?: string }[],
+  alAvanzar: Avance = () => undefined,
+): Promise<void> {
+  const nuevas = await claves(fotos, alAvanzar)
+  const mismaPrincipal = nuevas[0] === original.fotos[0]?.clave
+  const recorte = mismaPrincipal ? (original.recorte ?? undefined) : await recortarPrincipal(nuevas[0])
+  await apiConSesion<void>(rutaMia(original.id), { method: 'PUT', body: cuerpo(datos, nuevas, recorte) })
 }
 
 /** Mensaje claro para la persona, sea cual sea el fallo. */
@@ -203,13 +261,12 @@ export function mensajeDeError(error: unknown): string {
 export const misPublicaciones = () => apiConSesion<Mia[]>('/api/v1/cuenta/publicaciones')
 
 export const cambiarSituacion = (id: string, situacion: 'activa' | 'pausada' | 'vendida') =>
-  apiConSesion<void>(`/api/v1/cuenta/publicaciones/${encodeURIComponent(id)}`, {
+  apiConSesion<void>(rutaMia(id), {
     method: 'PATCH',
     body: JSON.stringify({ situacion }),
   })
 
-export const eliminarPublicacion = (id: string) =>
-  apiConSesion<void>(`/api/v1/cuenta/publicaciones/${encodeURIComponent(id)}`, { method: 'DELETE' })
+export const eliminarPublicacion = (id: string) => apiConSesion<void>(rutaMia(id), { method: 'DELETE' })
 
 export const miActividad = (pagina = 1) =>
   apiConSesion<PaginaActividad>(`/api/v1/cuenta/actividad${pagina > 1 ? `?pagina=${pagina}` : ''}`)
@@ -239,4 +296,5 @@ export const ACCIONES: Record<string, string> = {
   reactivar: 'Reactivaste',
   marcar_vendida: 'Marcaste como vendida',
   eliminar: 'Eliminaste',
+  editar: 'Editaste',
 }

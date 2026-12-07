@@ -35,6 +35,7 @@ FIRMA_FOTO = Regla("firma-foto", 60, timedelta(hours=1))
 RECORTAR = Regla("recortar", 30, timedelta(hours=1))
 AUTORRELLENAR = Regla("autorrellenar", 20, timedelta(hours=1))
 PUBLICAR = Regla("publicar", 20, timedelta(days=1))
+EDITAR = Regla("editar", 60, timedelta(days=1))
 REPORTAR = Regla("reportar", 20, timedelta(hours=1))
 _CORREOS_DIA = "correos-dia"
 

@@ -17,6 +17,7 @@ _CUENTAS = (
     "suspender_usuario",
     "reactivar_usuario",
     "eliminar_usuario",
+    "quitar_foto_perfil",
 )
 _PUBLICACIONES = ("ocultar_publicacion", "mostrar_publicacion", "editar_publicacion", "eliminar_publicacion")
 _REPORTES = ("reporte_descartado", "reporte_oculta", "reporte_suspendido")

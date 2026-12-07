@@ -5,8 +5,11 @@ from typing import Annotated, Literal, Protocol
 
 from pydantic import Field, StringConstraints
 
-from app.core.almacenamiento import MAX_BYTES
 from app.identidad.esquemas import Esquema
+
+# Las fotos se firman igual en publicaciones y en el perfil.
+from app.identidad.esquemas import FirmaFoto as FirmaFoto
+from app.identidad.esquemas import FotoFirmada as FotoFirmada
 
 Estado = Literal["Como nuevo", "Buen estado", "Usado", "Para reparar"]
 Entrega = Literal["persona", "envio", "ambas"]
@@ -16,17 +19,6 @@ MAX_PRECIO = 999_999_999
 
 Titulo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=70)]
 Descripcion = Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=600)]
-
-
-class FirmaFoto(Esquema):
-    tipo: Literal["image/jpeg", "image/png", "image/webp"]
-    tamano: Annotated[int, Field(ge=1, le=MAX_BYTES)]
-
-
-class FotoFirmada(Esquema):
-    clave: str
-    url: str
-    cabeceras: dict[str, str]
 
 
 class PedidoRecorte(Esquema):
@@ -122,6 +114,7 @@ class Vendedor(Esquema):
     id: str
     nombre: str
     ciudad: str | None
+    foto: str | None = None
 
 
 class Detalle(Tarjeta):
@@ -137,6 +130,31 @@ class Detalle(Tarjeta):
 class Mia(Tarjeta):
     situacion: Situacion
     precio_minimo: int
+
+
+class FotoEditable(Esquema):
+    clave: str
+    url: str
+
+
+class Editable(Esquema):
+    """Una publicación propia tal como se carga en el flujo de edición: claves de fotos y atributos por id."""
+
+    id: str
+    situacion: Situacion
+    titulo: str
+    descripcion: str
+    estado: str
+    categoria: str
+    subcategoria: str | None
+    atributos: dict[str, str]
+    precio: int
+    acepta_ofertas: bool
+    precio_minimo: int
+    entrega: Entrega
+    ciudad: str
+    fotos: list[FotoEditable]
+    recorte: str | None
 
 
 class PaginaPublicaciones(Esquema):

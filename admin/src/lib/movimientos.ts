@@ -16,6 +16,7 @@ const ACCIONES: Record<string, [tipo: Tipo, verbo: string, objeto?: Objeto]> = {
   suspender_usuario: ['Cuentas', 'suspendió la cuenta de', 'cuenta'],
   reactivar_usuario: ['Cuentas', 'reactivó la cuenta de', 'cuenta'],
   eliminar_usuario: ['Cuentas', 'eliminó una cuenta', 'ninguno'],
+  quitar_foto_perfil: ['Cuentas', 'quitó la foto de perfil de', 'cuenta'],
   ocultar_publicacion: ['Publicaciones', 'ocultó la publicación'],
   mostrar_publicacion: ['Publicaciones', 'volvió a mostrar la publicación'],
   editar_publicacion: ['Publicaciones', 'editó la publicación'],
@@ -35,6 +36,7 @@ const ACCIONES: Record<string, [tipo: Tipo, verbo: string, objeto?: Objeto]> = {
   reactivar: ['Publicaciones', 'reactivó'],
   marcar_vendida: ['Publicaciones', 'marcó como vendida'],
   eliminar: ['Publicaciones', 'eliminó'],
+  editar: ['Publicaciones', 'editó'],
 }
 
 export type Frase = { quien: string; hizo: string; sobre: string; tipo: Tipo | null }

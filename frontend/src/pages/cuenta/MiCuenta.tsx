@@ -5,6 +5,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { CORREO_SOPORTE, URL_PRIVACIDAD, URL_TERMINOS } from '../../lib/legal'
 import { useSesion } from '../../lib/sesion'
 import { EnlaceExterno } from '../../components/EnlaceExterno'
+import { Avatar } from '../../components/Avatar'
 
 const PROVEEDOR = { google: 'Google', apple: 'Apple' } as const
 
@@ -40,11 +41,6 @@ export function MiCuenta() {
     )
   }
 
-  const iniciales = usuario.nombre
-    .split(' ')
-    .slice(0, 2)
-    .map((p) => p.charAt(0).toUpperCase())
-    .join('')
   const ciudad = nombreCiudad(usuario.ciudad)
 
   return (
@@ -54,8 +50,8 @@ export function MiCuenta() {
       </Link>
       <div className="cuenta__tarjeta">
         <div className="cuenta__perfil">
-          <span className="cuenta__avatar cuenta__avatar--iniciales" aria-hidden>
-            {iniciales}
+          <span className="cuenta__avatar">
+            <Avatar nombre={usuario.nombre} foto={usuario.foto} />
           </span>
           <div>
             <h1 id="cuenta-titulo">{usuario.nombre}</h1>
@@ -63,6 +59,9 @@ export function MiCuenta() {
             {ciudad && <p>{ciudad}</p>}
           </div>
         </div>
+        <Link to="/perfil/editar" className="btn btn--contorno cuenta__editar">
+          <IconUserLine /> Editar perfil y foto
+        </Link>
       </div>
 
       <div className="cuenta__tarjeta">

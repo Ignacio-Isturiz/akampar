@@ -13,6 +13,8 @@ describe('frases de la actividad', () => {
     })
     expect(frase({ ...base, accion: 'crear_categoria', titulo: 'Escalada' }).sobre).toBe('«Escalada»')
     expect(frase({ ...base, accion: 'ingreso', titulo: 'Ana' }).sobre).toBe('')
+    expect(frase({ ...base, accion: 'quitar_foto_perfil', titulo: 'Beto' })).toMatchObject({ hizo: 'quitó la foto de perfil de', sobre: 'Beto', tipo: 'Cuentas' })
+    expect(frase({ ...base, accion: 'editar', titulo: 'Carpa' })).toMatchObject({ hizo: 'editó', tipo: 'Publicaciones' })
   })
   it('explica lo que ya no existe y lo hecho por consola', () => {
     expect(frase({ ...base, accion: 'eliminar_usuario' })).toMatchObject({ hizo: 'eliminó una cuenta', sobre: '' })

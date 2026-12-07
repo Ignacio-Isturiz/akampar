@@ -10,7 +10,7 @@ from app.core.config import ajustes
 from app.core.database import obtener_db
 from app.core.errors import ErrorApi
 from app.core.security import leer_token_acceso
-from app.identidad import cuentas, esquemas, sesiones, social
+from app.identidad import cuentas, esquemas, perfil, sesiones, social
 from app.identidad.modelos import Sesion, Usuario
 
 COOKIE = "akampar_renovacion"
@@ -51,6 +51,7 @@ def _usuario_publico(db: Session, usuario: Usuario) -> esquemas.UsuarioPublico:
         telefono=usuario.telefono,
         ciudad=usuario.ciudad,
         proveedor=sesiones.proveedor_de(db, usuario),
+        foto=perfil.url_foto(usuario),
     )
 
 
@@ -147,6 +148,29 @@ def recuperar_nueva(datos: esquemas.NuevaContrasena, db: Db, ip: Ip) -> None:
 
 @cuenta.get("")
 def mi_cuenta(db: Db, actual: Actual) -> esquemas.UsuarioPublico:
+    return _usuario_publico(db, actual[0])
+
+
+@cuenta.patch("")
+def editar_perfil(datos: esquemas.EdicionPerfil, db: Db, actual: Actual) -> esquemas.UsuarioPublico:
+    perfil.editar(db, actual[0], datos)
+    return _usuario_publico(db, actual[0])
+
+
+@cuenta.post("/foto/firma", status_code=201)
+def firmar_foto_perfil(datos: esquemas.FirmaFoto, db: Db, actual: Actual) -> esquemas.FotoFirmada:
+    return perfil.firmar_foto(db, actual[0], datos)
+
+
+@cuenta.put("/foto")
+def cambiar_foto_perfil(datos: esquemas.FotoPerfil, db: Db, actual: Actual) -> esquemas.UsuarioPublico:
+    perfil.cambiar_foto(db, actual[0], datos.clave)
+    return _usuario_publico(db, actual[0])
+
+
+@cuenta.delete("/foto")
+def quitar_foto_perfil(db: Db, actual: Actual) -> esquemas.UsuarioPublico:
+    perfil.quitar_foto(db, actual[0])
     return _usuario_publico(db, actual[0])
 
 
