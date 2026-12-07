@@ -88,3 +88,35 @@ describe('bienvenida', () => {
     expect(() => inst.marcarBienvenida()).not.toThrow()
   })
 })
+
+describe('service worker', () => {
+  const ventanaCon = (register: ReturnType<typeof vi.fn> | null, readyState = 'complete') =>
+    ({
+      navigator: register ? { serviceWorker: { register } } : {},
+      document: { readyState },
+      addEventListener: vi.fn((_: string, fn: () => void) => fn()),
+    }) as unknown as Window
+
+  it('se registra en la web publicada', () => {
+    const register = vi.fn().mockResolvedValue({})
+    expect(inst.registrarServiceWorker(ventanaCon(register), true)).toBe(true)
+    expect(register).toHaveBeenCalledWith('/sw.js')
+  })
+
+  it('espera a que cargue la página y tolera fallos', () => {
+    const register = vi.fn().mockRejectedValue(new Error('sin https'))
+    const ventana = ventanaCon(register, 'loading')
+    expect(inst.registrarServiceWorker(ventana, true)).toBe(true)
+    expect(ventana.addEventListener).toHaveBeenCalledWith('load', expect.any(Function), { once: true })
+    expect(register).toHaveBeenCalledOnce()
+  })
+
+  it('no se registra en desarrollo, sin soporte ni en la app de las tiendas', () => {
+    const register = vi.fn()
+    expect(inst.registrarServiceWorker(ventanaCon(register), false)).toBe(false)
+    expect(inst.registrarServiceWorker(ventanaCon(null), true)).toBe(false)
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true)
+    expect(inst.registrarServiceWorker(ventanaCon(register), true)).toBe(false)
+    expect(register).not.toHaveBeenCalled()
+  })
+})
