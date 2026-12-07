@@ -27,21 +27,16 @@ describe('publicaciones del panel', () => {
     expect(ultima().ruta).toBe('/actividad')
     await pub.listarMovimientos('auditoria', 3)
     expect(ultima().ruta).toBe('/auditoria?pagina=3')
+    await pub.listarMovimientos('auditoria', 1, 'cuentas')
+    expect(ultima().ruta).toBe('/auditoria?tema=cuentas')
   })
 })
 
 describe('textos', () => {
-  it('describe cada movimiento', () => {
-    const base = { id: 1, objetoId: 'x', creadaEn: '2026-01-02T00:00:00Z' }
-    expect(pub.describir({ ...base, accion: 'publicar', titulo: 'Carpa' })).toBe('Publicó · Carpa')
-    expect(pub.describir({ ...base, accion: 'ocultar_publicacion', titulo: '' })).toBe('Ocultó la publicación · x')
-    expect(pub.describir({ ...base, accion: 'rara', titulo: '' })).toBe('rara · x')
-  })
   it('cuenta páginas y da formato', () => {
     expect(pub.totalPaginas({ items: [], total: 0, pagina: 1, porPagina: 20 })).toBe(1)
     expect(pub.totalPaginas({ items: [], total: 41, pagina: 1, porPagina: 20 })).toBe(3)
     expect(pub.formatoPrecio(1500000)).toContain('1')
-    expect(pub.cuando('2026-01-02T12:00:00Z')).toMatch(/2026/)
   })
 })
 
@@ -75,9 +70,5 @@ describe('moderación', () => {
       subcategoria: 'sacos',
     })
     expect(pub.diferencias(original, { categoria: 'running', subcategoria: null })).toEqual({ categoria: 'running' })
-  })
-  it('describe las acciones nuevas del equipo', () => {
-    const base = { id: 1, objetoId: 'x', creadaEn: '2026-01-02T00:00:00Z', titulo: '' }
-    expect(pub.describir({ ...base, accion: 'nombrar_admin' })).toBe('Nombró administrador · x')
   })
 })

@@ -51,6 +51,8 @@ export function Usuarios() {
   const [pagina, setPagina] = useState(1)
   const [elegido, setElegido] = useState<api.Usuario | null>(null)
   const { datos, error, recargar } = useUsuarios(q, estado, pagina, rol)
+  const [creando, setCreando] = useState(false)
+  const [invitado, setInvitado] = useState('')
 
   const filtrar = (cambio: () => void) => {
     cambio()
@@ -104,11 +106,53 @@ export function Usuarios() {
         </div>
       </div>
 
+      <button type="button" className="btn" onClick={() => setCreando(true)}>
+        Crear cuenta de soporte
+      </button>
+      {invitado && (
+        <p className="nota" role="status">
+          Cuenta creada. Enviamos a {invitado} cómo crear su contraseña.
+        </p>
+      )}
+      {creando && (
+        <NuevoSoporte
+          onCerrar={() => setCreando(false)}
+          onCreada={(correo) => {
+            setInvitado(correo)
+            recargar()
+          }}
+        />
+      )}
+
       <Aviso>{error}</Aviso>
       {datos && <Lista usuarios={datos.items} onElegir={setElegido} />}
       {datos && <Paginacion pagina={pagina} total={api.totalPaginas(datos)} onCambio={setPagina} />}
       {elegido && <Detalle usuario={elegido} onCerrar={() => setElegido(null)} onCambio={recargar} />}
     </>
+  )
+}
+
+function NuevoSoporte({ onCerrar, onCreada }: { onCerrar: () => void; onCreada: (correo: string) => void }) {
+  const [nombre, setNombre] = useState('')
+  const [correo, setCorreo] = useState('')
+  const guardar = async () => {
+    const creada = await api.crearSoporte(nombre.trim(), correo.trim())
+    onCreada(creada.correo)
+  }
+  return (
+    <Dialogo titulo="Crear cuenta de soporte" accion="Crear cuenta" onCerrar={onCerrar} onGuardar={guardar}>
+      <label className="campo">
+        Nombre
+        <input required minLength={2} maxLength={60} autoComplete="off" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+      </label>
+      <label className="campo">
+        Correo
+        <input type="email" required maxLength={254} autoComplete="off" value={correo} onChange={(e) => setCorreo(e.target.value)} />
+      </label>
+      <p className="nota">
+        Tendrá rol de administrador: podrá hacer todo en este panel. Le llegará un correo para crear su contraseña.
+      </p>
+    </Dialogo>
   )
 }
 
