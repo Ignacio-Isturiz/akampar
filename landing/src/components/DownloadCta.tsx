@@ -67,7 +67,7 @@ export function DownloadCta() {
           <div className="descargar__arte" aria-hidden>
             <img className="arte arte--pesca" src={img.arteRunning} alt="" loading="lazy" width={360} height={284} />
             <img className="arte arte--carpa" src={img.arteMontana} alt="" loading="lazy" width={360} height={275} />
-            <img className="arte arte--bici" src={img.arteCiclismo} alt="" loading="lazy" width={360} height={324} />
+            <img className="arte arte--bici" src={img.arteCiclismo} alt="" loading="lazy" width={360} height={252} />
             <img className="arte arte--botas" src={img.arteFutbol} alt="" loading="lazy" width={359} height={189} />
             <img className="arte arte--kayak" src={img.arteAcuaticos} alt="" loading="lazy" width={360} height={275} />
           </div>

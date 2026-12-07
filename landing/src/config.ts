@@ -5,10 +5,10 @@
 const trimSlash = (url: string) => url.replace(/\/+$/, '')
 
 /** App web (PWA). "Explorar equipo", "Vender" e "Instalar" llevan aquí. */
-export const APP_URL = trimSlash(import.meta.env.VITE_APP_URL ?? 'https://app.akampar.com')
+export const APP_URL = trimSlash(import.meta.env.VITE_APP_URL ?? 'https://akampar.vercel.app')
 
 /** URL pública de la landing (canonical, Open Graph, sitemap). */
-export const SITE_URL = trimSlash(import.meta.env.VITE_SITE_URL ?? 'https://akampar.com')
+export const SITE_URL = trimSlash(import.meta.env.VITE_SITE_URL ?? 'https://akampar-landing.vercel.app')
 
 export const CONTACT_EMAIL = 'akampar@akampar.com'
 
