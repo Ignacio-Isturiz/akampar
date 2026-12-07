@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { Outlet, ScrollRestoration, useLocation } from 'react-router'
+import { esEdicion } from '../lib/acceso'
 import { AppFooter } from './AppFooter'
 import { AppHeader } from './AppHeader'
 import { Bienvenida } from './Bienvenida'
@@ -13,8 +14,8 @@ export function Layout() {
   const enBusqueda = pathname === '/buscar'
   // Chat: en web los paneles tienen su propio scroll (sin pie de página).
   const enChat = pathname === '/chat' || pathname.startsWith('/chat/')
-  // Conversación y oferta: pantalla completa en móvil, sin cabecera ni barra inferior.
-  const pantalla = pathname.startsWith('/chat/') || pathname.endsWith('/oferta') || pathname.startsWith('/publicar')
+  // Conversación, oferta, publicar y editar: pantalla completa en móvil, sin cabecera ni barra inferior.
+  const pantalla = pathname.startsWith('/chat/') || pathname.endsWith('/oferta') || pathname.startsWith('/publicar') || esEdicion(pathname)
   const clases = ['app', (enBusqueda || enChat) && 'app--buscar', enChat && 'app--chat', pantalla && 'app--pantalla'].filter(Boolean).join(' ')
   return (
     <div className={clases}>

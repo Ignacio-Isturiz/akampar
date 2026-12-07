@@ -6,7 +6,7 @@ import { SimplePage } from './SimplePage'
 // IMPORTANTE: deben revisarse con asesoría legal y completarse con la razón social y el NIT
 // antes del lanzamiento, y actualizarse cada vez que la app recoja un dato nuevo.
 
-export const ACTUALIZADO = '3 de diciembre de 2026'
+export const ACTUALIZADO = '7 de diciembre de 2026'
 
 const Correo = () => <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
 
@@ -30,7 +30,8 @@ export function Privacidad() {
       <ul>
         <li>
           <strong>Cuenta:</strong> nombre, correo electrónico, número de celular, ciudad y contraseña (guardada solo
-          como huella irreversible, que nadie puede leer).
+          como huella irreversible, que nadie puede leer). Si la agregas, tu foto de perfil, que ven todos los usuarios
+          junto a tu nombre y tus publicaciones; puedes cambiarla o quitarla cuando quieras.
         </li>
         <li>
           <strong>Seguridad de la cuenta:</strong> fechas de tus sesiones y huellas de tu correo y dirección IP para
@@ -151,7 +152,9 @@ export function Terminos() {
       <h2>6. Fotos y contenido</h2>
       <p>
         Conservas los derechos sobre tus fotos y textos. Nos das permiso para mostrarlos y para procesar tus fotos
-        (recortar el fondo, cambiar tamaño) con el único fin de presentar tu publicación en Akampar.
+        (recortar el fondo, cambiar tamaño) con el único fin de presentar tu publicación y tu perfil en Akampar. Tu
+        foto de perfil debe ser tuya y no puede incluir datos de contacto ni contenido ofensivo; el equipo puede
+        retirarla si incumple estas reglas.
       </p>
 
       <h2>7. Costos</h2>

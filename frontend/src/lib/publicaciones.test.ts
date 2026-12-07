@@ -190,3 +190,93 @@ describe('autorrellenar con IA', () => {
     expect(pub.mensajeDeAutorrelleno(new Error('red'))).toContain('a mano')
   })
 })
+
+describe('editar una publicación', () => {
+  const original: pub.Editable = {
+    id: 'p1',
+    situacion: 'pausada',
+    titulo: 'Carpa',
+    descripcion: 'Casi nueva',
+    estado: 'Como nuevo',
+    categoria: 'camping',
+    subcategoria: null,
+    atributos: { a1: 'Coleman' },
+    precio: 100000,
+    aceptaOfertas: false,
+    precioMinimo: 50000,
+    entrega: 'persona',
+    ciudad: 'Cali',
+    fotos: [
+      { clave: 'vieja1', url: 'https://fotos/vieja1' },
+      { clave: 'vieja2', url: 'https://fotos/vieja2' },
+    ],
+    recorte: 'recorte-viejo',
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 200 })))
+  })
+
+  it('la carga desde mis publicaciones', async () => {
+    apiConSesion.mockResolvedValue(original)
+    expect(await pub.miPublicacion('p 1')).toBe(original)
+    expect(apiConSesion).toHaveBeenCalledWith('/api/v1/cuenta/publicaciones/p%201')
+  })
+
+  it('arma el borrador con las fotos guardadas y sin precio mínimo si no acepta ofertas', () => {
+    const b = pub.borradorDesde(original)
+    expect(b.fotos).toEqual([
+      { id: 'vieja1', url: 'https://fotos/vieja1', clave: 'vieja1' },
+      { id: 'vieja2', url: 'https://fotos/vieja2', clave: 'vieja2' },
+    ])
+    expect(b.subcategoria).toBe('')
+    expect(b.precioMinimo).toBe(0)
+    expect(pub.borradorDesde({ ...original, aceptaOfertas: true, subcategoria: 's' })).toMatchObject({ precioMinimo: 50000, subcategoria: 's' })
+  })
+
+  it('con la misma principal no sube nada y conserva el recorte', async () => {
+    apiConSesion.mockResolvedValue(undefined)
+    const avance = vi.fn()
+    await pub.guardarPublicacion(original, datos, [{ clave: 'vieja1' }], avance)
+    expect(apiConSesion).toHaveBeenCalledTimes(1)
+    const [ruta, init] = apiConSesion.mock.calls[0] as [string, RequestInit]
+    expect(ruta).toBe('/api/v1/cuenta/publicaciones/p1')
+    expect(init.method).toBe('PUT')
+    expect(JSON.parse(init.body as string)).toMatchObject({ fotos: ['vieja1'], recorte: 'recorte-viejo', subcategoria: null })
+    expect(avance).toHaveBeenCalledWith(0, 0)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('sube solo las nuevas, respeta el orden y recorta la principal nueva', async () => {
+    let n = 0
+    apiConSesion.mockImplementation(async (ruta: string) => {
+      if (ruta.endsWith('/fotos')) return { clave: `nueva${++n}`, url: 'https://r2/x', cabeceras: {} }
+      if (ruta.endsWith('/recorte')) return { clave: 'recorte-nuevo' }
+      return undefined
+    })
+    const avance = vi.fn()
+    await pub.guardarPublicacion(original, datos, [{ archivo: foto() }, { clave: 'vieja2' }, { archivo: foto() }], avance)
+    const [, init] = apiConSesion.mock.calls.at(-1) as [string, RequestInit]
+    expect(JSON.parse(init.body as string)).toMatchObject({ fotos: ['nueva1', 'vieja2', 'nueva2'], recorte: 'recorte-nuevo' })
+    expect(avance).toHaveBeenLastCalledWith(2, 2)
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('si una foto guardada pasa a ser la principal, se pide su recorte', async () => {
+    apiConSesion.mockImplementation(async (ruta: string) => (ruta.endsWith('/recorte') ? { clave: 'recorte-2' } : undefined))
+    await pub.guardarPublicacion({ ...original, recorte: null }, datos, [{ clave: 'vieja2' }, { clave: 'vieja1' }])
+    const pedido = apiConSesion.mock.calls.find(([ruta]) => String(ruta).endsWith('/recorte'))!
+    expect(JSON.parse(pedido[1].body as string)).toEqual({ clave: 'vieja2' })
+    expect(JSON.parse((apiConSesion.mock.calls.at(-1) as [string, RequestInit])[1].body as string).recorte).toBe('recorte-2')
+  })
+
+  it('sin recorte previo y con la misma principal no inventa uno', async () => {
+    apiConSesion.mockResolvedValue(undefined)
+    await pub.guardarPublicacion({ ...original, recorte: null }, datos, [{ clave: 'vieja1' }])
+    expect(JSON.parse((apiConSesion.mock.calls.at(-1) as [string, RequestInit])[1].body as string).recorte).toBeUndefined()
+  })
+
+  it('registra «Editaste» en la actividad', () => {
+    expect(pub.ACCIONES.editar).toBe('Editaste')
+  })
+})

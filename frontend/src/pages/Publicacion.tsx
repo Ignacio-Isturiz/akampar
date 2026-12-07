@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { BotonFavorito } from '../components/BotonFavorito'
 import { EsqueletoPagina } from '../components/Esqueletos'
-import { IconArrowLeft, IconChevronRight, IconUser } from '../components/Icons'
+import { Avatar } from '../components/Avatar'
+import { IconArrowLeft, IconChevronRight } from '../components/Icons'
 import { Imagen } from '../components/Imagen'
 import { ReportarPublicacion } from '../components/ReportarPublicacion'
 import { formatoPrecio } from '../data/mock'
@@ -98,8 +99,11 @@ export function Publicacion() {
 
           {propia ? (
             <div className="detalle__acciones">
-              <Link to="/perfil" className="btn">
-                Gestionar mis publicaciones
+              <Link to={`/publicacion/${d.id}/editar`} className="btn">
+                Editar
+              </Link>
+              <Link to="/perfil" className="btn btn--contorno">
+                Mis publicaciones
               </Link>
             </div>
           ) : (
@@ -115,7 +119,7 @@ export function Publicacion() {
 
           <Link to={propia ? '/perfil' : '/chat'} className="vendedor">
             <span className="vendedor__avatar">
-              <IconUser />
+              <Avatar nombre={d.vendedor.nombre} foto={d.vendedor.foto} />
             </span>
             <span className="vendedor__datos">
               <b>{propia ? `${d.vendedor.nombre} (tú)` : d.vendedor.nombre}</b>

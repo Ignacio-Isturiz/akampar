@@ -1,4 +1,4 @@
-"""Casos de uso de publicaciones: publicar, leer, cambiar su situación, borrar y reportar."""
+"""Casos de uso de publicaciones: publicar, leer, editar, cambiar su situación, borrar y reportar."""
 
 import re
 from uuid import uuid4
@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.catalogo.modelos import Atributo, Categoria
 from app.core import almacenamiento, asistente, recorte
 from app.core.errors import ErrorApi
-from app.identidad import limites
+from app.identidad import limites, perfil
 from app.identidad.modelos import Usuario
 from app.publicaciones import actividad, esquemas
 from app.publicaciones.modelos import Actividad, Foto, Publicacion, Reporte
@@ -146,40 +146,64 @@ def _fotos_validas(db: Session, usuario: Usuario, claves: list[str]) -> None:
         raise _invalido("Una foto no se subió bien. Vuelve a intentarlo.", "foto_no_subida")
 
 
-def crear(db: Session, usuario: Usuario, datos: esquemas.PublicacionNueva) -> Publicacion:
-    limites.consumir(db, (limites.PUBLICAR, usuario.id))
+def _validar(db: Session, datos: esquemas.PublicacionNueva) -> tuple[Categoria, Categoria | None, dict[str, str]]:
+    """Reglas comunes a publicar y editar: contenido permitido, precios coherentes, categoría y ficha."""
     if PROHIBIDO.search(datos.titulo) or PROHIBIDO.search(datos.descripcion):
         raise _invalido("La publicación incluye contenido no permitido en Akampar.", "contenido_prohibido")
     if datos.acepta_ofertas and datos.precio_minimo > datos.precio:
         raise _invalido("El precio mínimo no puede superar el precio de venta.", "precio_invalido")
     principal, sub = categoria_elegida(db, datos)
     ficha = _atributos_validados(db, [principal, *([sub] if sub else [])], datos.atributos)
-    _fotos_validas(db, usuario, [*datos.fotos, *([datos.recorte] if datos.recorte else [])])
-    publicacion = Publicacion(
-        vendedor_id=usuario.id,
-        categoria_id=principal.id,
-        subcategoria_id=sub.id if sub else None,
-        titulo=datos.titulo,
-        descripcion=datos.descripcion,
-        estado=datos.estado,
-        precio=datos.precio,
-        acepta_ofertas=datos.acepta_ofertas,
-        precio_minimo=datos.precio_minimo if datos.acepta_ofertas else 0,
-        entrega=datos.entrega,
-        ciudad=datos.ciudad or usuario.ciudad or "Colombia",
-        atributos=ficha,
-    )
-    db.add(publicacion)
+    return principal, sub, ficha
+
+
+def _aplicar(
+    p: Publicacion, datos: esquemas.PublicacionNueva, principal: Categoria, sub: Categoria | None, ficha: dict
+) -> None:
+    p.categoria_id = principal.id
+    p.subcategoria_id = sub.id if sub else None
+    p.titulo = datos.titulo
+    p.descripcion = datos.descripcion
+    p.estado = datos.estado
+    p.precio = datos.precio
+    p.acepta_ofertas = datos.acepta_ofertas
+    p.precio_minimo = datos.precio_minimo if datos.acepta_ofertas else 0
+    p.entrega = datos.entrega
+    p.atributos = ficha
+
+
+def _agregar_fotos(db: Session, p: Publicacion, datos: esquemas.PublicacionNueva) -> None:
+    db.add_all(Foto(publicacion_id=p.id, orden=n, clave=c) for n, c in enumerate(datos.fotos, start=1))
+    if datos.recorte:  # orden 0: el producto recortado para las tarjetas; no es parte de la galería
+        db.add(Foto(publicacion_id=p.id, orden=0, clave=datos.recorte))
+
+
+def _confirmar_con_fotos(db: Session) -> None:
     try:
-        db.flush()
-        db.add_all(Foto(publicacion_id=publicacion.id, orden=n, clave=c) for n, c in enumerate(datos.fotos, start=1))
-        if datos.recorte:  # orden 0: el producto recortado para las tarjetas; no es parte de la galería
-            db.add(Foto(publicacion_id=publicacion.id, orden=0, clave=datos.recorte))
-        actividad.anotar(db, usuario.id, "publicar", publicacion)
         db.commit()
     except IntegrityError:  # dos envíos a la vez con la misma foto
         db.rollback()
         raise _invalido("Una de las fotos ya se usó en otra publicación.", "foto_invalida") from None
+
+
+def _exigir_celular(usuario: Usuario) -> None:
+    """Google y Apple no entregan el celular: sin él no se publica ni se edita."""
+    if not usuario.telefono:
+        raise ErrorApi(403, "Agrega tu número de celular en Editar perfil.", "falta_celular")
+
+
+def crear(db: Session, usuario: Usuario, datos: esquemas.PublicacionNueva) -> Publicacion:
+    _exigir_celular(usuario)
+    limites.consumir(db, (limites.PUBLICAR, usuario.id))
+    principal, sub, ficha = _validar(db, datos)
+    _fotos_validas(db, usuario, [*datos.fotos, *([datos.recorte] if datos.recorte else [])])
+    publicacion = Publicacion(vendedor_id=usuario.id, ciudad=datos.ciudad or usuario.ciudad or "Colombia")
+    _aplicar(publicacion, datos, principal, sub, ficha)
+    db.add(publicacion)
+    db.flush()
+    _agregar_fotos(db, publicacion, datos)
+    actividad.anotar(db, usuario.id, "publicar", publicacion)
+    _confirmar_con_fotos(db)
     return publicacion
 
 
@@ -292,8 +316,12 @@ def detalle(db: Session, publicacion_id: str) -> esquemas.Detalle:
         fotos=fotos,
         ficha=list(p.atributos.items()),
         entrega=p.entrega,
-        vendedor=esquemas.Vendedor(id=vendedor.id, nombre=vendedor.nombre, ciudad=vendedor.ciudad),
+        vendedor=vendedor_de(vendedor),
     )
+
+
+def vendedor_de(usuario: Usuario) -> esquemas.Vendedor:
+    return esquemas.Vendedor(id=usuario.id, nombre=usuario.nombre, ciudad=usuario.ciudad, foto=perfil.url_foto(usuario))
 
 
 # ------------------------------ Las del usuario ------------------------------
@@ -329,6 +357,67 @@ def cambiar_situacion(db: Session, usuario: Usuario, publicacion_id: str, situac
         p.situacion = situacion
         actividad.anotar(db, usuario.id, _ACCION[situacion], p)
         db.commit()
+
+
+def _editable(db: Session, usuario: Usuario, publicacion_id: str) -> Publicacion:
+    p = _propia(db, usuario, publicacion_id)
+    if p.situacion == "oculta":
+        raise ErrorApi(403, "El equipo de Akampar ocultó esta publicación.", "oculta")
+    if p.situacion == "vendida":
+        raise ErrorApi(409, "Las publicaciones vendidas no se pueden editar.", "no_editable")
+    return p
+
+
+def editable(db: Session, usuario: Usuario, publicacion_id: str) -> esquemas.Editable:
+    """La publicación lista para el flujo de edición: atributos por id del catálogo, como al publicar."""
+    p = _editable(db, usuario, publicacion_id)
+    fotos = list(db.scalars(select(Foto).where(Foto.publicacion_id == p.id).order_by(Foto.orden)))
+    categorias = [c for c in (p.categoria_id, p.subcategoria_id) if c]
+    ids = dict(db.execute(select(Atributo.nombre, Atributo.id).where(Atributo.categoria_id.in_(categorias))).all())
+    return esquemas.Editable(
+        id=p.id,
+        situacion=p.situacion,
+        titulo=p.titulo,
+        descripcion=p.descripcion,
+        estado=p.estado,
+        categoria=db.get(Categoria, p.categoria_id).slug,
+        subcategoria=db.get(Categoria, p.subcategoria_id).slug if p.subcategoria_id else None,
+        atributos={ids[nombre]: valor for nombre, valor in p.atributos.items() if nombre in ids},
+        precio=p.precio,
+        acepta_ofertas=p.acepta_ofertas,
+        precio_minimo=p.precio_minimo,
+        entrega=p.entrega,
+        ciudad=p.ciudad,
+        fotos=[esquemas.FotoEditable(clave=f.clave, url=almacenamiento.url_publica(f.clave)) for f in fotos if f.orden],
+        recorte=next((f.clave for f in fotos if f.orden == 0), None),
+    )
+
+
+def editar(db: Session, usuario: Usuario, publicacion_id: str, datos: esquemas.PublicacionNueva) -> None:
+    """Cambia todo lo de la publicación, fotos incluidas, con las mismas reglas que al publicar.
+
+    Conserva su situación (activa o pausada) y su fecha. Las fotos que salen se borran del almacenamiento.
+    """
+    _exigir_celular(usuario)
+    p = _editable(db, usuario, publicacion_id)
+    limites.consumir(db, (limites.EDITAR, usuario.id))
+    principal, sub, ficha = _validar(db, datos)
+    anteriores = list(db.scalars(select(Foto).where(Foto.publicacion_id == p.id)))
+    propias = {f.clave for f in anteriores}
+    pedidas = [*datos.fotos, *([datos.recorte] if datos.recorte else [])]
+    if len(set(pedidas)) != len(pedidas):
+        raise _invalido("Hay fotos repetidas.", "foto_invalida")
+    _fotos_validas(db, usuario, [c for c in pedidas if c not in propias])
+    _aplicar(p, datos, principal, sub, ficha)
+    if datos.ciudad:
+        p.ciudad = datos.ciudad
+    for foto in anteriores:
+        db.delete(foto)
+    db.flush()
+    _agregar_fotos(db, p, datos)
+    actividad.anotar(db, usuario.id, "editar", p)
+    _confirmar_con_fotos(db)
+    almacenamiento.borrar(sorted(propias - set(pedidas)))
 
 
 def eliminar(db: Session, usuario: Usuario, publicacion_id: str) -> None:

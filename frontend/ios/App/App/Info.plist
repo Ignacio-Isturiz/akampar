@@ -49,6 +49,6 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Akampar usa la cámara solo cuando tocas «Tomar foto», para fotografiar el artículo que vas a publicar.</string>
+	<string>Akampar usa la cámara solo cuando tocas «Tomar foto», para fotografiar el artículo que vas a publicar o tomarte tu foto de perfil.</string>
 </dict>
 </plist>

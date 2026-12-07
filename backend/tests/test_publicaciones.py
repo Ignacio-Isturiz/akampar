@@ -2,108 +2,16 @@
 
 import pytest
 
-from app.catalogo.modelos import Atributo, Categoria
+from app.catalogo.modelos import Categoria
 from app.core import almacenamiento
 from app.core.config import ajustes
 from app.identidad import limites
 from app.identidad.modelos import Auditoria, Usuario
 from app.publicaciones.modelos import Actividad, Foto, Publicacion
-from tests.conftest import CLAVE, PANEL, autorizacion, crear_cuenta
+from tests.conftest import CLAVE, PANEL, autorizacion, cabecera_de, crear_cuenta, datos, publicar, subir_foto
 
 BASE = "/api/v1/publicaciones"
 CUENTA = "/api/v1/cuenta"
-
-
-class FakeR2:
-    def __init__(self):
-        self.subidas: set[str] = set()
-        self.borradas: list[str] = []
-
-
-@pytest.fixture
-def r2(monkeypatch):
-    fake = FakeR2()
-    for nombre, valor in {
-        "R2_ACCOUNT_ID": "cuenta",
-        "R2_ACCESS_KEY_ID": "acceso",
-        "R2_SECRET_ACCESS_KEY": "secreto",
-        "R2_BUCKET": "fotos",
-        "R2_PUBLIC_URL": "https://fotos.test/",
-    }.items():
-        monkeypatch.setenv(nombre, valor)
-    ajustes.cache_clear()
-    monkeypatch.setattr(
-        almacenamiento,
-        "firmar_subida",
-        lambda clave, tipo, tamano: {"url": f"https://r2.test/{clave}", "cabeceras": {}},
-    )
-    monkeypatch.setattr(almacenamiento, "existe", lambda clave: clave in fake.subidas)
-    monkeypatch.setattr(almacenamiento, "borrar", lambda claves: fake.borradas.extend(claves))
-    return fake
-
-
-@pytest.fixture
-def catalogo(db):
-    ciclismo = Categoria(nombre="Ciclismo", slug="ciclismo", orden=1)
-    db.add(ciclismo)
-    db.flush()
-    bicis = Categoria(nombre="Bicicletas", slug="ciclismo-bicicletas", padre_id=ciclismo.id, orden=1)
-    db.add(bicis)
-    db.flush()
-    db.add_all(
-        [
-            Atributo(categoria_id=ciclismo.id, nombre="Marca", clave="marca", tipo="texto", obligatorio=True, orden=1),
-            Atributo(
-                categoria_id=bicis.id, nombre="Talla", clave="talla", tipo="lista", opciones=["S", "M", "L"], orden=1
-            ),
-            Atributo(categoria_id=bicis.id, nombre="Eléctrica", clave="electrica", tipo="si_no", orden=2),
-            Atributo(categoria_id=bicis.id, nombre="Rodado", clave="rodado", tipo="numero", orden=3),
-        ]
-    )
-    db.commit()
-    atributos = {a.nombre: a.id for a in db.query(Atributo)}
-    return {"principal": ciclismo, "sub": bicis, "atributos": atributos}
-
-
-@pytest.fixture
-def ana(cliente, buzon, sin_pausas):
-    sesion = crear_cuenta(cliente, buzon)
-    return autorizacion(sesion) | {"id": sesion["usuario"]["id"]}
-
-
-def _cabecera(sesion: dict) -> dict:
-    return {"Authorization": sesion["Authorization"]}
-
-
-def subir_foto(cliente, r2, sesion, tipo="image/webp", tamano=1000) -> str:
-    respuesta = cliente.post(f"{BASE}/fotos", json={"tipo": tipo, "tamano": tamano}, headers=_cabecera(sesion))
-    assert respuesta.status_code == 201, respuesta.text
-    clave = respuesta.json()["clave"]
-    r2.subidas.add(clave)
-    return clave
-
-
-def datos(catalogo, fotos, **cambios) -> dict:
-    atributos = catalogo["atributos"]
-    base = {
-        "titulo": "Bicicleta MTB GW Zeta",
-        "descripcion": "Muy bien cuidada, con mantenimiento al día.",
-        "estado": "Buen estado",
-        "categoria": "ciclismo",
-        "subcategoria": "ciclismo-bicicletas",
-        "atributos": {atributos["Marca"]: "GW", atributos["Talla"]: "M"},
-        "precio": 1_200_000,
-        "aceptaOfertas": True,
-        "precioMinimo": 1_000_000,
-        "entrega": "ambas",
-        "fotos": fotos,
-    }
-    return base | cambios
-
-
-def publicar(cliente, r2, sesion, catalogo, n_fotos=1, **cambios):
-    fotos = [subir_foto(cliente, r2, sesion) for _ in range(n_fotos)]
-    return cliente.post(BASE, json=datos(catalogo, fotos, **cambios), headers=_cabecera(sesion))
 
 
 # ----------------------------- Fotos firmadas -----------------------------
@@ -116,11 +24,11 @@ def test_firmar_foto_exige_sesion_y_valida_tipo_y_tamano(cliente, r2, ana):
         {"tipo": "image/webp", "tamano": 0},
         {"tipo": "image/webp", "tamano": almacenamiento.MAX_BYTES + 1},
     ):
-        assert cliente.post(f"{BASE}/fotos", json=cuerpo, headers=_cabecera(ana)).status_code == 422
+        assert cliente.post(f"{BASE}/fotos", json=cuerpo, headers=cabecera_de(ana)).status_code == 422
 
 
 def test_la_clave_firmada_queda_en_la_carpeta_del_usuario(cliente, r2, ana):
-    respuesta = cliente.post(f"{BASE}/fotos", json={"tipo": "image/png", "tamano": 10}, headers=_cabecera(ana))
+    respuesta = cliente.post(f"{BASE}/fotos", json={"tipo": "image/png", "tamano": 10}, headers=cabecera_de(ana))
 
     cuerpo = respuesta.json()
     assert cuerpo["clave"].startswith(f"publicaciones/{ana['id']}/")
@@ -132,7 +40,7 @@ def test_limite_de_firmas_por_hora(cliente, r2, ana, monkeypatch):
     monkeypatch.setattr(limites, "FIRMA_FOTO", limites.Regla("firma-foto", 2, limites.FIRMA_FOTO.ventana))
 
     codigos = [
-        cliente.post(f"{BASE}/fotos", json={"tipo": "image/webp", "tamano": 10}, headers=_cabecera(ana)).status_code
+        cliente.post(f"{BASE}/fotos", json={"tipo": "image/webp", "tamano": 10}, headers=cabecera_de(ana)).status_code
         for _ in range(3)
     ]
 
@@ -140,7 +48,7 @@ def test_limite_de_firmas_por_hora(cliente, r2, ana, monkeypatch):
 
 
 def test_sin_almacenamiento_configurado_responde_503(cliente, ana):
-    respuesta = cliente.post(f"{BASE}/fotos", json={"tipo": "image/webp", "tamano": 10}, headers=_cabecera(ana))
+    respuesta = cliente.post(f"{BASE}/fotos", json={"tipo": "image/webp", "tamano": 10}, headers=cabecera_de(ana))
 
     assert respuesta.status_code == 503
     assert respuesta.json()["codigo"] == "almacenamiento"
@@ -247,7 +155,7 @@ def test_solo_acepta_fotos_subidas_por_el_propio_usuario(cliente, r2, ana, catal
     propia = subir_foto(cliente, r2, ana)
 
     for fotos in ([ajena], ["publicaciones/x/y.webp"], [propia, propia], ["../../etc/passwd"]):
-        respuesta = cliente.post(BASE, json=datos(catalogo, fotos), headers=_cabecera(ana))
+        respuesta = cliente.post(BASE, json=datos(catalogo, fotos), headers=cabecera_de(ana))
         assert respuesta.status_code == 422
         assert respuesta.json()["codigo"] == "foto_invalida"
 
@@ -255,19 +163,19 @@ def test_solo_acepta_fotos_subidas_por_el_propio_usuario(cliente, r2, ana, catal
 def test_rechaza_fotos_que_no_se_subieron_o_ya_se_usaron(cliente, r2, ana, catalogo):
     sin_subir = f"publicaciones/{ana['id']}/{'a' * 32}.webp"
     assert (
-        cliente.post(BASE, json=datos(catalogo, [sin_subir]), headers=_cabecera(ana)).json()["codigo"]
+        cliente.post(BASE, json=datos(catalogo, [sin_subir]), headers=cabecera_de(ana)).json()["codigo"]
         == "foto_no_subida"
     )
 
     primera = publicar(cliente, r2, ana, catalogo).json()
     clave_usada = next(iter(r2.subidas))
-    repetida = cliente.post(BASE, json=datos(catalogo, [clave_usada]), headers=_cabecera(ana))
+    repetida = cliente.post(BASE, json=datos(catalogo, [clave_usada]), headers=cabecera_de(ana))
     assert primera["id"] and repetida.json()["codigo"] == "foto_invalida"
 
 
 def test_publicar_pide_al_menos_una_foto_y_no_mas_de_diez(cliente, r2, ana, catalogo):
-    assert cliente.post(BASE, json=datos(catalogo, []), headers=_cabecera(ana)).status_code == 422
-    assert cliente.post(BASE, json=datos(catalogo, ["a"] * 11), headers=_cabecera(ana)).status_code == 422
+    assert cliente.post(BASE, json=datos(catalogo, []), headers=cabecera_de(ana)).status_code == 422
+    assert cliente.post(BASE, json=datos(catalogo, ["a"] * 11), headers=cabecera_de(ana)).status_code == 422
 
 
 def test_limite_diario_de_publicaciones(cliente, r2, ana, catalogo, monkeypatch):
@@ -388,7 +296,7 @@ def test_lecturas_publicas_llevan_cache_y_etag(cliente, surtido):
 
 
 def test_lo_privado_sigue_sin_cache(cliente, ana):
-    assert cliente.get(f"{CUENTA}/publicaciones", headers=_cabecera(ana)).headers["cache-control"] == "no-store"
+    assert cliente.get(f"{CUENTA}/publicaciones", headers=cabecera_de(ana)).headers["cache-control"] == "no-store"
 
 
 def test_el_vendedor_suspendido_desaparece(cliente, surtido, db):
@@ -405,9 +313,9 @@ def test_el_vendedor_suspendido_desaparece(cliente, surtido, db):
 def test_mis_publicaciones_incluyen_todas_las_situaciones(cliente, surtido, ana):
     ruta = f"{CUENTA}/publicaciones"
     assert cliente.get(ruta).status_code == 401
-    cliente.patch(f"{ruta}/{surtido['Casco de ruta']}", json={"situacion": "pausada"}, headers=_cabecera(ana))
+    cliente.patch(f"{ruta}/{surtido['Casco de ruta']}", json={"situacion": "pausada"}, headers=cabecera_de(ana))
 
-    mias = cliente.get(ruta, headers=_cabecera(ana)).json()
+    mias = cliente.get(ruta, headers=cabecera_de(ana)).json()
 
     assert {m["titulo"]: m["situacion"] for m in mias}["Casco de ruta"] == "pausada"
     assert len(mias) == 3
@@ -417,11 +325,11 @@ def test_mis_publicaciones_incluyen_todas_las_situaciones(cliente, surtido, ana)
 def test_pausar_reactivar_y_marcar_vendida_dejan_actividad(cliente, surtido, ana, db):
     ruta = f"{CUENTA}/publicaciones/{surtido['Bicicleta MTB']}"
     for situacion in ("pausada", "pausada", "activa", "vendida"):
-        assert cliente.patch(ruta, json={"situacion": situacion}, headers=_cabecera(ana)).status_code == 204
+        assert cliente.patch(ruta, json={"situacion": situacion}, headers=cabecera_de(ana)).status_code == 204
 
     acciones = [a.accion for a in db.query(Actividad).order_by(Actividad.id)]
     assert acciones[-3:] == ["pausar", "reactivar", "marcar_vendida"]
-    assert cliente.patch(ruta, json={"situacion": "oculta"}, headers=_cabecera(ana)).status_code == 422
+    assert cliente.patch(ruta, json={"situacion": "oculta"}, headers=cabecera_de(ana)).status_code == 422
 
 
 def test_no_se_gestionan_publicaciones_ajenas(cliente, surtido, ana, buzon):
@@ -436,7 +344,7 @@ def test_eliminar_borra_fotos_y_registra_la_accion(cliente, r2, surtido, ana, db
     ruta = f"{CUENTA}/publicaciones/{surtido['Bicicleta MTB']}"
     claves = [f.clave for f in db.query(Foto).filter(Foto.publicacion_id == surtido["Bicicleta MTB"])]
 
-    assert cliente.delete(ruta, headers=_cabecera(ana)).status_code == 204
+    assert cliente.delete(ruta, headers=cabecera_de(ana)).status_code == 204
 
     assert r2.borradas == claves
     assert cliente.get(f"{BASE}/{surtido['Bicicleta MTB']}").status_code == 404
@@ -447,7 +355,7 @@ def test_mi_actividad_solo_muestra_lo_mio(cliente, surtido, ana, buzon, catalogo
     otra = crear_cuenta(cliente, buzon, correo="luis@correo.com", nombre="Luis")
     publicar(cliente, r2, autorizacion(otra), catalogo, titulo="Casco de Luis")
 
-    cuerpo = cliente.get(f"{CUENTA}/actividad?porPagina=2", headers=_cabecera(ana)).json()
+    cuerpo = cliente.get(f"{CUENTA}/actividad?porPagina=2", headers=cabecera_de(ana)).json()
 
     assert cuerpo["total"] == 3
     assert len(cuerpo["items"]) == 2
@@ -463,7 +371,7 @@ def test_reportar_es_idempotente_y_no_vale_para_lo_propio(cliente, surtido, ana,
     luis = autorizacion(crear_cuenta(cliente, buzon, correo="luis@correo.com", nombre="Luis"))
 
     assert cliente.post(ruta, json={"motivo": "fraude"}).status_code == 401
-    assert cliente.post(ruta, json={"motivo": "fraude"}, headers=_cabecera(ana)).status_code == 422
+    assert cliente.post(ruta, json={"motivo": "fraude"}, headers=cabecera_de(ana)).status_code == 422
     assert cliente.post(ruta, json={"motivo": "inventado"}, headers=luis).status_code == 422
     for _ in range(2):
         assert cliente.post(ruta, json={"motivo": "fraude", "detalle": "Parece falso"}, headers=luis).status_code == 204
@@ -493,7 +401,7 @@ def test_todos_los_motivos_de_reporte_se_aceptan_y_caben_en_la_columna():
 def test_panel_exige_administrador(cliente, ana):
     for ruta in ("publicaciones", "actividad", "auditoria"):
         assert cliente.get(f"{PANEL}/{ruta}").status_code == 401
-        assert cliente.get(f"{PANEL}/{ruta}", headers=_cabecera(ana)).status_code == 401
+        assert cliente.get(f"{PANEL}/{ruta}", headers=cabecera_de(ana)).status_code == 401
 
 
 def test_panel_lista_filtra_y_cuenta_reportes(cliente, surtido, panel, ana, buzon):
@@ -520,7 +428,7 @@ def test_ocultar_y_mostrar_dejan_auditoria_y_quitan_del_listado(cliente, surtido
     assert cliente.get(f"{BASE}/{surtido['Bicicleta MTB']}").status_code == 404
     # El dueño no puede revertirlo
     asi = cliente.patch(
-        f"{CUENTA}/publicaciones/{surtido['Bicicleta MTB']}", json={"situacion": "activa"}, headers=_cabecera(ana)
+        f"{CUENTA}/publicaciones/{surtido['Bicicleta MTB']}", json={"situacion": "activa"}, headers=cabecera_de(ana)
     )
     assert asi.status_code == 403
 
@@ -652,7 +560,7 @@ def test_suspender_desde_un_reporte_pide_motivo_y_suspende_al_vendedor(cliente, 
     assert cliente.post(ruta, json={"accion": "suspender"}, headers=cabecera).status_code == 422
     assert cliente.post(ruta, json={"accion": "suspender", "motivo": "Estafa"}, headers=cabecera).status_code == 204
     assert db.get(Usuario, ana["id"]).suspendido_en is not None
-    assert cliente.get(f"{CUENTA}/publicaciones", headers=_cabecera(ana)).status_code == 401
+    assert cliente.get(f"{CUENTA}/publicaciones", headers=cabecera_de(ana)).status_code == 401
     assert (
         cliente.get(f"{PANEL}/reportes?estado=todos", headers=cabecera).json()["items"][0]["resolucion"] == "suspendido"
     )
@@ -675,7 +583,7 @@ def test_no_se_borra_una_categoria_con_publicaciones(cliente, surtido, panel, ca
 def test_eliminar_la_cuenta_borra_publicaciones_actividad_y_fotos(cliente, r2, surtido, ana, db):
     claves = {f.clave for f in db.query(Foto)}
 
-    respuesta = cliente.request("DELETE", CUENTA, json={"contrasena": CLAVE}, headers=_cabecera(ana))
+    respuesta = cliente.request("DELETE", CUENTA, json={"contrasena": CLAVE}, headers=cabecera_de(ana))
 
     assert respuesta.status_code == 204
     assert set(r2.borradas) == claves
@@ -732,13 +640,13 @@ def removebg(monkeypatch, r2):
 
 def test_recortar_guarda_el_png_y_la_tarjeta_lo_usa(cliente, r2, removebg, ana, catalogo):
     clave = subir_foto(cliente, r2, ana)
-    respuesta = cliente.post(f"{BASE}/recorte", json={"clave": clave}, headers=_cabecera(ana))
+    respuesta = cliente.post(f"{BASE}/recorte", json={"clave": clave}, headers=cabecera_de(ana))
     assert respuesta.status_code == 200
     recorte_clave = respuesta.json()["clave"]
     assert recorte_clave.endswith(".webp") and removebg[recorte_clave] == b"webp-recortado"
 
     cuerpo = datos(catalogo, [clave]) | {"recorte": recorte_clave}
-    creada = cliente.post(BASE, json=cuerpo, headers=_cabecera(ana))
+    creada = cliente.post(BASE, json=cuerpo, headers=cabecera_de(ana))
     assert creada.status_code == 201
     detalle = creada.json()
     assert detalle["recorte"] == f"https://fotos.test/{recorte_clave}"
@@ -751,11 +659,11 @@ def test_recortar_guarda_el_png_y_la_tarjeta_lo_usa(cliente, r2, removebg, ana, 
 def test_recortar_rechaza_fotos_ajenas_y_sin_configurar(cliente, r2, ana, catalogo, monkeypatch):
     clave = subir_foto(cliente, r2, ana)
     # Sin llave del proveedor de recorte
-    assert cliente.post(f"{BASE}/recorte", json={"clave": clave}, headers=_cabecera(ana)).status_code == 503
+    assert cliente.post(f"{BASE}/recorte", json={"clave": clave}, headers=cabecera_de(ana)).status_code == 503
     monkeypatch.setenv("POOF_API_KEY", "llave")
     ajustes.cache_clear()
     ajena = "publicaciones/00000000-0000-0000-0000-000000000000/" + "a" * 32 + ".webp"
-    respuesta = cliente.post(f"{BASE}/recorte", json={"clave": ajena}, headers=_cabecera(ana))
+    respuesta = cliente.post(f"{BASE}/recorte", json={"clave": ajena}, headers=cabecera_de(ana))
     assert respuesta.status_code == 422 and respuesta.json()["codigo"] == "foto_invalida"
     assert cliente.post(f"{BASE}/recorte", json={"clave": clave}).status_code == 401
 
@@ -764,7 +672,7 @@ def test_publicar_con_recorte_ajeno_falla(cliente, r2, ana, catalogo):
     clave = subir_foto(cliente, r2, ana)
     ajeno = "publicaciones/00000000-0000-0000-0000-000000000000/" + "b" * 32 + ".webp"
     r2.subidas.add(ajeno)
-    respuesta = cliente.post(BASE, json=datos(catalogo, [clave]) | {"recorte": ajeno}, headers=_cabecera(ana))
+    respuesta = cliente.post(BASE, json=datos(catalogo, [clave]) | {"recorte": ajeno}, headers=cabecera_de(ana))
     assert respuesta.status_code == 422
 
 
@@ -869,7 +777,7 @@ def test_autorrellenar_propone_ficha_y_envia_la_foto_al_proveedor(cliente, r2, g
         {"titulo": "  Bicicleta   MTB roja ", "descripcion": "x" * 900, "categoria": "ciclismo",
          "subcategoria": "ciclismo-bicicletas"}
     )  # fmt: skip
-    respuesta = cliente.post(f"{BASE}/autorrellenar", json={"claves": [clave]}, headers=_cabecera(ana))
+    respuesta = cliente.post(f"{BASE}/autorrellenar", json={"claves": [clave]}, headers=cabecera_de(ana))
     assert respuesta.status_code == 200
     ficha = respuesta.json()
     assert ficha["titulo"] == "Bicicleta MTB roja"
@@ -891,35 +799,35 @@ def test_autorrellenar_descarta_categorias_inventadas(cliente, r2, groq, ana, ca
     groq["contenido"] = json.dumps(
         {"titulo": "Casco", "descripcion": "Casco negro", "categoria": "armas", "subcategoria": "ciclismo-bicicletas"}
     )
-    ficha = cliente.post(f"{BASE}/autorrellenar", json={"claves": [clave]}, headers=_cabecera(ana)).json()
+    ficha = cliente.post(f"{BASE}/autorrellenar", json={"claves": [clave]}, headers=cabecera_de(ana)).json()
     assert ficha["categoria"] is None and ficha["subcategoria"] is None
     # Una subcategoría de otra categoría tampoco pasa.
     groq["contenido"] = json.dumps(
         {"titulo": "Casco", "descripcion": "x", "categoria": "ciclismo", "subcategoria": "zz"}
     )
-    ficha = cliente.post(f"{BASE}/autorrellenar", json={"claves": [clave]}, headers=_cabecera(ana)).json()
+    ficha = cliente.post(f"{BASE}/autorrellenar", json={"claves": [clave]}, headers=cabecera_de(ana)).json()
     assert (ficha["categoria"], ficha["subcategoria"]) == ("ciclismo", None)
 
 
 def test_autorrellenar_rechaza_fotos_ajenas_sin_llave_y_sin_sesion(cliente, r2, ana, catalogo, monkeypatch):
     clave = subir_foto(cliente, r2, ana)
-    assert cliente.post(f"{BASE}/autorrellenar", json={"claves": [clave]}, headers=_cabecera(ana)).status_code == 503
+    assert cliente.post(f"{BASE}/autorrellenar", json={"claves": [clave]}, headers=cabecera_de(ana)).status_code == 503
     monkeypatch.setenv("GROQ_API_KEY", "llave-groq")
     ajustes.cache_clear()
     ajena = "publicaciones/00000000-0000-0000-0000-000000000000/" + "a" * 32 + ".webp"
-    respuesta = cliente.post(f"{BASE}/autorrellenar", json={"claves": [ajena]}, headers=_cabecera(ana))
+    respuesta = cliente.post(f"{BASE}/autorrellenar", json={"claves": [ajena]}, headers=cabecera_de(ana))
     assert respuesta.status_code == 422 and respuesta.json()["codigo"] == "foto_invalida"
     assert cliente.post(f"{BASE}/autorrellenar", json={"claves": [clave]}).status_code == 401
-    assert cliente.post(f"{BASE}/autorrellenar", json={"claves": []}, headers=_cabecera(ana)).status_code == 422
+    assert cliente.post(f"{BASE}/autorrellenar", json={"claves": []}, headers=cabecera_de(ana)).status_code == 422
     cuatro = [clave] * 4
-    assert cliente.post(f"{BASE}/autorrellenar", json={"claves": cuatro}, headers=_cabecera(ana)).status_code == 422
+    assert cliente.post(f"{BASE}/autorrellenar", json={"claves": cuatro}, headers=cabecera_de(ana)).status_code == 422
 
 
 def test_autorrellenar_traduce_los_fallos_del_proveedor(cliente, r2, groq, ana, catalogo, monkeypatch):
     import httpx
 
     clave = subir_foto(cliente, r2, ana)
-    pedir = lambda: cliente.post(f"{BASE}/autorrellenar", json={"claves": [clave]}, headers=_cabecera(ana))  # noqa: E731
+    pedir = lambda: cliente.post(f"{BASE}/autorrellenar", json={"claves": [clave]}, headers=cabecera_de(ana))  # noqa: E731
     groq["estado"] = 500
     assert pedir().status_code == 502
     # El límite del plan gratuito no es un fallo: se pide esperar un momento.
@@ -948,7 +856,7 @@ def test_autorrellenar_solo_envia_la_foto_principal_y_rechaza_las_muy_pesadas(
     primera, segunda = subir_foto(cliente, r2, ana), subir_foto(cliente, r2, ana)
     groq["contenido"] = '{"titulo": "Bici", "descripcion": "Roja", "categoria": null, "subcategoria": null}'
     assert (
-        cliente.post(f"{BASE}/autorrellenar", json={"claves": [primera, segunda]}, headers=_cabecera(ana)).status_code
+        cliente.post(f"{BASE}/autorrellenar", json={"claves": [primera, segunda]}, headers=cabecera_de(ana)).status_code
         == 200
     )
     imagenes = [p for p in groq["visto"][0][1]["json"]["messages"][1]["content"] if p["type"] == "image_url"]
@@ -956,6 +864,6 @@ def test_autorrellenar_solo_envia_la_foto_principal_y_rechaza_las_muy_pesadas(
 
     monkeypatch.setattr(almacenamiento, "leer", lambda clave: b"x" * (3 * 1024 * 1024 + 1))
     visto = len(groq["visto"])
-    respuesta = cliente.post(f"{BASE}/autorrellenar", json={"claves": [primera]}, headers=_cabecera(ana))
+    respuesta = cliente.post(f"{BASE}/autorrellenar", json={"claves": [primera]}, headers=cabecera_de(ana))
     assert respuesta.status_code == 422 and respuesta.json()["codigo"] == "foto_pesada"
     assert len(groq["visto"]) == visto  # ni siquiera se llama al proveedor

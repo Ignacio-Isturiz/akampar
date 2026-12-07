@@ -198,6 +198,14 @@ function Datos({ usuario }: { usuario: api.Usuario }) {
   }
   return (
     <dl className="datos">
+      {usuario.foto && (
+        <div>
+          <dt>Foto de perfil</dt>
+          <dd>
+            <img className="datos__foto" src={usuario.foto} alt={`Foto de perfil de ${usuario.nombre}`} width={72} height={72} />
+          </dd>
+        </div>
+      )}
       {filas.map(([nombre, valor]) => (
         <div key={nombre}>
           <dt>{nombre}</dt>
@@ -228,6 +236,22 @@ function Eliminacion({ usuario, onCerrar, onCambio }: DetalleProps) {
   )
 }
 
+function QuitarFoto({ usuario, onCerrar, onCambio }: DetalleProps) {
+  const quitar = async () => {
+    await api.quitarFoto(usuario.id)
+    onCambio()
+  }
+  return (
+    <Dialogo titulo="Quitar foto de perfil" accion="Quitar foto" peligro onCerrar={onCerrar} onGuardar={quitar}>
+      {usuario.foto && <img className="datos__foto datos__foto--grande" src={usuario.foto} alt={`Foto de perfil de ${usuario.nombre}`} width={160} height={160} />}
+      <p>
+        Se borra la foto de <strong>{usuario.nombre}</strong> y en su lugar se verán sus iniciales.
+      </p>
+      <p className="nota">Úsalo si la foto es inapropiada. Queda en la auditoría; la persona puede subir otra.</p>
+    </Dialogo>
+  )
+}
+
 function CambioRol({ usuario, onCerrar, onCambio }: DetalleProps) {
   const nuevo: api.Rol = usuario.rol === 'admin' ? 'usuario' : 'admin'
   const guardar = async () => {
@@ -251,7 +275,7 @@ function CambioRol({ usuario, onCerrar, onCambio }: DetalleProps) {
 }
 
 function Detalle({ usuario, onCerrar, onCambio }: DetalleProps) {
-  const [paso, setPaso] = useState<'ver' | 'eliminar' | 'rol'>('ver')
+  const [paso, setPaso] = useState<'ver' | 'eliminar' | 'rol' | 'foto'>('ver')
   const [motivo, setMotivo] = useState('')
   const suspendido = Boolean(usuario.suspendidoEn)
   const admin = usuario.rol === 'admin'
@@ -264,6 +288,7 @@ function Detalle({ usuario, onCerrar, onCambio }: DetalleProps) {
   const accion = admin ? 'Listo' : suspendido ? 'Reactivar cuenta' : 'Suspender cuenta'
   if (paso === 'eliminar') return <Eliminacion usuario={usuario} onCerrar={onCerrar} onCambio={onCambio} />
   if (paso === 'rol') return <CambioRol usuario={usuario} onCerrar={onCerrar} onCambio={onCambio} />
+  if (paso === 'foto') return <QuitarFoto usuario={usuario} onCerrar={onCerrar} onCambio={onCambio} />
   return (
     <Dialogo titulo={usuario.nombre} accion={accion} peligro={!suspendido && !admin} onCerrar={onCerrar} onGuardar={guardar}>
       <Datos usuario={usuario} />
@@ -281,6 +306,11 @@ function Detalle({ usuario, onCerrar, onCambio }: DetalleProps) {
           />
           <span className="nota">Al suspender se cierran todas sus sesiones y no podrá volver a entrar.</span>
         </label>
+      )}
+      {usuario.foto && (
+        <button type="button" className="enlace enlace--peligro" onClick={() => setPaso('foto')}>
+          Quitar foto de perfil
+        </button>
       )}
       {!suspendido && (
         <button type="button" className="enlace" onClick={() => setPaso('rol')}>

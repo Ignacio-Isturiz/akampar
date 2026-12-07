@@ -47,7 +47,7 @@ def detalle(db: Session, publicacion_id: str) -> esquemas.DetallePanel:
         categoria=_referencia(db, p.categoria_id),
         subcategoria=_referencia(db, p.subcategoria_id),
         fotos=[esquemas.FotoPanel(id=f.id, url=almacenamiento.url_publica(f.clave)) for f in _galeria(db, p.id)],
-        vendedor=esquemas.Vendedor(id=vendedor.id, nombre=vendedor.nombre, ciudad=vendedor.ciudad),
+        vendedor=servicio.vendedor_de(vendedor),
     )
 
 

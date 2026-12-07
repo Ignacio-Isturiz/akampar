@@ -53,6 +53,7 @@ class UsuarioAdmin(Esquema):
     acepto_terminos_en: datetime
     suspendido_en: datetime | None
     motivo_suspension: str | None
+    foto: str | None = None
 
 
 class PaginaUsuarios(Esquema):

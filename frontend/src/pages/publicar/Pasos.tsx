@@ -9,7 +9,7 @@ import { URL_PRIVACIDAD, URL_TERMINOS } from '../../lib/legal'
 import { PROHIBIDO } from '../../lib/prohibido'
 import { CamposCategoria } from './CamposCategoria'
 import { MensajeError } from './MensajeError'
-import { MAX_FOTOS, type Borrador, type ContextoPublicar, type Entrega } from './PublicarLayout'
+import { MAX_FOTOS, type Borrador, type ContextoPublicar, type Entrega, type Resultado } from './PublicarLayout'
 
 const ESTADOS = ['Como nuevo', 'Buen estado', 'Usado', 'Para reparar']
 const ENTREGAS: { valor: Entrega; etiqueta: string }[] = [
@@ -84,7 +84,7 @@ function Pie({ children }: { children: ReactNode }) {
 /* ---------------------------------- Paso 1 ---------------------------------- */
 
 export function PasoFotos() {
-  const { borrador: b, agregarFotos, quitarFoto, hacerPrincipal } = useCtx()
+  const { borrador: b, agregarFotos, quitarFoto, hacerPrincipal, base } = useCtx()
   const navigate = useNavigate()
   const entrada = useRef<HTMLInputElement>(null)
   const camara = useRef<HTMLInputElement>(null)
@@ -148,7 +148,7 @@ export function PasoFotos() {
 
         <Pie>
           {b.fotos.length === 0 && <span className="publicar__falta">Agrega al menos una foto</span>}
-          <button type="button" className="btn publicar__sig" disabled={b.fotos.length === 0} onClick={() => void navigate('/publicar/informacion')}>
+          <button type="button" className="btn publicar__sig" disabled={b.fotos.length === 0} onClick={() => void navigate(`${base}/informacion`)}>
             Siguiente
           </button>
         </Pie>
@@ -165,8 +165,8 @@ export function PasoFotos() {
  * enviar nada al proveedor (Apple 5.1.2(i) y Google Play lo exigen); después el análisis es automático.
  */
 export function PermisoIA() {
-  const { borrador: b, ia } = useCtx()
-  if (ia.permiso !== null || b.fotos.length === 0) return null
+  const { borrador: b, ia, editando } = useCtx()
+  if (editando || ia.permiso !== null || b.fotos.length === 0) return null
   return (
     <section className="publicar__ia" aria-labelledby="pub-ia-t">
       <h3 id="pub-ia-t">¿Autocompletar con inteligencia artificial?</h3>
@@ -221,19 +221,19 @@ function EtiquetaIA({ campo }: { campo: 'titulo' | 'descripcion' }) {
 }
 
 export function PasoInformacion() {
-  const { borrador: b, cambiar, catalogo, ia } = useCtx()
+  const { borrador: b, cambiar, catalogo, ia, base } = useCtx()
   const { categorias } = catalogo
   const navigate = useNavigate()
   // Si otro paso devolvió aquí, lo que falta se marca desde el principio.
   const devuelto = Boolean((useLocation().state as { revisar?: boolean } | null)?.revisar)
   const [intentado, setIntentado] = useState(devuelto)
-  if (b.fotos.length === 0) return <Navigate to="/publicar" replace />
+  if (b.fotos.length === 0) return <Navigate to={base} replace />
 
   const e = erroresInfo(b)
   const ver = (k: keyof typeof e) => (intentado ? e[k] : undefined)
   const siguiente = () => {
     setIntentado(true)
-    if (categorias?.length && !infoIncompleta(b, categorias)) void navigate('/publicar/precio')
+    if (categorias?.length && !infoIncompleta(b, categorias)) void navigate(`${base}/precio`)
   }
 
   return (
@@ -307,17 +307,17 @@ export function PasoInformacion() {
 /* ---------------------------------- Paso 3 ---------------------------------- */
 
 export function PasoPrecio() {
-  const { borrador: b, cambiar, catalogo, ciudad } = useCtx()
+  const { borrador: b, cambiar, catalogo, ciudad, base } = useCtx()
   const navigate = useNavigate()
   const [intentado, setIntentado] = useState(false)
-  if (b.fotos.length === 0) return <Navigate to="/publicar" replace />
-  if (infoIncompleta(b, catalogo.categorias)) return <Navigate to="/publicar/informacion" state={{ revisar: true }} replace />
+  if (b.fotos.length === 0) return <Navigate to={base} replace />
+  if (infoIncompleta(b, catalogo.categorias)) return <Navigate to={`${base}/informacion`} state={{ revisar: true }} replace />
 
   const e = erroresPrecio(b)
   const ver = (k: keyof typeof e) => (intentado ? e[k] : undefined)
   const siguiente = () => {
     setIntentado(true)
-    if (Object.keys(e).length === 0) void navigate('/publicar/vista-previa')
+    if (Object.keys(e).length === 0) void navigate(`${base}/vista-previa`)
   }
 
   return (
@@ -398,19 +398,23 @@ export function PasoPrecio() {
 
 /* ------------------------------- Vista previa ------------------------------- */
 
-const textoPublicar = (enviando: boolean, progreso: ContextoPublicar['progreso']) =>
-  !enviando ? 'Publicar artículo' : progreso ? `Subiendo fotos ${progreso.hechas}/${progreso.total}…` : 'Publicando…'
+const textoPublicar = ({ enviando, progreso, editando }: ContextoPublicar) => {
+  if (!enviando) return editando ? 'Guardar cambios' : 'Publicar artículo'
+  if (progreso) return `Subiendo fotos ${progreso.hechas}/${progreso.total}…`
+  return editando ? 'Guardando…' : 'Publicando…'
+}
 
 export function VistaPrevia() {
-  const { borrador: b, publicar, catalogo, ciudad, enviando, progreso, error } = useCtx()
+  const ctx = useCtx()
+  const { borrador: b, publicar, catalogo, ciudad, enviando, error, base, editando } = ctx
   const categorias = catalogo.categorias ?? []
   const navigate = useNavigate()
-  if (b.fotos.length === 0) return <Navigate to="/publicar" replace />
+  if (b.fotos.length === 0) return <Navigate to={base} replace />
   // Si el panel cambió la categoría o sus datos mientras tanto, se vuelve a completar.
-  if (infoIncompleta(b, categorias)) return <Navigate to="/publicar/informacion" state={{ revisar: true }} replace />
-  if (Object.keys(erroresPrecio(b)).length > 0) return <Navigate to="/publicar/precio" replace />
+  if (infoIncompleta(b, categorias)) return <Navigate to={`${base}/informacion`} state={{ revisar: true }} replace />
+  if (Object.keys(erroresPrecio(b)).length > 0) return <Navigate to={`${base}/precio`} replace />
 
-  const volver = () => void navigate('/publicar/precio')
+  const volver = () => void navigate(`${base}/precio`)
   const { principal, sub } = elegida(categorias, b)
   const ficha: [string, string][] = [
     ...fichaCatalogo(categorias, b),
@@ -425,7 +429,7 @@ export function VistaPrevia() {
           <IconArrowLeft />
         </button>
         <h1>Vista previa</h1>
-        <button type="button" className="publicar__editar" onClick={() => void navigate('/publicar')}>
+        <button type="button" className="publicar__editar" onClick={() => void navigate(base)}>
           Editar
         </button>
       </header>
@@ -433,18 +437,18 @@ export function VistaPrevia() {
       <nav className="detalle__migas publicar__migas" aria-label="Ruta">
         <Link to="/">Inicio</Link>
         <span aria-hidden>/</span>
-        <Link to="/publicar">Vender un artículo</Link>
+        <Link to={base}>{editando ? 'Editar publicación' : 'Vender un artículo'}</Link>
         <span aria-hidden>/</span>
         <b>Vista previa</b>
       </nav>
       <div className="publicar__cabeza">
-        <h1 className="publicar__titulo">Vista previa de tu publicación</h1>
+        <h1 className="publicar__titulo">{editando ? 'Revisa tus cambios' : 'Vista previa de tu publicación'}</h1>
         <div className="publicar__acciones">
-          <button type="button" className="btn btn--contorno" onClick={() => void navigate('/publicar')}>
+          <button type="button" className="btn btn--contorno" onClick={() => void navigate(base)}>
             Editar
           </button>
           <button type="button" className="btn btn--fogata" disabled={enviando} onClick={publicar}>
-            {textoPublicar(enviando, progreso)}
+            {textoPublicar(ctx)}
           </button>
         </div>
       </div>
@@ -481,14 +485,14 @@ export function VistaPrevia() {
             ))}
           </dl>
           <p className="publicar__legal">
-            Al publicar aceptas los <EnlaceExterno href={URL_TERMINOS}>Términos</EnlaceExterno> y la <EnlaceExterno href={URL_PRIVACIDAD}>Política de privacidad</EnlaceExterno>. No se permiten armas, drogas ni productos falsificados.
+            Al {editando ? 'guardar' : 'publicar'} aceptas los <EnlaceExterno href={URL_TERMINOS}>Términos</EnlaceExterno> y la <EnlaceExterno href={URL_PRIVACIDAD}>Política de privacidad</EnlaceExterno>. No se permiten armas, drogas ni productos falsificados.
           </p>
         </div>
       </div>
 
       <div className="publicar__pie publicar__pie--previa">
         <button type="button" className="btn btn--fogata publicar__sig" disabled={enviando} onClick={publicar}>
-          {textoPublicar(enviando, progreso)}
+          {textoPublicar(ctx)}
         </button>
       </div>
     </div>
@@ -497,19 +501,34 @@ export function VistaPrevia() {
 
 /* -------------------------------- Publicado -------------------------------- */
 
-export function Publicado() {
-  const { publicado } = useCtx()
-  if (!publicado) return <Navigate to="/publicar" replace />
-  return (
-    <section className="publicar__exito" aria-live="polite">
-      <IconCheckCircle />
-      <h1>¡Tu artículo está publicado!</h1>
+function TextoExito({ publicado, editando }: { publicado: Resultado; editando: boolean }) {
+  if (!editando) {
+    return (
       <p>
         «{publicado.titulo}» ya aparece para quienes buscan equipo en {publicado.ciudad}. Te avisaremos cuando alguien te escriba o haga una oferta.
       </p>
-      <Link to={`/publicacion/${publicado.id}`} className="btn">
-        Ver mi publicación
-      </Link>
+    )
+  }
+  return publicado.pausada ? (
+    <p>Guardamos los cambios de «{publicado.titulo}». Sigue en pausa: reactívala desde tu perfil cuando quieras que se vea.</p>
+  ) : (
+    <p>Guardamos los cambios de «{publicado.titulo}». Los compradores ya ven la versión nueva.</p>
+  )
+}
+
+export function Publicado() {
+  const { publicado, base, editando } = useCtx()
+  if (!publicado) return <Navigate to={base} replace />
+  return (
+    <section className="publicar__exito" aria-live="polite">
+      <IconCheckCircle />
+      <h1>{editando ? '¡Cambios guardados!' : '¡Tu artículo está publicado!'}</h1>
+      <TextoExito publicado={publicado} editando={editando} />
+      {!publicado.pausada && (
+        <Link to={`/publicacion/${publicado.id}`} className="btn">
+          Ver mi publicación
+        </Link>
+      )}
       <Link to="/perfil" className="btn btn--contorno">
         Mis publicaciones
       </Link>

@@ -6,11 +6,25 @@ import type { Usuario } from './auth'
  * Tokens de la sesión. El de acceso (15 min) vive solo en memoria; el de renovación va en
  * cookie HttpOnly (web) o en el almacenamiento seguro del sistema (app).
  */
+/** El usuario como lo devuelve el API: los datos que faltan llegan como null. */
+export type UsuarioApi = Omit<Usuario, 'telefono' | 'ciudad' | 'foto'> & {
+  telefono: string | null
+  ciudad: string | null
+  foto?: string | null
+}
+
 export type RespuestaSesion = {
-  usuario: Omit<Usuario, 'telefono' | 'ciudad'> & { telefono: string | null; ciudad: string | null }
+  usuario: UsuarioApi
   token: string
   tokenRenovacion: string | null
 }
+
+export const aUsuario = ({ telefono, ciudad, foto, ...resto }: UsuarioApi): Usuario => ({
+  ...resto,
+  telefono: telefono ?? undefined,
+  ciudad: ciudad ?? undefined,
+  foto: foto ?? undefined,
+})
 
 const PAUSA_CONCURRENCIA = 800
 
@@ -31,7 +45,7 @@ export function escucharExpiracion(aviso: () => void): () => void {
 export async function aplicarSesion({ usuario, token, tokenRenovacion }: RespuestaSesion): Promise<Usuario> {
   acceso = token
   if (tokenRenovacion) await guardarTokenRenovacion(tokenRenovacion)
-  return { ...usuario, telefono: usuario.telefono ?? undefined, ciudad: usuario.ciudad ?? undefined }
+  return aUsuario(usuario)
 }
 
 export async function olvidarTokens(): Promise<void> {
@@ -107,10 +121,12 @@ export async function cerrarSesion(): Promise<void> {
  * Pregunta al servidor si la sesión sigue viva. Si terminó (cuenta eliminada o suspendida),
  * `apiConSesion` avisa a quien escuche la expiración. Sin conexión no pasa nada.
  */
-export async function comprobarSesion(): Promise<void> {
+export async function comprobarSesion(): Promise<Usuario | null> {
   try {
-    await apiConSesion('/api/v1/cuenta', { signal: AbortSignal.timeout(15_000) })
+    // Devuelve el perfil al día: la foto o el nombre pudieron cambiar en otro dispositivo.
+    return aUsuario(await apiConSesion<UsuarioApi>('/api/v1/cuenta', { signal: AbortSignal.timeout(15_000) }))
   } catch {
     // Un corte de red no cierra la sesión.
+    return null
   }
 }

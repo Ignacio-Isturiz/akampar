@@ -7,6 +7,8 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 from pydantic.alias_generators import to_camel
 
+from app.core.almacenamiento import MAX_BYTES
+
 
 def _es_especial(caracter: str) -> bool:
     return not (caracter.isalnum() or caracter.isspace())
@@ -44,11 +46,15 @@ class ConCliente(Esquema):
     cliente: Literal["web", "app"] = "web"
 
 
+Telefono = Annotated[str, Field(pattern=r"^(3\d{9}|60\d{8})$")]
+Ciudad = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+
+
 class Registro(Esquema):
     nombre: Nombre
     correo: Correo
-    telefono: Annotated[str, Field(pattern=r"^(3\d{9}|60\d{8})$")]
-    ciudad: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    telefono: Telefono
+    ciudad: Ciudad
     contrasena: ContrasenaNueva
     acepta_terminos: datetime
 
@@ -118,6 +124,32 @@ class UsuarioPublico(Esquema):
     telefono: str | None
     ciudad: str | None
     proveedor: Literal["correo", "google", "apple"]
+    # URL pública de la foto de perfil; sin foto, la app muestra las iniciales.
+    foto: str | None = None
+
+
+class EdicionPerfil(Esquema):
+    """Datos que la persona puede cambiar de su perfil. El correo no: es con lo que ingresa."""
+
+    nombre: Nombre
+    ciudad: Ciudad
+    # Obligatorio. Google y Apple no lo entregan: esas cuentas lo escriben aquí.
+    telefono: Telefono
+
+
+class FirmaFoto(Esquema):
+    tipo: Literal["image/jpeg", "image/png", "image/webp"]
+    tamano: Annotated[int, Field(ge=1, le=MAX_BYTES)]
+
+
+class FotoFirmada(Esquema):
+    clave: str
+    url: str
+    cabeceras: dict[str, str]
+
+
+class FotoPerfil(Esquema):
+    clave: Annotated[str, Field(min_length=1, max_length=200)]
 
 
 class RespuestaSesion(Esquema):

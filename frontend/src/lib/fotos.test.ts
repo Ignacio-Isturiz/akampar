@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { comprimirFoto, ErrorFoto, escalar, MAX_BYTES, MAX_LADO } from './fotos'
+import { comprimirFoto, cuadroCentrado, ErrorFoto, escalar, fotoDePerfil, LADO_PERFIL, MAX_BYTES, MAX_LADO } from './fotos'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -59,5 +59,35 @@ describe('comprimirFoto', () => {
     Object.defineProperty(grande, 'size', { value: MAX_BYTES + 1 })
     simular([grande])
     await expect(comprimirFoto(archivo)).rejects.toThrow('pesada')
+  })
+})
+
+describe('foto de perfil', () => {
+  const archivo = new File(['x'], 'f.jpg', { type: 'image/jpeg' })
+
+  it('toma el cuadrado más grande centrado', () => {
+    expect(cuadroCentrado(4000, 3000)).toEqual({ x: 500, y: 0, lado: 3000 })
+    expect(cuadroCentrado(3000, 4000)).toEqual({ x: 0, y: 500, lado: 3000 })
+    expect(cuadroCentrado(300, 300)).toEqual({ x: 0, y: 0, lado: 300 })
+  })
+
+  it('recorta en cuadrado y reduce al lado de perfil', async () => {
+    const { canvas, dibujar, imagen } = simular([new Blob(['w'], { type: 'image/webp' })])
+    const blob = await fotoDePerfil(archivo)
+    expect(blob.type).toBe('image/webp')
+    expect([canvas.width, canvas.height]).toEqual([LADO_PERFIL, LADO_PERFIL])
+    expect(dibujar).toHaveBeenCalledWith(imagen, 500, 0, 3000, 3000, 0, 0, LADO_PERFIL, LADO_PERFIL)
+  })
+
+  it('no agranda una foto pequeña', async () => {
+    const { canvas } = simular([new Blob(['w'], { type: 'image/webp' })])
+    vi.mocked(createImageBitmap).mockResolvedValueOnce({ width: 200, height: 300, close: vi.fn() } as unknown as ImageBitmap)
+    await fotoDePerfil(archivo)
+    expect(canvas.width).toBe(200)
+  })
+
+  it('rechaza lo que no se puede leer', async () => {
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => Promise.reject(new Error('mala'))))
+    await expect(fotoDePerfil(archivo)).rejects.toBeInstanceOf(ErrorFoto)
   })
 })
