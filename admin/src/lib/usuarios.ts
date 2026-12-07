@@ -17,6 +17,8 @@ export type Usuario = {
   aceptoTerminosEn: string
   suspendidoEn: string | null
   motivoSuspension: string | null
+  /** URL pública de su foto de perfil, si tiene. */
+  foto?: string | null
 }
 
 export type Pagina = { items: Usuario[]; total: number; pagina: number; porPagina: number }
@@ -41,6 +43,9 @@ export const cambiarRol = (id: string, rol: Rol) =>
 /** Cuenta nueva de soporte (hoy con rol administrador); su dueño crea la contraseña. */
 export const crearSoporte = (nombre: string, correo: string) =>
   conSesion<Usuario>('/usuarios/equipo', { method: 'POST', body: JSON.stringify({ nombre, correo }) })
+
+/** Retira una foto de perfil inapropiada (queda en la auditoría). La persona puede subir otra. */
+export const quitarFoto = (id: string) => conSesion<Usuario>(`/usuarios/${encodeURIComponent(id)}/foto`, { method: 'DELETE' })
 
 /** Borra la cuenta y sus datos. No se puede deshacer. */
 export const eliminarUsuario = (id: string) => conSesion<void>(`/usuarios/${encodeURIComponent(id)}`, { method: 'DELETE' })

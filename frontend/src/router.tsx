@@ -19,6 +19,7 @@ const Publicacion = cargar(() => import('./pages/Publicacion'), 'Publicacion')
 const IrACategoria = cargar(() => import('./pages/IrACategoria'), 'IrACategoria')
 const MiPerfil = cargar(() => import('./pages/perfil/MiPerfil'), 'MiPerfil')
 const Operaciones = cargar(() => import('./pages/perfil/Operaciones'), 'Operaciones')
+const EditarPerfil = cargar(() => import('./pages/perfil/EditarPerfil'), 'EditarPerfil')
 const MiCuenta = cargar(() => import('./pages/cuenta/MiCuenta'), 'MiCuenta')
 const CambiarContrasena = cargar(() => import('./pages/cuenta/CambiarContrasena'), 'CambiarContrasena')
 const EliminarCuenta = cargar(() => import('./pages/cuenta/EliminarCuenta'), 'EliminarCuenta')
@@ -39,6 +40,14 @@ const Publicado = cargar(() => import('./pages/publicar/Pasos'), 'Publicado')
 // y en Capacitor (sirve index.html para cualquier ruta).
 const pendiente = (titulo: string, descripcion: string) => <Pendiente titulo={titulo} descripcion={descripcion} />
 const compacto: AuthHandle = { compacto: true }
+
+const PASOS_PUBLICAR = [
+  { index: true, element: <PasoFotos /> },
+  { path: 'informacion', element: <PasoInformacion /> },
+  { path: 'precio', element: <PasoPrecio /> },
+  { path: 'vista-previa', element: <VistaPrevia /> },
+  { path: 'publicado', element: <Publicado /> },
+]
 
 export const router = createBrowserRouter([
   // Cuenta: pantalla completa, sin cabecera ni navegación inferior.
@@ -77,19 +86,12 @@ export const router = createBrowserRouter([
           { path: 'favoritos', element: <Favoritos /> },
           { path: 'notificaciones', element: <Notificaciones /> },
           { path: 'perfil/operaciones', element: <Operaciones /> },
+          { path: 'perfil/editar', element: <EditarPerfil /> },
           { path: 'perfil/contrasena', element: <CambiarContrasena /> },
           { path: 'perfil/eliminar-cuenta', element: <EliminarCuenta /> },
-          {
-            path: 'publicar',
-            element: <PublicarLayout />,
-            children: [
-              { index: true, element: <PasoFotos /> },
-              { path: 'informacion', element: <PasoInformacion /> },
-              { path: 'precio', element: <PasoPrecio /> },
-              { path: 'vista-previa', element: <VistaPrevia /> },
-              { path: 'publicado', element: <Publicado /> },
-            ],
-          },
+          // Publicar y editar comparten los mismos pasos; editar parte de la publicación ya guardada.
+          { path: 'publicar', element: <PublicarLayout />, children: PASOS_PUBLICAR },
+          { path: 'publicacion/:id/editar', element: <PublicarLayout />, children: PASOS_PUBLICAR },
         ],
       },
       { path: 'ayuda', element: pendiente('Centro de ayuda', 'Respuestas a las preguntas frecuentes y contacto.') },

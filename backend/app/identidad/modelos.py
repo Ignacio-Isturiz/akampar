@@ -39,6 +39,8 @@ class Usuario(Base):
     rol: Mapped[str] = mapped_column(String(10), default="usuario", server_default="usuario")
     suspendido_en: Mapped[datetime | None] = mapped_column(FechaUTC)
     motivo_suspension: Mapped[str | None] = mapped_column(String(300))
+    # Clave de la foto de perfil en el almacenamiento (`perfiles/<id>/<aleatorio>.webp`); es pública.
+    foto: Mapped[str | None] = mapped_column(String(200))
 
     @property
     def es_admin(self) -> bool:

@@ -1,7 +1,8 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ActividadPropia } from '../../components/ActividadPropia'
-import { IconArrowLeft, IconCheck, IconChevronRight, IconUser } from '../../components/Icons'
+import { Avatar } from '../../components/Avatar'
+import { IconArrowLeft, IconCheck, IconChevronRight } from '../../components/Icons'
 import { ListingCard } from '../../components/ListingCard'
 import { MisPublicaciones } from '../../components/MisPublicaciones'
 import portada from '../../assets/img/perfil-portada.webp'
@@ -61,7 +62,7 @@ export function MiPerfil() {
       <div className="contenedor perfil__cuerpo">
         <aside className="perfil__tarjeta" aria-label="Tu información">
           <span className="perfil__avatar">
-            <IconUser />
+            <Avatar nombre={usuario.nombre} foto={usuario.foto} />
             <IconCheck className="perfil__avatar-ok" aria-label="Cuenta verificada" />
           </span>
           <h1>{usuario.nombre}</h1>
@@ -84,7 +85,10 @@ export function MiPerfil() {
 
 
           <div className="perfil__acciones">
-            <Link to="/perfil/operaciones" className="btn">
+            <Link to="/perfil/editar" className="btn perfil__editar">
+              Editar perfil
+            </Link>
+            <Link to="/perfil/operaciones" className="btn btn--contorno">
               Operaciones
             </Link>
             <Link to="/perfil/ajustes" className="btn btn--contorno">

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { cambiarSituacion, eliminarPublicacion, mensajeDeError, type Mia } from '../lib/publicaciones'
 import { ListingCard } from './ListingCard'
 
@@ -9,7 +10,7 @@ const ETIQUETA: Record<Mia['situacion'], string> = {
   oculta: 'Oculta por Akampar',
 }
 
-/** Mis publicaciones con sus acciones: pausar, reactivar, marcar vendida y eliminar. */
+/** Mis publicaciones con sus acciones: editar, pausar, reactivar, marcar vendida y eliminar. */
 export function MisPublicaciones({ filas, alCambiar }: { filas: Mia[]; alCambiar: () => void }) {
   const [ocupada, setOcupada] = useState<string | null>(null)
   const [confirmar, setConfirmar] = useState<string | null>(null)
@@ -43,6 +44,9 @@ export function MisPublicaciones({ filas, alCambiar }: { filas: Mia[]; alCambiar
             <span className={`perfil__situacion perfil__situacion--${p.situacion}`}>{ETIQUETA[p.situacion]}</span>
             {p.situacion !== 'oculta' && p.situacion !== 'vendida' && (
               <div className="perfil__gestion">
+                <Link to={`/publicacion/${p.id}/editar`} className="btn" aria-label={`Editar «${p.titulo}»`}>
+                  Editar
+                </Link>
                 <button
                   type="button"
                   className="btn btn--contorno"

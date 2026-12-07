@@ -143,16 +143,16 @@ describe('respuestas sin cuerpo', () => {
 })
 
 describe('comprobar la sesión', () => {
-  it('avisa si el panel la cerró y tolera quedarse sin red', async () => {
+  it('trae el perfil al día, avisa si el panel la cerró y tolera quedarse sin red', async () => {
     const aviso = vi.fn()
     const dejar = sesion.escucharExpiracion(aviso)
-    respuestas = [ok(), Response.json({}), error(401), error(401)]
-    await sesion.comprobarSesion()
+    respuestas = [ok(), Response.json({ ...usuario, foto: 'https://fotos/ana.webp' }), error(401), error(401)]
+    await expect(sesion.comprobarSesion()).resolves.toEqual({ id: '1', nombre: 'Ana', correo: 'a@b.com', proveedor: 'correo', foto: 'https://fotos/ana.webp' })
     expect(aviso).not.toHaveBeenCalled()
-    await sesion.comprobarSesion()
+    await expect(sesion.comprobarSesion()).resolves.toBeNull()
     expect(aviso).toHaveBeenCalledOnce()
     vi.stubGlobal('fetch', async () => Promise.reject(new TypeError('sin red')))
-    await expect(sesion.comprobarSesion()).resolves.toBeUndefined()
+    await expect(sesion.comprobarSesion()).resolves.toBeNull()
     expect(aviso).toHaveBeenCalledOnce()
     dejar()
   })

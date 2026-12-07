@@ -206,7 +206,7 @@ def eliminar(db: Session, usuario: Usuario, contrasena: str | None) -> None:
 def borrar(db: Session, usuario: Usuario) -> list[str]:
     """Borrado real: las tablas dependientes caen en cascada. No confirma la transacción.
 
-    Devuelve las claves de sus fotos: quien confirme debe pasarlas a `almacenamiento.borrar`.
+    Devuelve las claves de sus fotos (publicaciones y perfil): quien confirme debe pasarlas a `almacenamiento.borrar`.
     """
     claves = list(
         db.scalars(
@@ -215,6 +215,8 @@ def borrar(db: Session, usuario: Usuario) -> list[str]:
             .where(Publicacion.vendedor_id == usuario.id)
         )
     )
+    if usuario.foto:
+        claves.append(usuario.foto)
     for identidad in db.scalars(select(Identidad).where(Identidad.usuario_id == usuario.id)):
         social.revocar(identidad)
     db.execute(delete(RegistroPendiente).where(RegistroPendiente.correo == usuario.correo))

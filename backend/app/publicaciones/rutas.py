@@ -1,4 +1,4 @@
-"""Rutas de publicaciones: lectura pública (con caché), publicar y gestión de las propias."""
+"""Rutas de publicaciones: lectura pública (con caché), publicar y gestión (y edición) de las propias."""
 
 from typing import Annotated
 
@@ -53,6 +53,16 @@ def reportar(publicacion_id: str, datos: esquemas.NuevoReporte, db: Db, actual: 
 @propias.get("/publicaciones")
 def mis_publicaciones(db: Db, actual: Actual) -> list[esquemas.Mia]:
     return servicio.mias(db, actual[0])
+
+
+@propias.get("/publicaciones/{publicacion_id}")
+def mi_publicacion(publicacion_id: str, db: Db, actual: Actual) -> esquemas.Editable:
+    return servicio.editable(db, actual[0], publicacion_id)
+
+
+@propias.put("/publicaciones/{publicacion_id}", status_code=204)
+def editar(publicacion_id: str, datos: esquemas.PublicacionNueva, db: Db, actual: Actual) -> None:
+    servicio.editar(db, actual[0], publicacion_id, datos)
 
 
 @propias.patch("/publicaciones/{publicacion_id}", status_code=204)

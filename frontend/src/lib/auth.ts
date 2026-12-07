@@ -12,6 +12,8 @@ export type Usuario = {
   telefono?: string
   ciudad?: string
   proveedor: Proveedor
+  /** URL pública de la foto de perfil; sin ella se muestran las iniciales. */
+  foto?: string
 }
 
 export type DatosRegistro = {

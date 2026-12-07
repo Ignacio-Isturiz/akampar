@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { nombreCiudad } from '../data/ciudades'
 import { useSesion } from '../lib/sesion'
+import { Avatar } from './Avatar'
 import { destinoSeguro } from '../lib/validacion'
 import { IconBell, IconHeart, IconLogin, IconMessage, IconPin, IconSearch, IconUser } from './Icons'
 import { Logo } from './Logo'
@@ -60,7 +61,7 @@ export function AppHeader() {
           </NavLink>
           {usuario ? (
             <NavLink to="/perfil" className="cabecera__avatar" aria-label="Tu perfil">
-              <IconUser />
+              {usuario.foto ? <Avatar nombre={usuario.nombre} foto={usuario.foto} /> : <IconUser />}
             </NavLink>
           ) : (
             <Link to={ingresar} className="cabecera__icono cabecera__ingresar" aria-label="Iniciar sesión" title="Iniciar sesión">

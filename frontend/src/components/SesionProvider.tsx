@@ -36,6 +36,15 @@ export function SesionProvider({ children }: { children: ReactNode }) {
     setTerminada(false)
   }, [])
 
+  /** Perfil traído del servidor: solo si la sesión sigue abierta y algo cambió. */
+  const actualizar = useCallback((u: Usuario) => {
+    setUsuario((actual) => {
+      if (!actual || JSON.stringify(actual) === JSON.stringify(u)) return actual
+      guardar(u)
+      return u
+    })
+  }, [])
+
   const olvidar = useCallback(() => {
     guardar(null)
     setUsuario(null)
@@ -63,9 +72,17 @@ export function SesionProvider({ children }: { children: ReactNode }) {
     return dejar
   }, [abrir, olvidar])
 
-  // Con sesión abierta se confirma cada tanto: el panel puede suspender o eliminar la cuenta.
+  // Con sesión abierta se confirma cada tanto: el panel puede suspender o eliminar la cuenta, y el
+  // perfil (foto, nombre, ciudad) pudo cambiar en otro dispositivo o pestaña.
   const conSesion = usuario !== null
-  useEffect(() => (conSesion ? mantenerAlDia(() => void comprobarSesion()) : undefined), [conSesion])
+  useEffect(() => {
+    if (!conSesion) return undefined
+    const refrescar = () =>
+      void comprobarSesion().then((u) => {
+        if (u) actualizar(u)
+      })
+    return mantenerAlDia(refrescar)
+  }, [conSesion, actualizar])
 
   const valor = useMemo(() => ({ usuario, terminada, abrir, cerrar }), [usuario, terminada, abrir, cerrar])
   return <SesionContexto.Provider value={valor}>{children}</SesionContexto.Provider>

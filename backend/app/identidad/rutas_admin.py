@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.config import ajustes
 from app.core.errors import ErrorApi
 from app.core.security import leer_token_acceso
-from app.identidad import acceso_admin, esquemas_admin, sesiones, usuarios_admin
+from app.identidad import acceso_admin, esquemas_admin, perfil, sesiones, usuarios_admin
 from app.identidad.modelos import Sesion, Usuario
 from app.identidad.rutas import Db, Ip
 
@@ -85,9 +85,11 @@ def salir(db: Db, request: Request, response: Response) -> None:
 
 
 def _vista(db: Session, usuario: Usuario) -> esquemas_admin.UsuarioAdmin:
-    campos = esquemas_admin.UsuarioAdmin.model_fields.keys() - {"proveedor"}
+    campos = esquemas_admin.UsuarioAdmin.model_fields.keys() - {"proveedor", "foto"}
     datos = {campo: getattr(usuario, campo) for campo in campos}
-    return esquemas_admin.UsuarioAdmin(proveedor=sesiones.proveedor_de(db, usuario), **datos)
+    return esquemas_admin.UsuarioAdmin(
+        proveedor=sesiones.proveedor_de(db, usuario), foto=perfil.url_foto(usuario), **datos
+    )
 
 
 @usuarios.get("")
@@ -127,6 +129,13 @@ def suspender(usuario_id: str, datos: esquemas_admin.Suspension, db: Db, admin: 
 @usuarios.delete("/{usuario_id}/suspension")
 def reactivar(usuario_id: str, db: Db, admin: Admin) -> esquemas_admin.UsuarioAdmin:
     return _vista(db, usuarios_admin.reactivar(db, admin, usuario_id))
+
+
+@usuarios.delete("/{usuario_id}/foto")
+def quitar_foto(usuario_id: str, db: Db, admin: Admin) -> esquemas_admin.UsuarioAdmin:
+    usuario = usuarios_admin.obtener(db, usuario_id)
+    perfil.quitar_foto_por_moderacion(db, admin, usuario)
+    return _vista(db, usuario)
 
 
 @usuarios.delete("/{usuario_id}", status_code=204)
