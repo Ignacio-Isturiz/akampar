@@ -112,7 +112,13 @@ export async function subirFoto(archivo: File): Promise<string> {
     method: 'POST',
     body: JSON.stringify({ tipo: blob.type, tamano: blob.size }),
   })
-  const respuesta = await fetch(firma.url, { method: 'PUT', headers: firma.cabeceras, body: blob })
+  let respuesta: Response
+  try {
+    respuesta = await fetch(firma.url, { method: 'PUT', headers: firma.cabeceras, body: blob })
+  } catch {
+    // El API sí respondió (acaba de firmar): un fallo de red aquí suele ser el CORS del bucket, no la conexión.
+    throw new ErrorFoto('No pudimos subir la foto al almacenamiento. Inténtalo de nuevo en un momento.')
+  }
   if (!respuesta.ok) throw new ErrorFoto('No pudimos subir una foto. Revisa tu conexión e inténtalo de nuevo.')
   subidas.set(archivo, firma.clave)
   return firma.clave

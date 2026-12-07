@@ -38,10 +38,16 @@
   height: 22px;
 }
 
+/* minmax(0, 1fr): sin esto la columna crece con las pestañas (nowrap) y la página se desborda en el teléfono. */
 .perfil__cuerpo {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   align-items: start;
+}
+
+.perfil__contenido {
+  min-width: 0;
 }
 
 /* Tarjeta: el avatar sube sobre la portada */

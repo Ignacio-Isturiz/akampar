@@ -100,6 +100,14 @@ describe('crearPublicacion', () => {
     await expect(pub.crearPublicacion(datos, [foto()])).rejects.toBeInstanceOf(ErrorFoto)
     expect(apiConSesion).toHaveBeenCalledTimes(1)
   })
+
+  it('distingue el fallo de red al subir al almacenamiento (p. ej. CORS del bucket)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
+    apiConSesion.mockResolvedValue({ clave: 'k', url: 'https://r2/x', cabeceras: {} })
+    const fallo = pub.crearPublicacion(datos, [foto()])
+    await expect(fallo).rejects.toBeInstanceOf(ErrorFoto)
+    await expect(fallo).rejects.toThrow('almacenamiento')
+  })
 })
 
 describe('mensajeDeError', () => {
