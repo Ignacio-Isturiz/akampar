@@ -74,8 +74,12 @@ class CambioSituacion(Esquema):
     situacion: Literal["activa", "pausada", "vendida"]
 
 
+# Mismos valores que `MOTIVOS_REPORTE` en `frontend/src/lib/publicaciones.ts` (caben en String(20)).
+MotivoReporte = Literal["fraude", "prohibido", "falsificado", "enganoso", "ofensivo", "spam", "otro"]
+
+
 class NuevoReporte(Esquema):
-    motivo: Literal["prohibido", "fraude", "enganoso", "otro"]
+    motivo: MotivoReporte
     detalle: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
 
 
@@ -181,6 +185,10 @@ class PaginaPanel(Esquema):
 class FiltroActividad(Esquema):
     pagina: Annotated[int, Field(ge=1, le=100_000)] = 1
     por_pagina: Annotated[int, Field(ge=1, le=100)] = 30
+
+
+class FiltroAuditoria(FiltroActividad):
+    tema: Literal["todo", "cuentas", "publicaciones", "reportes", "categorias", "accesos"] = "todo"
 
 
 class ConCategoria(Protocol):

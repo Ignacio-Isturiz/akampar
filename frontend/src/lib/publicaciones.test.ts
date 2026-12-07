@@ -146,6 +146,13 @@ describe('mis publicaciones, reportes y actividad', () => {
     expect(JSON.parse((apiConSesion.mock.calls[5][1] as RequestInit).body as string)).toEqual({ motivo: 'fraude', detalle: 'mentira' })
     expect(JSON.parse((apiConSesion.mock.calls[6][1] as RequestInit).body as string)).toEqual({ motivo: 'otro' })
   })
+
+  it('ofrece cada motivo de reporte una sola vez y termina en «Otro motivo»', () => {
+    const valores = pub.MOTIVOS_REPORTE.map((m) => m.valor)
+    expect(new Set(valores).size).toBe(valores.length)
+    expect(valores).toContain('falsificado')
+    expect(valores.at(-1)).toBe('otro')
+  })
 })
 
 describe('autorrellenar con IA', () => {

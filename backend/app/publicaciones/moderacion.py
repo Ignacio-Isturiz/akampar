@@ -96,7 +96,7 @@ def eliminar(db: Session, admin: Usuario, publicacion_id: str) -> None:
     """Borra la publicación, sus fotos y sus reportes. No se puede deshacer."""
     p = publicacion(db, publicacion_id)
     claves = list(db.scalars(select(Foto.clave).where(Foto.publicacion_id == p.id)))
-    auditoria.anotar(db, admin.id, "eliminar_publicacion", p.id)
+    auditoria.anotar(db, admin.id, "eliminar_publicacion", p.id, p.titulo)
     db.delete(p)
     db.commit()
     almacenamiento.borrar(claves)

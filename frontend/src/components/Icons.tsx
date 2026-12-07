@@ -336,6 +336,13 @@ export const IconDots = (p: IconProps) => (
   </svg>
 )
 
+/** Bandera (reportar) */
+export const IconFlag = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M5 21V4.5M5 4.5c4.5-2.5 7.5 2.5 14 0v9c-6.5 2.5-9.5-2.5-14 0" />
+  </svg>
+)
+
 /** Avión de papel (enviar mensaje, versión web) */
 export const IconSend = (p: IconProps) => (
   <svg {...base(p)}>

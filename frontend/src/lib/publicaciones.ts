@@ -214,7 +214,18 @@ export const eliminarPublicacion = (id: string) =>
 export const miActividad = (pagina = 1) =>
   apiConSesion<PaginaActividad>(`/api/v1/cuenta/actividad${pagina > 1 ? `?pagina=${pagina}` : ''}`)
 
-export type MotivoReporte = 'prohibido' | 'fraude' | 'enganoso' | 'otro'
+export type MotivoReporte = 'fraude' | 'prohibido' | 'falsificado' | 'enganoso' | 'ofensivo' | 'spam' | 'otro'
+
+/** Opciones del flujo «Reportar», en el orden en que se muestran. Iguales a las del backend. */
+export const MOTIVOS_REPORTE: { valor: MotivoReporte; texto: string }[] = [
+  { valor: 'fraude', texto: 'Estafa o fraude' },
+  { valor: 'prohibido', texto: 'Venta de artículos prohibidos o restringidos' },
+  { valor: 'falsificado', texto: 'Artículo falsificado o réplica' },
+  { valor: 'enganoso', texto: 'Fotos o descripción engañosas' },
+  { valor: 'ofensivo', texto: 'Contenido ofensivo, violento o sexual' },
+  { valor: 'spam', texto: 'Spam o publicación repetida' },
+  { valor: 'otro', texto: 'Otro motivo' },
+]
 
 export const reportarPublicacion = (id: string, motivo: MotivoReporte, detalle?: string) =>
   apiConSesion<void>(`/api/v1/publicaciones/${encodeURIComponent(id)}/reportes`, {

@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.core import security as seg
 from app.core.database import motor
-from app.identidad import cuentas, esquemas, sesiones
+from app.identidad import auditoria, cuentas, esquemas, sesiones
 from app.identidad.modelos import Usuario
 
 
@@ -48,7 +48,11 @@ def crear(db: Session, direccion: str, nombre: str | None) -> str:
     # Una cuenta que ya tiene contraseña la conserva; las de Google/Apple necesitan una para el panel.
     if not usuario.hash_contrasena:
         usuario.hash_contrasena = seg.hash_contrasena(_pedir_contrasena())
-    usuario.rol = "admin"
+    if not usuario.es_admin:
+        usuario.rol = "admin"
+        db.flush()
+        # Sin autor: se hizo desde el servidor, no desde el panel.
+        auditoria.anotar(db, None, "nombrar_admin_consola", usuario.id)
     db.commit()
     return f"{direccion} ya puede entrar al panel."
 
@@ -59,6 +63,7 @@ def quitar(db: Session, direccion: str) -> str:
         raise ErrorComando("Ese correo no es de un administrador.")
     usuario.rol = "usuario"
     sesiones.revocar_todas(db, usuario.id)
+    auditoria.anotar(db, None, "quitar_admin_consola", usuario.id)
     db.commit()
     return f"{usuario.correo} ya no es administrador."
 

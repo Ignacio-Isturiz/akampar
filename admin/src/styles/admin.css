@@ -469,6 +469,41 @@ ul {
   display: none;
 }
 
+/* Actividad: hora, frase completa y tema; agrupada por día. */
+.dia h2 {
+  margin: 18px 0 8px;
+  font-size: 0.95rem;
+}
+
+.movimiento {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 14px 16px;
+}
+
+.movimiento p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 599px) {
+  .movimiento {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .movimiento p {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .movimiento .marca {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+
 .avatar {
   display: grid;
   flex: none;

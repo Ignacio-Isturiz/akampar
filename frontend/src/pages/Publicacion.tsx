@@ -68,6 +68,7 @@ export function Publicacion() {
               </div>
             )}
             <BotonFavorito id={d.id} className="galeria__favorito" />
+            {!propia && <ReportarPublicacion id={d.id} className="producto__favorito galeria__reportar" />}
             {fotos[indice] && <Imagen key={fotos[indice]} src={fotos[indice]} alt={`${d.titulo}, foto ${indice + 1} de ${fotos.length}`} width={800} height={600} prioridad />}
 
             {fotos.length > 1 && (
@@ -140,7 +141,6 @@ export function Publicacion() {
       <section className="detalle__descripcion" aria-labelledby="desc-t">
         <h2 id="desc-t">Descripción</h2>
         <p>{d.descripcion}</p>
-        {!propia && <ReportarPublicacion id={d.id} />}
       </section>
     </div>
   )
