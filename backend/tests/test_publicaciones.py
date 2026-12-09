@@ -421,12 +421,25 @@ def test_panel_lista_filtra_y_cuenta_reportes(cliente, surtido, panel, ana, buzo
     assert cliente.get(f"{PANEL}/publicaciones?situacion=oculta", headers=cabecera).json()["total"] == 0
 
 
-def test_ocultar_y_mostrar_dejan_auditoria_y_quitan_del_listado(cliente, surtido, panel, ana, db):
+MOTIVO = {"motivo": "Vende una réplica"}
+
+
+def test_ocultar_y_mostrar_dejan_auditoria_y_quitan_del_listado(cliente, surtido, panel, ana, db, buzon):
     cabecera = autorizacion(panel)
     ruta = f"{PANEL}/publicaciones/{surtido['Bicicleta MTB']}/ocultar"
 
-    assert cliente.post(ruta, headers=cabecera).status_code == 204
+    assert cliente.post(ruta, headers=cabecera).status_code == 422  # sin motivo
+    enviados = len(buzon)
+    assert cliente.post(ruta, json=MOTIVO, headers=cabecera).status_code == 204
     assert "Bicicleta MTB" not in titulos(cliente.get(BASE))
+    # El vendedor recibe el motivo por correo y lo ve en «Mis publicaciones»
+    assert [(d, m.asunto) for d, m in buzon[enviados:]] == [
+        ("ana@correo.com", "Ocultamos una de tus publicaciones en Akampar")
+    ]
+    assert "Vende una réplica" in buzon[-1][1].texto
+    mias = {m["titulo"]: m for m in cliente.get(f"{CUENTA}/publicaciones", headers=cabecera_de(ana)).json()}
+    assert mias["Bicicleta MTB"]["motivoOcultacion"] == "Vende una réplica"
+    assert mias["Casco de ruta"]["motivoOcultacion"] is None
     assert cliente.get(f"{BASE}/{surtido['Bicicleta MTB']}").status_code == 404
     # El dueño no puede revertirlo
     asi = cliente.patch(
@@ -438,12 +451,13 @@ def test_ocultar_y_mostrar_dejan_auditoria_y_quitan_del_listado(cliente, surtido
     assert cliente.delete(ruta, headers=cabecera).status_code == 204  # repetir no falla
     assert "Bicicleta MTB" in titulos(cliente.get(BASE))
     assert [a.accion for a in db.query(Auditoria)][-2:] == ["ocultar_publicacion", "mostrar_publicacion"]
-    assert cliente.post(f"{PANEL}/publicaciones/nada/ocultar", headers=cabecera).status_code == 404
+    assert db.get(Publicacion, surtido["Bicicleta MTB"]).motivo_ocultacion is None
+    assert cliente.post(f"{PANEL}/publicaciones/nada/ocultar", json=MOTIVO, headers=cabecera).status_code == 404
 
 
 def test_panel_ve_la_actividad_de_usuarios_y_las_acciones_del_equipo(cliente, surtido, panel):
     cabecera = autorizacion(panel)
-    cliente.post(f"{PANEL}/publicaciones/{surtido['Bicicleta MTB']}/ocultar", headers=cabecera)
+    cliente.post(f"{PANEL}/publicaciones/{surtido['Bicicleta MTB']}/ocultar", json=MOTIVO, headers=cabecera)
 
     actividad = cliente.get(f"{PANEL}/actividad?porPagina=2", headers=cabecera).json()
     auditoria = cliente.get(f"{PANEL}/auditoria", headers=cabecera).json()
@@ -523,7 +537,8 @@ def test_panel_lista_y_descarta_reportes(cliente, buzon, surtido, panel, db):
     pendientes = cliente.get(f"{PANEL}/reportes", headers=cabecera).json()
     assert pendientes["total"] == 1
     reporte = pendientes["items"][0]
-    assert [reporte["motivo"], reporte["publicacion"]["titulo"], reporte["vendedor"]["nombre"]] == [
+    assert [reporte["tipo"], reporte["motivo"], reporte["publicacion"]["titulo"], reporte["vendedor"]["nombre"]] == [
+        "publicacion",
         "fraude",
         "Casco de ruta",
         "Ana Pérez",
@@ -546,9 +561,9 @@ def test_ocultar_desde_un_reporte_resuelve_todos_los_de_la_publicacion(cliente, 
         _reportar(cliente, buzon, surtido, "Casco de ruta", correo)
     cabecera = autorizacion(panel)
     reporte = cliente.get(f"{PANEL}/reportes", headers=cabecera).json()["items"][0]
-    respuesta = cliente.post(
-        f"{PANEL}/reportes/{reporte['id']}/resolucion", json={"accion": "ocultar"}, headers=cabecera
-    )
+    ruta = f"{PANEL}/reportes/{reporte['id']}/resolucion"
+    assert cliente.post(ruta, json={"accion": "ocultar"}, headers=cabecera).json()["codigo"] == "motivo_faltante"
+    respuesta = cliente.post(ruta, json={"accion": "ocultar", **MOTIVO}, headers=cabecera)
     assert respuesta.status_code == 204
     assert cliente.get(f"{PANEL}/reportes", headers=cabecera).json()["total"] == 0
     assert "Casco de ruta" not in titulos(cliente.get(BASE))

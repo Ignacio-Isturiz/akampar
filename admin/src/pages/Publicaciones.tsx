@@ -130,9 +130,10 @@ function Eliminacion({ publicacion: p, onCerrar, onCambio }: Props) {
 
 function Moderacion({ publicacion: p, onCerrar, onCambio }: Props) {
   const [paso, setPaso] = useState<'ver' | 'editar' | 'eliminar'>('ver')
+  const [motivo, setMotivo] = useState('')
   const oculta = p.situacion === 'oculta'
   const guardar = async () => {
-    await (oculta ? api.mostrar(p.id) : api.ocultar(p.id))
+    await (oculta ? api.mostrar(p.id) : api.ocultar(p.id, motivo))
     onCambio()
   }
   if (paso === 'editar') return <EdicionPublicacion id={p.id} onCerrar={onCerrar} onCambio={onCambio} />
@@ -166,6 +167,13 @@ function Moderacion({ publicacion: p, onCerrar, onCambio }: Props) {
           ? 'Hoy nadie la ve. Al mostrarla vuelve a aparecer en las búsquedas.'
           : 'Deja de verse en las búsquedas y el vendedor la sigue viendo en su perfil. Queda registrado quién la ocultó.'}
       </p>
+      {!oculta && (
+        <label className="campo">
+          Por qué se oculta
+          <span className="nota">{p.vendedor.nombre} lo verá en la app y le llegará por correo.</span>
+          <textarea required minLength={3} maxLength={300} rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+        </label>
+      )}
       <button type="button" className="enlace" onClick={() => setPaso('editar')}>
         Editar publicación
       </button>

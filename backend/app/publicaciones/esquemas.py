@@ -76,9 +76,20 @@ class CambioSituacion(Esquema):
 MotivoReporte = Literal["fraude", "prohibido", "falsificado", "enganoso", "ofensivo", "spam", "otro"]
 
 
+MotivoReporteUsuario = Literal["acoso", "estafa", "suplantacion", "ofensivo", "spam", "otro"]
+
+# Texto libre opcional de quien reporta. Vacío cuenta como «sin detalle».
+DetalleReporte = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
+
+
 class NuevoReporte(Esquema):
     motivo: MotivoReporte
-    detalle: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
+    detalle: DetalleReporte = None
+
+
+class NuevoReporteUsuario(Esquema):
+    motivo: MotivoReporteUsuario
+    detalle: DetalleReporte = None
 
 
 Orden = Literal["relevantes", "recientes", "menor", "mayor"]
@@ -145,6 +156,19 @@ class Detalle(Tarjeta):
 class Mia(Tarjeta):
     situacion: Situacion
     precio_minimo: int
+    # Solo si el equipo la ocultó: por qué, para mostrárselo al vendedor.
+    motivo_ocultacion: str | None = None
+
+
+class PerfilPublico(Esquema):
+    """Lo que cualquiera ve de un vendedor: sin correo ni teléfono."""
+
+    id: str
+    nombre: str
+    ciudad: str | None
+    foto: str | None
+    desde: datetime
+    publicaciones: list[Tarjeta]
 
 
 class FotoEditable(Esquema):
@@ -346,13 +370,16 @@ class PublicacionReportada(Esquema):
 
 class ReportePanel(Esquema):
     id: str
+    # «publicacion»: se reportó una publicación (`publicacion` viene llena) · «usuario»: una persona.
+    tipo: Literal["publicacion", "usuario"]
     motivo: str
     detalle: str | None
     creado_en: datetime
     resuelto_en: datetime | None
     resolucion: str | None
-    publicacion: PublicacionReportada
+    publicacion: PublicacionReportada | None
     reportante: Persona | None
+    # El dueño de la publicación o la persona reportada.
     vendedor: Persona
 
 
@@ -363,8 +390,21 @@ class PaginaReportes(Esquema):
     por_pagina: int
 
 
+MotivoModeracion = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=300)]
+
+
+class Ocultacion(Esquema):
+    """Por qué el equipo oculta una publicación. Se le muestra y se le envía al vendedor."""
+
+    motivo: MotivoModeracion
+
+
 class Resolucion(Esquema):
-    """descartar: el reporte no procede · ocultar: se oculta la publicación · suspender: además, la cuenta."""
+    """descartar: el reporte no procede · ocultar: se oculta la publicación · suspender: además, la cuenta.
+
+    Ocultar y suspender exigen motivo: se le muestra a la persona afectada. A un usuario reportado
+    solo se le puede descartar o suspender.
+    """
 
     accion: Literal["descartar", "ocultar", "suspender"]
     motivo: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=300)] | None = None

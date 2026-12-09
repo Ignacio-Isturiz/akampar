@@ -32,7 +32,22 @@ export type Detalle = Tarjeta & {
   entrega: Entrega
   vendedor: { id: string; nombre: string; ciudad: string | null; foto?: string | null }
 }
-export type Mia = Tarjeta & { situacion: Situacion; precioMinimo: number }
+export type Mia = Tarjeta & {
+  situacion: Situacion
+  precioMinimo: number
+  /** Solo si el equipo la ocultó: por qué. */
+  motivoOcultacion?: string | null
+}
+/** Lo que cualquiera ve de un vendedor: sin correo ni teléfono. */
+export type PerfilPublico = {
+  id: string
+  nombre: string
+  ciudad: string | null
+  foto: string | null
+  /** Fecha ISO en que creó la cuenta. */
+  desde: string
+  publicaciones: Tarjeta[]
+}
 /** Una opción de filtro con cuántas publicaciones hay si se elige (contando los demás filtros puestos). */
 export type OpcionFaceta = { valor: string; texto: string; cantidad: number }
 export type FacetaAtributo = { clave: string; nombre: string; opciones: OpcionFaceta[] }
@@ -351,11 +366,34 @@ export const MOTIVOS_REPORTE: { valor: MotivoReporte; texto: string }[] = [
   { valor: 'otro', texto: 'Otro motivo' },
 ]
 
-export const reportarPublicacion = (id: string, motivo: MotivoReporte, detalle?: string) =>
-  apiConSesion<void>(`/api/v1/publicaciones/${encodeURIComponent(id)}/reportes`, {
+export type MotivoReporteUsuario = 'acoso' | 'estafa' | 'suplantacion' | 'ofensivo' | 'spam' | 'otro'
+
+/** Motivos para reportar a una persona. Iguales a los del backend. */
+export const MOTIVOS_REPORTE_USUARIO: { valor: MotivoReporteUsuario; texto: string }[] = [
+  { valor: 'acoso', texto: 'Acoso, insultos o amenazas' },
+  { valor: 'estafa', texto: 'Intento de estafa' },
+  { valor: 'suplantacion', texto: 'Se hace pasar por otra persona' },
+  { valor: 'ofensivo', texto: 'Perfil con contenido ofensivo' },
+  { valor: 'spam', texto: 'Spam o publicidad' },
+  { valor: 'otro', texto: 'Otro motivo' },
+]
+
+/** Lo que escribe quien reporta: opcional y con el mismo tope que el backend. */
+export const MAX_DETALLE_REPORTE = 300
+
+const enviarReporte = (ruta: string, motivo: string, detalle?: string) =>
+  apiConSesion<void>(ruta, {
     method: 'POST',
     body: JSON.stringify({ motivo, detalle: detalle?.trim() || undefined }),
   })
+
+export const reportarPublicacion = (id: string, motivo: MotivoReporte, detalle?: string) =>
+  enviarReporte(`/api/v1/publicaciones/${encodeURIComponent(id)}/reportes`, motivo, detalle)
+
+export const reportarUsuario = (id: string, motivo: MotivoReporteUsuario, detalle?: string) =>
+  enviarReporte(`/api/v1/vendedores/${encodeURIComponent(id)}/reportes`, motivo, detalle)
+
+export const perfilVendedor = (id: string) => api<PerfilPublico>(`/api/v1/vendedores/${encodeURIComponent(id)}`)
 
 export const ACCIONES: Record<string, string> = {
   publicar: 'Publicaste',

@@ -3,6 +3,7 @@
 Cada acción queda en la auditoría. Las fotos borradas se quitan del almacenamiento después de confirmar.
 """
 
+from fastapi import BackgroundTasks
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, aliased
 
@@ -10,7 +11,7 @@ from app.catalogo.modelos import Atributo, Categoria
 from app.core import almacenamiento
 from app.core.errors import ErrorApi
 from app.core.security import ahora
-from app.identidad import auditoria, usuarios_admin
+from app.identidad import auditoria, avisos, usuarios_admin
 from app.identidad.modelos import Usuario
 from app.publicaciones import esquemas, servicio
 from app.publicaciones.modelos import Foto, Publicacion, Reporte
@@ -112,11 +113,13 @@ def listar_reportes(db: Session, filtro: esquemas.FiltroReportes) -> esquemas.Pa
     if filtro.estado == "resueltos":
         condiciones.append(Reporte.resuelto_en.is_not(None))
     total = db.scalar(select(func.count()).select_from(Reporte).where(*condiciones))
-    reportante, vendedor = aliased(Usuario), aliased(Usuario)
+    reportante, afectado = aliased(Usuario), aliased(Usuario)
+    # El afectado es el dueño de la publicación reportada o la persona reportada.
+    afectado_id = func.coalesce(Publicacion.vendedor_id, Reporte.reportado_id)
     filas = db.execute(
-        select(Reporte, Publicacion, reportante, vendedor)
-        .join(Publicacion, Publicacion.id == Reporte.publicacion_id)
-        .join(vendedor, vendedor.id == Publicacion.vendedor_id)
+        select(Reporte, Publicacion, reportante, afectado)
+        .join(Publicacion, Publicacion.id == Reporte.publicacion_id, isouter=True)
+        .join(afectado, afectado.id == afectado_id)
         .join(reportante, reportante.id == Reporte.usuario_id, isouter=True)
         .where(*condiciones)
         .order_by(Reporte.creado_en.desc(), Reporte.id)
@@ -126,12 +129,13 @@ def listar_reportes(db: Session, filtro: esquemas.FiltroReportes) -> esquemas.Pa
     items = [
         esquemas.ReportePanel(
             id=r.id,
+            tipo="publicacion" if p else "usuario",
             motivo=r.motivo,
             detalle=r.detalle,
             creado_en=r.creado_en,
             resuelto_en=r.resuelto_en,
             resolucion=r.resolucion,
-            publicacion=esquemas.PublicacionReportada(id=p.id, titulo=p.titulo, situacion=p.situacion),
+            publicacion=esquemas.PublicacionReportada(id=p.id, titulo=p.titulo, situacion=p.situacion) if p else None,
             reportante=esquemas.Persona(id=quien.id, nombre=quien.nombre) if quien else None,
             vendedor=esquemas.Persona(id=v.id, nombre=v.nombre),
         )
@@ -140,30 +144,60 @@ def listar_reportes(db: Session, filtro: esquemas.FiltroReportes) -> esquemas.Pa
     return esquemas.PaginaReportes(items=items, total=total, pagina=filtro.pagina, por_pagina=filtro.por_pagina)
 
 
+def ocultar(
+    db: Session, admin: Usuario, p: Publicacion, motivo: str, tareas: BackgroundTasks, avisar: bool = True
+) -> None:
+    """Deja de mostrarse y el dueño no puede revertirlo. Se le muestra el motivo; si `avisar`, también por correo."""
+    if p.situacion == "oculta" and p.motivo_ocultacion == motivo:
+        return
+    p.situacion = "oculta"
+    p.motivo_ocultacion = motivo
+    auditoria.anotar(db, admin.id, "ocultar_publicacion", p.id)
+    if avisar:
+        vendedor = db.get(Usuario, p.vendedor_id)
+        avisos.publicacion_oculta(db, tareas, vendedor.correo, p.titulo, motivo)
+
+
+def mostrar(db: Session, admin: Usuario, p: Publicacion) -> None:
+    if p.situacion == "oculta":
+        p.situacion = "activa"
+        p.motivo_ocultacion = None
+        auditoria.anotar(db, admin.id, "mostrar_publicacion", p.id)
+
+
 _RESULTADO = {"descartar": "descartado", "ocultar": "oculta", "suspender": "suspendido"}
 
 
-def resolver(db: Session, admin: Usuario, reporte_id: str, datos: esquemas.Resolucion) -> None:
-    reporte = db.get(Reporte, reporte_id)
+def _validar(reporte: Reporte | None, datos: esquemas.Resolucion) -> Reporte:
     if not reporte:
         raise ErrorApi(404, "No encontramos ese reporte.", "no_existe")
     if reporte.resuelto_en:
         raise ErrorApi(409, "Este reporte ya se resolvió.", "ya_resuelto")
-    if datos.accion == "suspender" and not datos.motivo:
-        raise ErrorApi(422, "Escribe el motivo de la suspensión.", "motivo_faltante")
-    p = db.get(Publicacion, reporte.publicacion_id)
+    if datos.accion == "ocultar" and not reporte.publicacion_id:
+        raise ErrorApi(422, "A un usuario se le suspende la cuenta; ocultar es para publicaciones.", "accion_invalida")
+    if datos.accion != "descartar" and not datos.motivo:
+        quien = "la suspensión" if datos.accion == "suspender" else "por qué se oculta"
+        raise ErrorApi(422, f"Escribe el motivo de {quien}: se le mostrará a la persona.", "motivo_faltante")
+    return reporte
+
+
+def resolver(db: Session, admin: Usuario, reporte_id: str, datos: esquemas.Resolucion, tareas: BackgroundTasks) -> None:
+    """Ocultar resuelve todos los reportes pendientes de la publicación; suspender, además, los de la persona."""
+    reporte = _validar(db.get(Reporte, reporte_id), datos)
     marca = {"resuelto_en": ahora(), "resolucion": _RESULTADO[datos.accion], "resuelto_por": admin.id}
+    pendientes = update(Reporte).where(Reporte.resuelto_en.is_(None))
+    p = db.get(Publicacion, reporte.publicacion_id) if reporte.publicacion_id else None
+    afectado_id = p.vendedor_id if p else reporte.reportado_id
     if datos.accion == "descartar":
-        db.execute(update(Reporte).where(Reporte.id == reporte.id).values(**marca))
-    else:
-        # Ocultar resuelve todos los reportes pendientes de la publicación, no solo este.
-        pendientes = update(Reporte).where(Reporte.publicacion_id == p.id, Reporte.resuelto_en.is_(None))
-        db.execute(pendientes.values(**marca))
-        if p.situacion != "oculta":
-            p.situacion = "oculta"
-            auditoria.anotar(db, admin.id, "ocultar_publicacion", p.id)
+        db.execute(pendientes.where(Reporte.id == reporte.id).values(**marca))
+    if p and datos.accion != "descartar":
+        db.execute(pendientes.where(Reporte.publicacion_id == p.id).values(**marca))
+        # Al suspender, el correo de la suspensión ya explica todo: no se envían dos.
+        ocultar(db, admin, p, datos.motivo, tareas, avisar=datos.accion == "ocultar")
+    if datos.accion == "suspender":
+        db.execute(pendientes.where(Reporte.reportado_id == afectado_id).values(**marca))
     auditoria.anotar(db, admin.id, f"reporte_{_RESULTADO[datos.accion]}", reporte.id)
     if datos.accion == "suspender":
-        usuarios_admin.suspender(db, admin, p.vendedor_id, datos.motivo)  # confirma todo junto
+        usuarios_admin.suspender(db, admin, afectado_id, datos.motivo, tareas)  # confirma todo junto
     else:
         db.commit()

@@ -2,11 +2,10 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, BackgroundTasks, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.identidad import auditoria
 from app.identidad.modelos import Usuario
 from app.identidad.rutas import Db
 from app.identidad.rutas_admin import Admin
@@ -73,26 +72,20 @@ def reportes(db: Db, _: Admin, filtro: Annotated[esquemas.FiltroReportes, Query(
 
 
 @router.post("/reportes/{reporte_id}/resolucion", status_code=204)
-def resolver(reporte_id: str, datos: esquemas.Resolucion, db: Db, admin: Admin) -> None:
-    moderacion.resolver(db, admin, reporte_id, datos)
+def resolver(reporte_id: str, datos: esquemas.Resolucion, db: Db, admin: Admin, tareas: BackgroundTasks) -> None:
+    moderacion.resolver(db, admin, reporte_id, datos, tareas)
 
 
 @router.post("/publicaciones/{publicacion_id}/ocultar", status_code=204)
-def ocultar(publicacion_id: str, db: Db, admin: Admin) -> None:
-    p = _publicacion(db, publicacion_id)
-    if p.situacion != "oculta":
-        p.situacion = "oculta"
-        auditoria.anotar(db, admin.id, "ocultar_publicacion", p.id)
-        db.commit()
+def ocultar(publicacion_id: str, datos: esquemas.Ocultacion, db: Db, admin: Admin, tareas: BackgroundTasks) -> None:
+    moderacion.ocultar(db, admin, _publicacion(db, publicacion_id), datos.motivo, tareas)
+    db.commit()
 
 
 @router.delete("/publicaciones/{publicacion_id}/ocultar", status_code=204)
 def mostrar(publicacion_id: str, db: Db, admin: Admin) -> None:
-    p = _publicacion(db, publicacion_id)
-    if p.situacion == "oculta":
-        p.situacion = "activa"
-        auditoria.anotar(db, admin.id, "mostrar_publicacion", p.id)
-        db.commit()
+    moderacion.mostrar(db, admin, _publicacion(db, publicacion_id))
+    db.commit()
 
 
 @router.get("/actividad")

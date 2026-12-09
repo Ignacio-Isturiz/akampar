@@ -25,7 +25,9 @@ export function listarPublicaciones(q: string, situacion: Filtro, pagina: number
 
 const rutaOcultar = (id: string) => `/publicaciones/${encodeURIComponent(id)}/ocultar`
 
-export const ocultar = (id: string) => conSesion<void>(rutaOcultar(id), { method: 'POST' })
+/** El motivo lo ve el vendedor en la app y le llega por correo. */
+export const ocultar = (id: string, motivo: string) =>
+  conSesion<void>(rutaOcultar(id), { method: 'POST', body: JSON.stringify({ motivo: motivo.trim() }) })
 export const mostrar = (id: string) => conSesion<void>(rutaOcultar(id), { method: 'DELETE' })
 
 export type Estado = 'Como nuevo' | 'Buen estado' | 'Usado' | 'Para reparar'

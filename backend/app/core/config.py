@@ -38,6 +38,8 @@ class Ajustes:
     recorte_tamano: str = "medium"
     groq_clave: str = ""  # GROQ_API_KEY: autorrelleno de «Publicar» con IA
     groq_modelo: str = "qwen/qwen3.8-27b"  # GROQ_MODEL: debe aceptar imágenes y modo JSON
+    url_panel: str = ""  # PANEL_URL: enlace a los reportes en los correos a los administradores
+    correo_soporte: str = "akampar@akampar.com"  # SUPPORT_EMAIL: a dónde escribir si una sanción es un error
     # Solo desarrollo: permite repetir flujos (recuperar contraseña, ingresar) sin chocar con los límites.
     limites_apagados: bool = False
 
@@ -89,5 +91,7 @@ def ajustes() -> Ajustes:
         recorte_tamano=os.getenv("RECORTE_TAMANO", "medium").strip() or "medium",
         groq_clave=os.getenv("GROQ_API_KEY", "").strip(),
         groq_modelo=os.getenv("GROQ_MODEL", "").strip() or "qwen/qwen3.8-27b",
+        url_panel=os.getenv("PANEL_URL", "").strip().rstrip("/"),
+        correo_soporte=os.getenv("SUPPORT_EMAIL", "").strip() or "akampar@akampar.com",
         limites_apagados=os.getenv("LIMITES_APAGADOS") == "1" and os.getenv("APP_ENV", "development") != "production",
     )

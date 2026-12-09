@@ -1,5 +1,6 @@
 import { api, ApiError } from './api'
 import { aplicarSesion, apiConSesion, olvidarTokens, tipoCliente, type RespuestaSesion } from './sesionApi'
+import { avisarSiSuspendida } from './suspension'
 
 /** Servicio de cuentas: las pantallas solo hablan con estas funciones. */
 
@@ -38,7 +39,12 @@ export const CORREO_NO_VERIFICADO = 'correo_no_verificado'
 const enviar = <T>(path: string, datos: object) => api<T>(path, { method: 'POST', body: JSON.stringify(datos) })
 
 async function abrirSesion(path: string, datos: object): Promise<Usuario> {
-  return aplicarSesion(await enviar<RespuestaSesion>(path, { ...datos, cliente: tipoCliente() }))
+  try {
+    return await aplicarSesion(await enviar<RespuestaSesion>(path, { ...datos, cliente: tipoCliente() }))
+  } catch (e) {
+    avisarSiSuspendida(e) // una cuenta suspendida ve el motivo en un aviso, además del error
+    throw e
+  }
 }
 
 export function iniciarSesion(correo: string, contrasena: string): Promise<Usuario> {

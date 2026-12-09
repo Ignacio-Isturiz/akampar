@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 
 
 class ErrorApi(Exception):
-    def __init__(self, status: int, mensaje: str, codigo: str | None = None, **extra: str | int):
+    def __init__(self, status: int, mensaje: str, codigo: str | None = None, **extra: str | int | None):
         super().__init__(mensaje)
         self.status = status
         self.cuerpo = {"detail": mensaje, "codigo": codigo, **extra}

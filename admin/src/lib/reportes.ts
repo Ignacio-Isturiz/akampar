@@ -6,13 +6,27 @@ export type Accion = 'descartar' | 'ocultar' | 'suspender'
 
 export type Reporte = {
   id: string
-  motivo: 'fraude' | 'prohibido' | 'falsificado' | 'enganoso' | 'ofensivo' | 'spam' | 'otro'
+  /** Se reportó una publicación (`publicacion` viene llena) o una persona. */
+  tipo: 'publicacion' | 'usuario'
+  motivo:
+    | 'fraude'
+    | 'prohibido'
+    | 'falsificado'
+    | 'enganoso'
+    | 'ofensivo'
+    | 'spam'
+    | 'otro'
+    | 'acoso'
+    | 'estafa'
+    | 'suplantacion'
+  /** Lo que escribió quien reportó (opcional). */
   detalle: string | null
   creadoEn: string
   resueltoEn: string | null
   resolucion: 'descartado' | 'oculta' | 'suspendido' | null
-  publicacion: { id: string; titulo: string; situacion: Situacion }
+  publicacion: { id: string; titulo: string; situacion: Situacion } | null
   reportante: { id: string; nombre: string } | null
+  /** El dueño de la publicación o la persona reportada. */
   vendedor: { id: string; nombre: string }
 }
 
@@ -24,6 +38,25 @@ export const MOTIVOS: Record<Reporte['motivo'], string> = {
   ofensivo: 'Contenido ofensivo',
   spam: 'Spam o repetida',
   otro: 'Otro motivo',
+  acoso: 'Acoso o amenazas',
+  estafa: 'Intento de estafa',
+  suplantacion: 'Suplanta a otra persona',
+}
+
+/** Qué se reportó, en una línea: el título de la publicación o el nombre de la persona. */
+export const objetoDe = (r: Reporte) => r.publicacion?.titulo ?? `Usuario: ${r.vendedor.nombre}`
+
+/** Lo que se puede hacer con un reporte: a una persona no se le oculta nada, se le suspende. */
+export const ACCIONES: Record<Reporte['tipo'], [Accion, string, string][]> = {
+  publicacion: [
+    ['descartar', 'Descartar', 'El reporte no procede. La publicación sigue igual.'],
+    ['ocultar', 'Ocultar publicación', 'Nadie la ve; se resuelven todos sus reportes pendientes.'],
+    ['suspender', 'Ocultar y suspender al vendedor', 'Además, se cierra su cuenta y sus sesiones.'],
+  ],
+  usuario: [
+    ['descartar', 'Descartar', 'El reporte no procede. La cuenta sigue igual.'],
+    ['suspender', 'Suspender la cuenta', 'Se cierran sus sesiones y sus publicaciones dejan de verse.'],
+  ],
 }
 
 export const RESOLUCIONES: Record<NonNullable<Reporte['resolucion']>, string> = {
@@ -37,9 +70,12 @@ export function listarReportes(estado: EstadoReporte, pagina: number) {
   return conSesion<Pagina<Reporte>>(`/reportes?${consulta}`)
 }
 
-/** Ocultar y suspender resuelven también los demás reportes pendientes de la misma publicación. */
+/**
+ * Ocultar y suspender piden un motivo (lo ve la persona afectada en la app y le llega por correo) y
+ * resuelven también los demás reportes pendientes de la misma publicación o persona.
+ */
 export const resolverReporte = (id: string, accion: Accion, motivo?: string) =>
   conSesion<void>(`/reportes/${encodeURIComponent(id)}/resolucion`, {
     method: 'POST',
-    body: JSON.stringify(motivo ? { accion, motivo } : { accion }),
+    body: JSON.stringify(accion !== 'descartar' && motivo?.trim() ? { accion, motivo: motivo.trim() } : { accion }),
   })
