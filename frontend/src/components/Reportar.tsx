@@ -80,14 +80,14 @@ export function Reportar({ objetivo, className, children }: Props) {
   const cerrar = () => {
     if (!enviando) setPaso('cerrado')
   }
-  // En el paso del texto, Escape y «atrás» vuelven a los motivos (lo escrito se conserva) y un toque
-  // fuera no cierra si ya hay algo escrito.
+  // En el paso del texto, Escape y «atrás» vuelven a los motivos (lo escrito se conserva). Un toque
+  // fuera no cierra si ya hay algo escrito, tampoco en la lista de motivos.
   const retroceder = () => {
     if (paso !== 'detalle') cerrar()
     else if (!enviando) setPaso('motivos')
   }
   const alTocarFuera = () => {
-    if (paso !== 'detalle' || !detalle.trim()) cerrar()
+    if (paso === 'gracias' || !detalle.trim()) cerrar()
   }
   const elegir = (m: Motivo) => {
     setMotivo(m)
