@@ -977,3 +977,25 @@
     font-size: 44px;
   }
 }
+
+/* Color del artículo: muestra + nombre (no depende solo del color). */
+.publicar__colores {
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 2px 0;
+  overflow: visible;
+}
+
+.publicar__muestra {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(20 32 26 / 0.2);
+}
+
+.publicar__quitar-color {
+  font: inherit;
+  font-weight: 700;
+  color: var(--liquen);
+}

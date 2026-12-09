@@ -6,7 +6,7 @@ from fastapi import APIRouter, Query, Request, Response
 
 from app.core.cache import respuesta_cacheable
 from app.identidad.rutas import Actual, Db
-from app.publicaciones import esquemas, servicio
+from app.publicaciones import busqueda, esquemas, servicio
 
 SEGUNDOS_CACHE = 30
 
@@ -17,6 +17,20 @@ propias = APIRouter(prefix="/api/v1/cuenta", tags=["mis publicaciones"])
 @publico.get("", response_model=esquemas.PaginaPublicaciones)
 def listar(request: Request, db: Db, filtro: Annotated[esquemas.FiltroPublicaciones, Query()]) -> Response:
     return respuesta_cacheable(request, servicio.listar(db, filtro), SEGUNDOS_CACHE)
+
+
+# Antes de «/{publicacion_id}»: si no, «sugerencias» se tomaría como un id.
+@publico.get("/sugerencias", response_model=esquemas.Sugerencias)
+def sugerencias(request: Request, db: Db, pedido: Annotated[esquemas.PedidoSugerencias, Query()]) -> Response:
+    """Mientras se escribe en el buscador. Se pide con pausa entre teclas y queda en caché."""
+    return respuesta_cacheable(request, busqueda.sugerencias(db, pedido.q), SEGUNDOS_CACHE)
+
+
+@publico.get("/valores", response_model=esquemas.ValoresUsados)
+def valores(request: Request, db: Db, pedido: Annotated[esquemas.PedidoValores, Query()]) -> Response:
+    """Valores ya usados de un dato de la ficha (la marca), para autocompletar al publicar."""
+    usados = esquemas.ValoresUsados(valores=busqueda.valores_usados(db, pedido.atributo, pedido.q))
+    return respuesta_cacheable(request, usados, SEGUNDOS_CACHE)
 
 
 @publico.get("/{publicacion_id}", response_model=esquemas.Detalle)

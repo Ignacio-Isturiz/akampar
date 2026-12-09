@@ -14,6 +14,11 @@ from app.identidad.esquemas import FotoFirmada as FotoFirmada
 Estado = Literal["Como nuevo", "Buen estado", "Usado", "Para reparar"]
 Entrega = Literal["persona", "envio", "ambas"]
 Situacion = Literal["activa", "pausada", "vendida", "oculta"]
+# Paleta fija del filtro de color. Mismos valores que `COLORES` en `frontend/src/data/busqueda.ts`.
+Color = Literal[
+    "Negro", "Blanco", "Gris", "Azul", "Rojo", "Verde", "Amarillo",
+    "Naranja", "Rosado", "Morado", "Café", "Beige", "Multicolor",
+]  # fmt: skip
 MAX_FOTOS = 10
 MAX_PRECIO = 999_999_999
 
@@ -55,6 +60,7 @@ class PublicacionNueva(Esquema):
     acepta_ofertas: bool
     precio_minimo: Annotated[int, Field(ge=0, le=MAX_PRECIO)] = 0
     entrega: Entrega
+    color: Color | None = None
     # Nombre de la ciudad tal como la muestra la app; sin él se usa la del perfil.
     ciudad: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)] | None = None
     fotos: Annotated[list[str], Field(min_length=1, max_length=MAX_FOTOS)]
@@ -75,6 +81,9 @@ class NuevoReporte(Esquema):
     detalle: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
 
 
+Orden = Literal["relevantes", "recientes", "menor", "mayor"]
+
+
 class FiltroPublicaciones(Esquema):
     q: Annotated[str, Field(max_length=80)] = ""
     categoria: Annotated[str, Field(max_length=130)] = ""
@@ -85,10 +94,16 @@ class FiltroPublicaciones(Esquema):
     envio: bool = False
     ofertas: bool = False
     ciudad: Annotated[str, Field(max_length=80)] = ""
+    colores: Annotated[str, Field(max_length=200)] = ""  # separados por comas
+    # Datos de la ficha: «clave:valor1,valor2» (valores en forma normal, como los da la faceta).
+    atr: Annotated[list[Annotated[str, Field(max_length=300)]], Field(max_length=10)] = []
     ids: Annotated[str, Field(max_length=2000)] = ""  # separados por comas (favoritos)
-    orden: Literal["recientes", "menor", "mayor"] = "recientes"
+    # «relevantes» sin texto buscado equivale a «recientes».
+    orden: Orden = "recientes"
     pagina: Annotated[int, Field(ge=1, le=100_000)] = 1
     por_pagina: Annotated[int, Field(ge=1, le=48)] = 24
+    # Pide además los conteos de cada filtro (la pantalla Buscar); el Inicio y Favoritos no los necesitan.
+    facetas: bool = False
 
 
 class Tarjeta(Esquema):
@@ -152,9 +167,32 @@ class Editable(Esquema):
     acepta_ofertas: bool
     precio_minimo: int
     entrega: Entrega
+    color: str | None
     ciudad: str
     fotos: list[FotoEditable]
     recorte: str | None
+
+
+class OpcionFaceta(Esquema):
+    valor: str  # lo que viaja en el filtro
+    texto: str  # lo que ve la persona
+    cantidad: int
+
+
+class FacetaAtributo(Esquema):
+    clave: str
+    nombre: str
+    opciones: list[OpcionFaceta]
+
+
+class Facetas(Esquema):
+    """Cuántas publicaciones hay con cada opción, contando con los demás filtros ya puestos."""
+
+    categorias: list[OpcionFaceta]
+    subcategorias: list[OpcionFaceta]
+    ciudades: list[OpcionFaceta]
+    colores: list[OpcionFaceta]
+    atributos: list[FacetaAtributo]
 
 
 class PaginaPublicaciones(Esquema):
@@ -162,6 +200,44 @@ class PaginaPublicaciones(Esquema):
     total: int
     pagina: int
     por_pagina: int
+    # El texto buscado tenía un error y se buscó esto en su lugar («bisicleta» → «bicicleta»).
+    correccion: str | None = None
+    facetas: Facetas | None = None
+
+
+class PedidoSugerencias(Esquema):
+    q: Annotated[str, Field(max_length=80)] = ""
+
+
+class CategoriaSugerida(Esquema):
+    categoria: str
+    subcategoria: str | None
+    ruta: str  # «Ciclismo › Bicicletas»
+
+
+class PublicacionSugerida(Esquema):
+    id: str
+    titulo: str
+    precio: int
+    foto: str | None
+
+
+class Sugerencias(Esquema):
+    """Lo que se ofrece mientras la persona escribe; todo sale de lo publicado de verdad."""
+
+    busquedas: list[str]
+    categorias: list[CategoriaSugerida]
+    publicaciones: list[PublicacionSugerida]
+    correccion: str | None = None
+
+
+class PedidoValores(Esquema):
+    atributo: Annotated[str, Field(min_length=1, max_length=36)]
+    q: Annotated[str, Field(max_length=80)] = ""
+
+
+class ValoresUsados(Esquema):
+    valores: list[str]
 
 
 class ItemActividad(Esquema):

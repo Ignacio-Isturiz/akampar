@@ -2,11 +2,13 @@
 
 from datetime import datetime
 
-from sqlalchemy import JSON, BigInteger, ForeignKey, Index, String, UniqueConstraint, false
+from sqlalchemy import JSON, BigInteger, ForeignKey, Index, String, Text, UniqueConstraint, delete, event, false, insert
+from sqlalchemy import inspect as inspeccionar
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, FechaUTC
 from app.core.security import ahora
+from app.core.texto import a_slug, plano
 from app.identidad.modelos import nuevo_id
 
 # Situación de una publicación. «oculta» la pone el panel y el dueño no puede revertirla.
@@ -31,9 +33,64 @@ class Publicacion(Base):
     entrega: Mapped[str] = mapped_column(String(10))
     ciudad: Mapped[str] = mapped_column(String(80), index=True)
     atributos: Mapped[dict[str, str]] = mapped_column(JSON, default=dict)
+    color: Mapped[str | None] = mapped_column(String(20), index=True)
+    # Texto sin tildes ni mayúsculas para buscar; lo calculan los eventos de abajo, nunca a mano.
+    # `busqueda` lleva todo; `titulo_normal` solo título y ficha, que pesan más en la relevancia.
+    busqueda: Mapped[str] = mapped_column(Text, default="")
+    titulo_normal: Mapped[str] = mapped_column(String(600), default="")
     situacion: Mapped[str] = mapped_column(String(10), default="activa")
     creada_en: Mapped[datetime] = mapped_column(FechaUTC, default=ahora)
     actualizada_en: Mapped[datetime] = mapped_column(FechaUTC, default=ahora, onupdate=ahora)
+
+
+class ValorPublicacion(Base):
+    """Un dato de la ficha (marca, talla…) en forma filtrable. Se rehace solo al cambiar la ficha."""
+
+    __tablename__ = "valores_publicacion"
+    __table_args__ = (Index("ix_valores_publicacion_clave_normal", "clave", "normal"),)
+
+    publicacion_id: Mapped[str] = mapped_column(ForeignKey("publicaciones.id", ondelete="CASCADE"), primary_key=True)
+    # La clave del atributo en el catálogo: la misma en todas las categorías que lo usan («marca»).
+    clave: Mapped[str] = mapped_column(String(64), primary_key=True)
+    valor: Mapped[str] = mapped_column(String(80))  # tal como se muestra: «Trek»
+    normal: Mapped[str] = mapped_column(String(80))  # para comparar: «trek»
+
+
+def _textos_de_busqueda(p: Publicacion) -> None:
+    ficha = " ".join((p.atributos or {}).values())
+    p.titulo_normal = plano(f"{p.titulo} {ficha}")[:600]
+    p.busqueda = plano(f"{p.titulo} {ficha} {p.color or ''} {p.descripcion}")
+
+
+def filas_de_valores(publicacion_id: str, atributos: dict[str, str]) -> list[dict]:
+    return [
+        {"publicacion_id": publicacion_id, "clave": a_slug(n)[:64], "valor": v[:80], "normal": plano(v)[:80]}
+        for n, v in atributos.items()
+        if plano(v)
+    ]
+
+
+def _rehacer_valores(conexion, p: Publicacion) -> None:
+    conexion.execute(delete(ValorPublicacion).where(ValorPublicacion.publicacion_id == p.id))
+    if filas := filas_de_valores(p.id, p.atributos or {}):
+        conexion.execute(insert(ValorPublicacion), filas)
+
+
+@event.listens_for(Publicacion, "before_insert")
+@event.listens_for(Publicacion, "before_update")
+def _al_guardar(_mapper, _conexion, p: Publicacion) -> None:
+    _textos_de_busqueda(p)
+
+
+@event.listens_for(Publicacion, "after_insert")
+def _al_crear(_mapper, conexion, p: Publicacion) -> None:
+    _rehacer_valores(conexion, p)
+
+
+@event.listens_for(Publicacion, "after_update")
+def _al_editar(_mapper, conexion, p: Publicacion) -> None:
+    if inspeccionar(p).attrs.atributos.history.has_changes():
+        _rehacer_valores(conexion, p)
 
 
 class Foto(Base):

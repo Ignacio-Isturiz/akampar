@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router'
+import { cerrarConAtras } from '../lib/botonAtras'
 import { MOTIVOS_REPORTE, mensajeDeError, reportarPublicacion, type MotivoReporte } from '../lib/publicaciones'
 import { useSesion } from '../lib/sesion'
 import { destinoSeguro } from '../lib/validacion'
@@ -32,6 +33,7 @@ export function ReportarPublicacion({ id, className }: { id: string; className?:
   const cerrar = () => {
     if (!enviando) setPaso('cerrado')
   }
+  const alAtras = useEffectEvent(() => cerrar())
   const alTeclear = useEffectEvent((e: KeyboardEvent) => {
     if (e.key === 'Escape') cerrar()
   })
@@ -46,7 +48,10 @@ export function ReportarPublicacion({ id, className }: { id: string; className?:
     document.body.style.overflow = 'hidden'
     if (raiz) raiz.inert = true
     document.addEventListener('keydown', alTeclear)
+    // En Android, «atrás» cierra la hoja en vez de salir de la publicación.
+    const quitarAtras = cerrarConAtras(alAtras)
     return () => {
+      quitarAtras()
       document.removeEventListener('keydown', alTeclear)
       if (raiz) raiz.inert = false
       document.body.style.overflow = antes

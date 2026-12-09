@@ -16,7 +16,11 @@ export function Layout() {
   const enChat = pathname === '/chat' || pathname.startsWith('/chat/')
   // Conversación, oferta, publicar y editar: pantalla completa en móvil, sin cabecera ni barra inferior.
   const pantalla = pathname.startsWith('/chat/') || pathname.endsWith('/oferta') || pathname.startsWith('/publicar') || esEdicion(pathname)
-  const clases = ['app', (enBusqueda || enChat) && 'app--buscar', enChat && 'app--chat', pantalla && 'app--pantalla'].filter(Boolean).join(' ')
+  // Detalle de una publicación: en móvil sus acciones van fijas abajo en lugar de la barra de navegación.
+  const enDetalle = /^\/publicacion\/[^/]+\/?$/.test(pathname)
+  const clases = ['app', (enBusqueda || enChat) && 'app--buscar', enChat && 'app--chat', pantalla && 'app--pantalla', enDetalle && 'app--detalle']
+    .filter(Boolean)
+    .join(' ')
   return (
     <div className={clases}>
       <a className="saltar" href="#contenido">

@@ -1,11 +1,21 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Usuario } from '../lib/auth'
 import { SesionContexto } from '../lib/sesion'
 import { ReportarPublicacion } from './ReportarPublicacion'
 
-const { reportarPublicacion } = vi.hoisted(() => ({ reportarPublicacion: vi.fn() }))
+const { reportarPublicacion, atras } = vi.hoisted(() => ({
+  reportarPublicacion: vi.fn(),
+  atras: { cerrar: null as (() => void) | null, quitar: vi.fn() },
+}))
+// «Atrás» de Android: se guarda lo que registró la hoja para pulsarlo desde la prueba.
+vi.mock('../lib/botonAtras', () => ({
+  cerrarConAtras: (cerrar: () => void) => {
+    atras.cerrar = cerrar
+    return atras.quitar
+  },
+}))
 vi.mock('../lib/publicaciones', async (original) => ({
   ...(await original<typeof import('../lib/publicaciones')>()),
   reportarPublicacion,
@@ -91,6 +101,16 @@ describe('ReportarPublicacion', () => {
     fireEvent.click(bandera())
     fireEvent.click(screen.getByRole('dialog').parentElement as HTMLElement)
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('el botón «atrás» de Android cierra la hoja y al cerrar se quita del registro', () => {
+    montar()
+    fireEvent.click(bandera())
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    atras.quitar.mockClear()
+    act(() => atras.cerrar?.())
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(atras.quitar).toHaveBeenCalledOnce()
   })
 
   it('sin sesión lleva a ingresar', () => {

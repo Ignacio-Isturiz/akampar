@@ -45,7 +45,7 @@ export function DialogoCategoria({ actual, padre, onGuardar, onCerrar }: Categor
 
 type AtributoProps = Comunes & { actual?: api.Atributo; categoria: api.Subcategoria }
 
-const VACIO: api.DatosAtributo = { nombre: '', tipo: 'texto', opciones: [], obligatorio: false, activo: true }
+const VACIO: api.DatosAtributo = { nombre: '', tipo: 'texto', opciones: [], obligatorio: false, filtrable: false, activo: true }
 
 function Casilla({ texto, marcada, onCambio }: { texto: string; marcada: boolean; onCambio: (v: boolean) => void }) {
   return (
@@ -102,6 +102,13 @@ export function DialogoAtributo({ actual, categoria, onGuardar, onCerrar }: Atri
         </label>
       )}
       <Casilla texto="Obligatorio al publicar" marcada={datos.obligatorio} onCambio={(obligatorio) => cambiar({ obligatorio })} />
+      <Casilla texto="Usar como filtro en Buscar" marcada={datos.filtrable} onCambio={(filtrable) => cambiar({ filtrable })} />
+      {datos.filtrable && (
+        <span className="nota">
+          Quien busque en {categoria.nombre} podrá filtrar por este dato y verá cuántas publicaciones tiene cada valor.
+          Úsalo en datos que se repiten, como Marca o Talla.
+        </span>
+      )}
       <Casilla texto="Activo" marcada={datos.activo} onCambio={(activo) => cambiar({ activo })} />
     </Dialogo>
   )

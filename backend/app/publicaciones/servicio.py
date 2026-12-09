@@ -3,17 +3,18 @@
 import re
 from uuid import uuid4
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.catalogo.modelos import Atributo, Categoria
 from app.core import almacenamiento, asistente, recorte
 from app.core.errors import ErrorApi
+from app.core.texto import plano
 from app.identidad import limites, perfil
 from app.identidad.modelos import Usuario
-from app.publicaciones import actividad, esquemas
-from app.publicaciones.modelos import Actividad, Foto, Publicacion, Reporte
+from app.publicaciones import actividad, busqueda, esquemas
+from app.publicaciones.modelos import Actividad, Foto, Publicacion, Reporte, ValorPublicacion
 
 # Mismo filtro que `frontend/src/lib/prohibido.ts`: aquí se aplica de verdad, allá solo avisa.
 PROHIBIDO = re.compile(
@@ -127,10 +128,20 @@ def _atributos_validados(db: Session, categorias: list[Categoria], valores: dict
         valor = valores.get(atributo.id, "").strip()
         if valor:
             _validar_valor(atributo, valor)
-            ficha[atributo.nombre] = valor
+            ficha[atributo.nombre] = _escritura_comun(db, atributo, valor)
         elif atributo.obligatorio:
             raise _invalido(f"Completa «{atributo.nombre}».", "atributo_faltante")
     return ficha
+
+
+def _escritura_comun(db: Session, atributo: Atributo, valor: str) -> str:
+    """«nike» se guarda como «Nike» si ya hay publicaciones con «Nike»: así el filtro de marca no se parte."""
+    if atributo.tipo != "texto":
+        return valor
+    consulta = select(ValorPublicacion.valor).where(
+        ValorPublicacion.clave == busqueda.clave_de(atributo), ValorPublicacion.normal == plano(valor)
+    )
+    return db.scalar(consulta.limit(1)) or valor
 
 
 def _fotos_validas(db: Session, usuario: Usuario, claves: list[str]) -> None:
@@ -169,6 +180,7 @@ def _aplicar(
     p.acepta_ofertas = datos.acepta_ofertas
     p.precio_minimo = datos.precio_minimo if datos.acepta_ofertas else 0
     p.entrega = datos.entrega
+    p.color = datos.color
     p.atributos = ficha
 
 
@@ -246,54 +258,15 @@ def como_texto(texto: str) -> str:
     return texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-def _condiciones(f: esquemas.FiltroPublicaciones) -> list:
-    condiciones = [Publicacion.situacion == "activa", Usuario.suspendido_en.is_(None)]
-    for palabra in f.q.split():
-        patron = f"%{como_texto(palabra)}%"
-        condiciones.append(
-            or_(Publicacion.titulo.ilike(patron, escape="\\"), Publicacion.descripcion.ilike(patron, escape="\\"))
-        )
-    if f.subcategoria:
-        condiciones.append(
-            Publicacion.subcategoria_id.in_(select(Categoria.id).where(Categoria.slug == f.subcategoria))
-        )
-    elif f.categoria:
-        condiciones.append(Publicacion.categoria_id.in_(select(Categoria.id).where(Categoria.slug == f.categoria)))
-    return condiciones + _condiciones_de_oferta(f)
-
-
-def _condiciones_de_oferta(f: esquemas.FiltroPublicaciones) -> list:
-    condiciones = []
-    if f.min is not None:
-        condiciones.append(Publicacion.precio >= f.min)
-    if f.max is not None:
-        condiciones.append(Publicacion.precio <= f.max)
-    if estados := [e.strip() for e in f.estados.split(",") if e.strip()]:
-        condiciones.append(Publicacion.estado.in_(estados))
-    if f.envio:
-        condiciones.append(Publicacion.entrega.in_(("envio", "ambas")))
-    if f.ofertas:
-        condiciones.append(Publicacion.acepta_ofertas)
-    if f.ciudad:
-        condiciones.append(func.lower(Publicacion.ciudad) == f.ciudad.lower())
-    if ids := [i.strip() for i in f.ids.split(",") if i.strip()]:
-        condiciones.append(Publicacion.id.in_(ids[:60]))
-    return condiciones
-
-
-_ORDEN = {
-    "recientes": lambda: Publicacion.creada_en.desc(),
-    "menor": lambda: Publicacion.precio.asc(),
-    "mayor": lambda: Publicacion.precio.desc(),
-}
-
-
 def listar(db: Session, f: esquemas.FiltroPublicaciones) -> esquemas.PaginaPublicaciones:
-    base = select(Publicacion).join(Usuario, Usuario.id == Publicacion.vendedor_id).where(*_condiciones(f))
-    total = db.scalar(select(func.count()).select_from(base.subquery()))
-    pagina = base.order_by(_ORDEN[f.orden](), Publicacion.id).offset((f.pagina - 1) * f.por_pagina).limit(f.por_pagina)
+    r = busqueda.buscar(db, f)
     return esquemas.PaginaPublicaciones(
-        items=tarjetas(db, list(db.scalars(pagina))), total=total, pagina=f.pagina, por_pagina=f.por_pagina
+        items=tarjetas(db, r.filas),
+        total=r.total,
+        pagina=f.pagina,
+        por_pagina=f.por_pagina,
+        correccion=r.correccion,
+        facetas=r.facetas,
     )
 
 
@@ -314,7 +287,7 @@ def detalle(db: Session, publicacion_id: str) -> esquemas.Detalle:
         categoria=_referencia(db.get(Categoria, p.categoria_id)),
         subcategoria=_referencia(db.get(Categoria, p.subcategoria_id)) if p.subcategoria_id else None,
         fotos=fotos,
-        ficha=list(p.atributos.items()),
+        ficha=[*p.atributos.items(), *([("Color", p.color)] if p.color else [])],
         entrega=p.entrega,
         vendedor=vendedor_de(vendedor),
     )
@@ -387,6 +360,7 @@ def editable(db: Session, usuario: Usuario, publicacion_id: str) -> esquemas.Edi
         acepta_ofertas=p.acepta_ofertas,
         precio_minimo=p.precio_minimo,
         entrega=p.entrega,
+        color=p.color,
         ciudad=p.ciudad,
         fotos=[esquemas.FotoEditable(clave=f.clave, url=almacenamiento.url_publica(f.clave)) for f in fotos if f.orden],
         recorte=next((f.clave for f in fotos if f.orden == 0), None),

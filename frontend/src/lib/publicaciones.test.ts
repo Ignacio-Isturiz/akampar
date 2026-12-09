@@ -40,6 +40,34 @@ describe('aParametros', () => {
   })
 })
 
+describe('aParametros del motor de búsqueda', () => {
+  it('envía subcategoría, colores, datos de ficha y pide los conteos', () => {
+    const p = new URLSearchParams(
+      pub.aParametros({ subcategoria: 'ciclismo-bicicletas', colores: ['Negro', 'Rojo'], atributos: { marca: ['trek', 'gw'], talla: [], rodado: ['27 5'] }, orden: 'relevantes', facetas: true }),
+    )
+    expect(p.get('subcategoria')).toBe('ciclismo-bicicletas')
+    expect(p.get('colores')).toBe('Negro,Rojo')
+    // «|» separa valores (uno puede llevar coma); un dato sin valores no viaja.
+    expect(p.getAll('atr')).toEqual(['marca:trek|gw', 'rodado:27 5'])
+    expect(p.get('orden')).toBe('relevantes')
+    expect(p.get('facetas')).toBe('true')
+  })
+})
+
+describe('sugerencias y valores usados', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ busquedas: [], categorias: [], publicaciones: [], valores: ['Trek'] })))
+  })
+  it('pide sugerencias con el texto codificado y recortado', async () => {
+    await pub.sugerir('  bici & casco  ')
+    expect(String(vi.mocked(fetch).mock.calls[0][0])).toContain('/api/v1/publicaciones/sugerencias?q=bici+%26+casco')
+  })
+  it('pide los valores usados de un atributo y devuelve solo la lista', async () => {
+    expect(await pub.valoresUsados('a1', 'tr')).toEqual(['Trek'])
+    expect(String(vi.mocked(fetch).mock.calls[0][0])).toContain('/api/v1/publicaciones/valores?atributo=a1&q=tr')
+  })
+})
+
 describe('lectura', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json({ items: [{ id: 'b' }, { id: 'a' }], url })))
@@ -78,6 +106,8 @@ describe('crearPublicacion', () => {
     const [, init] = apiConSesion.mock.calls.at(-1) as [string, RequestInit]
     const cuerpo = JSON.parse(init.body as string)
     expect(cuerpo.fotos).toHaveLength(4)
+    // Sin color elegido viaja como null, no como texto vacío.
+    expect(cuerpo.color).toBeNull()
     expect(cuerpo.subcategoria).toBeNull()
     expect(cuerpo.recorte).toBe('recortada')
   })
@@ -205,6 +235,7 @@ describe('editar una publicación', () => {
     aceptaOfertas: false,
     precioMinimo: 50000,
     entrega: 'persona',
+    color: null,
     ciudad: 'Cali',
     fotos: [
       { clave: 'vieja1', url: 'https://fotos/vieja1' },
@@ -231,6 +262,8 @@ describe('editar una publicación', () => {
     ])
     expect(b.subcategoria).toBe('')
     expect(b.precioMinimo).toBe(0)
+    expect(b.color).toBe('')
+    expect(pub.borradorDesde({ ...original, color: 'Rojo' }).color).toBe('Rojo')
     expect(pub.borradorDesde({ ...original, aceptaOfertas: true, subcategoria: 's' })).toMatchObject({ precioMinimo: 50000, subcategoria: 's' })
   })
 

@@ -1,7 +1,5 @@
 """Casos de uso del catálogo. Cada cambio queda en la auditoría."""
 
-import re
-import unicodedata
 from collections import defaultdict
 
 from sqlalchemy import delete, func, or_, select
@@ -10,14 +8,10 @@ from sqlalchemy.orm import Session
 from app.catalogo import esquemas
 from app.catalogo.modelos import Atributo, Categoria
 from app.core.errors import ErrorApi
+from app.core.texto import a_slug
 from app.identidad import auditoria
 from app.identidad.modelos import Usuario
 from app.publicaciones.modelos import Publicacion
-
-
-def a_slug(texto: str) -> str:
-    plano = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode().lower()
-    return re.sub(r"[^a-z0-9]+", "-", plano).strip("-")
 
 
 def _obtener(db: Session, modelo: type, objeto_id: str):

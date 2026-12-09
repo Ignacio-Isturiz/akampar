@@ -16,6 +16,7 @@ from app.core.config import ajustes
 from app.core.database import Base, obtener_db
 from app.identidad import correo, limites, modelos  # noqa: F401
 from app.main import app
+from app.publicaciones import busqueda
 from app.publicaciones import modelos as publicaciones  # noqa: F401
 
 CLAVE = "Segura123*"
@@ -57,6 +58,7 @@ def entorno(monkeypatch):
     ):
         monkeypatch.delenv(nombre, raising=False)
     ajustes.cache_clear()
+    busqueda.vaciar_vocabulario()  # cada prueba tiene su propia base de datos
     yield monkeypatch
     ajustes.cache_clear()
 

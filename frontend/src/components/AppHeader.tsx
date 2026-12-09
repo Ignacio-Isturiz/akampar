@@ -1,26 +1,22 @@
-import { useState, type FormEvent } from 'react'
-import { Link, NavLink, useLocation, useNavigate } from 'react-router'
+import { Link, NavLink, useLocation } from 'react-router'
 import { nombreCiudad } from '../data/ciudades'
 import { useSesion } from '../lib/sesion'
 import { Avatar } from './Avatar'
+import { Buscador } from './Buscador'
 import { destinoSeguro } from '../lib/validacion'
 import { IconBell, IconHeart, IconLogin, IconMessage, IconPin, IconSearch, IconUser } from './Icons'
 import { Logo } from './Logo'
 
 /** Cabecera de vidrio fija. Web: buscador y accesos (con sesión, el perfil; sin ella, iniciar sesión). Móvil: logo y buscar. */
 export function AppHeader() {
-  const navigate = useNavigate()
   const { pathname, search } = useLocation()
   const { usuario } = useSesion()
-  const zona = nombreCiudad(usuario?.ciudad) ?? 'Colombia'
-  const [q, setQ] = useState('')
+  const ciudad = nombreCiudad(usuario?.ciudad)
+  const zona = ciudad ?? 'Colombia'
+  // En Buscar, el campo muestra lo que se está buscando (y se reinicia si cambia desde otro lado).
+  const buscado = pathname === '/buscar' ? (new URLSearchParams(search).get('q') ?? '') : ''
   // Tras entrar, regresa a la pantalla donde estaba.
   const ingresar = pathname === '/' ? '/ingresar' : `/ingresar?volver=${encodeURIComponent(destinoSeguro(pathname + search))}`
-
-  const buscar = (e: FormEvent) => {
-    e.preventDefault()
-    navigate(q.trim() ? `/buscar?q=${encodeURIComponent(q.trim())}` : '/buscar')
-  }
 
   return (
     <header className="cabecera">
@@ -29,23 +25,23 @@ export function AppHeader() {
           <Logo />
         </Link>
 
-        <form role="search" className="buscador" onSubmit={buscar}>
-          <IconSearch className="buscador__icono" />
-          <label htmlFor="buscar" className="sr-only">
-            Buscar equipo
-          </label>
-          <input
-            id="buscar"
-            type="search"
-            enterKeyHint="search"
-            placeholder="¿Qué equipo buscas hoy?"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-          <button type="button" className="buscador__zona" aria-label={`Ubicación: ${zona}`}>
+        <Buscador
+          key={buscado}
+          className="buscador"
+          claseIcono="buscador__icono"
+          id="buscar"
+          etiqueta="Buscar equipo"
+          placeholder="¿Qué equipo buscas hoy?"
+          inicial={buscado}
+        >
+          <Link
+            to={ciudad ? `/buscar?ciudad=${encodeURIComponent(ciudad)}` : '/buscar'}
+            className="buscador__zona"
+            aria-label={ciudad ? `Ver lo publicado en ${ciudad}` : 'Ver lo publicado en toda Colombia'}
+          >
             <IconPin /> {zona}
-          </button>
-        </form>
+          </Link>
+        </Buscador>
 
         <nav className="cabecera__accesos" aria-label="Tu cuenta">
           <NavLink to="/chat" className="cabecera__icono" aria-label="Mensajes, tienes mensajes nuevos">
