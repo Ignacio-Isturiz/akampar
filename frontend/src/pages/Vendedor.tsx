@@ -1,4 +1,4 @@
-import { Link, Navigate, useNavigate, useParams } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { Avatar } from '../components/Avatar'
 import { EsqueletoPagina } from '../components/Esqueletos'
 import { IconArrowLeft, IconFlag } from '../components/Icons'
@@ -21,6 +21,7 @@ export function Vendedor() {
   const { id = '' } = useParams()
   const { usuario } = useSesion()
   const navigate = useNavigate()
+  const { key } = useLocation()
   const { datos: v, cargando, fallo, error, reintentar } = useCarga(() => perfilVendedor(id), id)
   useDocumentTitle(v ? `${v.nombre} · Akampar` : 'Vendedor · Akampar')
 
@@ -45,7 +46,7 @@ export function Vendedor() {
     <div className="perfil">
       <div className="perfil__portada">
         <Imagen src={portada} alt="" width={1280} height={410} prioridad />
-        <button type="button" className="perfil__atras" aria-label="Volver" onClick={() => navigate(-1)}>
+        <button type="button" className="perfil__atras" aria-label="Volver" onClick={() => (key === 'default' ? navigate('/') : navigate(-1))}>
           <IconArrowLeft />
         </button>
       </div>

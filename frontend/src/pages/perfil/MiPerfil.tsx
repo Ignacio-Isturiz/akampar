@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { ActividadPropia } from '../../components/ActividadPropia'
 import { Avatar } from '../../components/Avatar'
 import { IconArrowLeft, IconCheck, IconChevronRight } from '../../components/Icons'
@@ -21,6 +21,7 @@ export function MiPerfil() {
   useDocumentTitle('Mi perfil · Akampar')
   const { usuario } = useSesion()
   const navigate = useNavigate()
+  const { key } = useLocation()
   const [pestana, setPestana] = useState<Pestana>('publicaciones')
   const tabs = useRef<(HTMLButtonElement | null)[]>([])
   const { datos, cargando, fallo, reintentar } = useCarga(
@@ -54,7 +55,7 @@ export function MiPerfil() {
     <div className="perfil">
       <div className="perfil__portada">
         <Imagen src={portada} alt="" width={1280} height={410} prioridad />
-        <button type="button" className="perfil__atras" aria-label="Volver" onClick={() => navigate(-1)}>
+        <button type="button" className="perfil__atras" aria-label="Volver" onClick={() => (key === 'default' ? navigate('/') : navigate(-1))}>
           <IconArrowLeft />
         </button>
       </div>
