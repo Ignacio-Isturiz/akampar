@@ -2,11 +2,17 @@ import { useEffect, useEffectEvent, useRef, type ReactNode, type RefObject } fro
 import { createPortal } from 'react-dom'
 import { cerrarConAtras } from '../lib/botonAtras'
 
+// Hojas abiertas, de abajo arriba (una suspensión puede llegar con otra hoja puesta).
+const abiertas: symbol[] = []
+let desplazamientoPrevio = ''
+
 type Props = {
   /** id del título del diálogo (`aria-labelledby`). */
   tituloId: string
   /** Se llama con Escape, «atrás» de Android o un toque fuera de la hoja. */
   alCerrar: () => void
+  /** Si un toque fuera debe hacer otra cosa que cerrar (p. ej. no perder lo escrito). */
+  alTocarFuera?: () => void
   /** id del texto que explica el diálogo (`aria-describedby`), si lo hay. */
   descripcionId?: string
   /** `alertdialog` para avisos que la persona debe leer (una sanción). */
@@ -23,7 +29,8 @@ type Props = {
  * no se desplaza ni recibe foco (ni con Tab ni con el lector de pantalla); al cerrarse, el foco vuelve
  * a donde estaba. Se monta solo cuando debe verse.
  */
-export function HojaModal({ tituloId, descripcionId, alCerrar, rol = 'dialog', paso, volverA, children }: Props) {
+export function HojaModal(props: Props) {
+  const { tituloId, descripcionId, alCerrar, alTocarFuera = alCerrar, rol = 'dialog', paso, volverA, children } = props
   const hoja = useRef<HTMLDivElement>(null)
   const cerrar = useEffectEvent(() => alCerrar())
   const focoPrevio = useEffectEvent(
@@ -35,18 +42,28 @@ export function HojaModal({ tituloId, descripcionId, alCerrar, rol = 'dialog', p
 
   useEffect(() => {
     const raiz = document.getElementById('root')
-    const antes = document.body.style.overflow
+    const esta = Symbol('hoja')
     const previo = focoPrevio()
+    if (!abiertas.length) desplazamientoPrevio = document.body.style.overflow
+    abiertas.push(esta)
     document.body.style.overflow = 'hidden'
     if (raiz) raiz.inert = true
-    document.addEventListener('keydown', alTeclear)
+    // Con dos hojas, Escape solo cierra la de arriba.
+    const alPulsar = (e: KeyboardEvent) => {
+      if (abiertas.at(-1) === esta) alTeclear(e)
+    }
+    document.addEventListener('keydown', alPulsar)
     // En Android, «atrás» cierra la hoja en vez de salir de la pantalla.
     const quitarAtras = cerrarConAtras(cerrar)
     return () => {
       quitarAtras()
-      document.removeEventListener('keydown', alTeclear)
-      if (raiz) raiz.inert = false
-      document.body.style.overflow = antes
+      document.removeEventListener('keydown', alPulsar)
+      abiertas.splice(abiertas.indexOf(esta), 1)
+      // La página de atrás se libera al cerrarse la última.
+      if (!abiertas.length) {
+        if (raiz) raiz.inert = false
+        document.body.style.overflow = desplazamientoPrevio
+      }
       previo?.focus()
     }
   }, [])
@@ -57,7 +74,7 @@ export function HojaModal({ tituloId, descripcionId, alCerrar, rol = 'dialog', p
   }, [paso])
 
   return createPortal(
-    <div className="reportar-modal" onClick={(e) => e.target === e.currentTarget && alCerrar()}>
+    <div className="reportar-modal" onClick={(e) => e.target === e.currentTarget && alTocarFuera()}>
       <div
         ref={hoja}
         className="reportar-modal__hoja"

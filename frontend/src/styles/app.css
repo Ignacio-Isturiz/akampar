@@ -2474,6 +2474,8 @@
 }
 
 .aviso-sancion__ayuda a {
+  display: inline-block;
+  padding: 12px 0; /* objetivo táctil de 44px: es la vía para reclamar */
   color: var(--bosque);
   font-weight: 700;
   overflow-wrap: anywhere;

@@ -642,8 +642,9 @@
 }
 
 .perfil__por-que {
-  margin-left: 4px;
-  vertical-align: middle;
+  display: flex;
+  width: fit-content;
+  margin: 6px 0 0;
 }
 
 .perfil__gestion {

@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../lib/api'
@@ -35,6 +36,29 @@ describe('AvisoSancion', () => {
   it('sin motivo lo dice en vez de quedar vacío', () => {
     conRaiz(<AvisoSancion titulo="T" texto="x" motivo={null} alCerrar={vi.fn()} />)
     expect(screen.getByText(/El equipo no dejó un motivo/)).toBeTruthy()
+  })
+})
+
+describe('dos hojas a la vez', () => {
+  it('Escape cierra solo la de arriba y la página sigue aislada hasta cerrar la última', () => {
+    const abajo = vi.fn()
+    function Dos() {
+      const [arriba, setArriba] = useState(true)
+      return (
+        <>
+          <AvisoSancion titulo="Abajo" texto="x" motivo={null} alCerrar={abajo} />
+          {arriba && <AvisoSancion titulo="Arriba" texto="y" motivo={null} alCerrar={() => setArriba(false)} />}
+        </>
+      )
+    }
+    const { unmount } = conRaiz(<Dos />)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('alertdialog', { name: 'Arriba' })).toBeNull()
+    expect(abajo).not.toHaveBeenCalled()
+    expect(document.getElementById('root')!.inert).toBe(true)
+    expect(document.body.style.overflow).toBe('hidden')
+    unmount()
+    expect(document.body.style.overflow).toBe('')
   })
 })
 
@@ -85,6 +109,7 @@ describe('MisPublicaciones con una oculta', () => {
   it('tocarla explica el motivo en vez de abrir su página (que ya no existe)', () => {
     montar([tarjeta({ situacion: 'oculta', motivoOcultacion: 'Es una réplica' })])
     expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /favoritos/i })).toBeNull()
     fireEvent.click(screen.getByRole('link'))
     expect(screen.queryByText('Detalle público')).toBeNull()
     expect(screen.getByRole('alertdialog', { name: 'Ocultamos esta publicación' })).toBeTruthy()

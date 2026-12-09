@@ -89,6 +89,19 @@ describe('Reportar una publicación', () => {
     expect(reportarPublicacion).toHaveBeenCalledWith('p1', 'otro', '')
   })
 
+  it('en el paso del texto no se pierde lo escrito: tocar fuera no cierra y «atrás» vuelve a los motivos', () => {
+    montar()
+    fireEvent.click(bandera())
+    elegir(/Spam/)
+    fireEvent.change(caja(), { target: { value: 'Lo vi repetido' } })
+    fireEvent.click(screen.getByRole('dialog').parentElement as HTMLElement)
+    expect(caja().value).toBe('Lo vi repetido')
+    act(() => atras.cerrar?.())
+    expect(screen.getByText('¿Por qué quieres reportar esta publicación?')).toBeTruthy()
+    elegir(/Spam/)
+    expect(caja().value).toBe('Lo vi repetido')
+  })
+
   it('si falla muestra el error, no pierde lo escrito y deja reintentar', async () => {
     reportarPublicacion.mockRejectedValueOnce(new Error('sin red')).mockResolvedValueOnce(undefined)
     montar()
