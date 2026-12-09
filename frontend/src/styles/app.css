@@ -1176,17 +1176,71 @@
   height: 22px;
 }
 
+/* Teléfono: una sola columna en el orden galería → resumen → acciones → vendedor → descripción →
+   características → entrega. La columna lateral se «disuelve» (display: contents) para intercalarse. */
 .detalle__grid {
-  display: grid;
-  gap: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   margin-top: 4px;
 }
 
+.detalle__lateral {
+  display: contents;
+}
+
+.galeria {
+  order: 1;
+}
+
+.detalle__resumen {
+  order: 2;
+}
+
+.detalle__gestion {
+  order: 3;
+}
+
+.detalle .vendedor {
+  order: 4;
+  margin-top: 0;
+}
+
+.detalle__descripcion {
+  order: 5;
+}
+
+.detalle__ficha {
+  order: 6;
+}
+
+.detalle__entrega {
+  order: 7;
+}
+
+/* Escritorio: galería, descripción y características a la izquierda; tarjetas a la derecha. */
 @media (min-width: 900px) {
   .detalle__grid {
+    display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    gap: 32px;
+    grid-template-rows: auto auto 1fr;
+    column-gap: 32px;
+    row-gap: 24px;
     align-items: start;
+  }
+
+  .galeria,
+  .detalle__descripcion,
+  .detalle__ficha {
+    grid-column: 1;
+  }
+
+  .detalle__lateral {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    grid-column: 2;
+    grid-row: 1 / -1;
   }
 }
 
@@ -1309,62 +1363,539 @@
   color: var(--liquen);
 }
 
-/* Información */
+/* Toda la foto es un botón: tocar o hacer clic abre el visor; deslizar a los lados cambia de foto. */
+.galeria__ampliar {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.galeria__ampliar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.galeria__ampliar:focus-visible {
+  outline: 3px solid var(--blanco);
+  outline-offset: -6px;
+  border-radius: 20px;
+}
+
+/* Lupa: el rectángulo que sigue al cursor sobre la foto (solo con ratón). */
+.galeria__lupa {
+  position: absolute;
+  z-index: 1;
+  border: 2px solid var(--bosque);
+  border-radius: 12px;
+  background: rgb(31 92 58 / 0.16);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.6) inset;
+  pointer-events: none;
+}
+
+/* Cuadro con la foto ampliada: tapa la columna derecha mientras el cursor está sobre la foto. */
+.galeria__zoom {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .galeria {
+    grid-row: 1;
+  }
+
+  .galeria__zoom {
+    position: relative;
+    z-index: 3;
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: stretch;
+    overflow: hidden;
+    border-radius: 24px;
+    background: var(--noche);
+    box-shadow: var(--neo), 0 24px 48px -20px rgb(20 32 26 / 0.35);
+    outline: 4px solid var(--blanco);
+    pointer-events: none;
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 0.15s ease,
+      visibility 0s 0.15s;
+  }
+
+  .galeria__zoom--visible {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.15s ease;
+  }
+}
+
+.galeria__zoom-lienzo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.galeria__zoom-lienzo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ============ Visor de fotos: pantalla completa en el teléfono, ventana en escritorio ============ */
+.visor {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(20 32 26 / 0.55);
+  overscroll-behavior: contain;
+  animation: reportar-fondo 0.2s ease-out;
+}
+
+.visor__hoja {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  background: var(--blanco);
+}
+
+.visor__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+}
+
+.visor__cerrar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--musgo);
+  color: var(--noche);
+  cursor: pointer;
+}
+
+.visor__cerrar svg {
+  width: 20px;
+  height: 20px;
+}
+
+.visor__cuenta {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--musgo);
+  color: var(--bosque);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.visor__cuerpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.visor__escenario {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--noche);
+  cursor: zoom-in;
+  touch-action: none;
+  user-select: none;
+}
+
+.visor__escenario--ampliada {
+  cursor: grab;
+}
+
+.visor__escenario > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: center;
+  transition: transform 0.2s ease;
+  -webkit-user-drag: none;
+}
+
+.visor__flecha {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  border: 1px solid rgb(255 255 255 / 0.8);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.8);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--noche);
+  cursor: pointer;
+}
+
+.visor__flecha svg {
+  width: 20px;
+  height: 20px;
+}
+
+.visor__flecha--antes {
+  left: 12px;
+}
+
+.visor__flecha--despues {
+  right: 12px;
+}
+
+.visor__ayuda {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgb(20 32 26 / 0.6);
+  color: var(--blanco);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.visor__lado {
+  padding: 12px max(12px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+
+/* Teléfono: el título ya está en la página; aquí solo la tira de miniaturas. */
+.visor__titulo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.visor__miniaturas {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.visor__miniaturas li {
+  flex: none;
+}
+
+.visor__miniaturas button {
+  display: block;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 2px solid var(--linea);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--musgo-2);
+  cursor: pointer;
+}
+
+.visor__miniaturas button.activa {
+  border-color: var(--bosque);
+  box-shadow: 0 0 0 2px var(--musgo);
+}
+
+.visor__miniaturas img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (min-width: 900px) {
+  .visor__hoja {
+    width: min(1200px, 100% - 48px);
+    height: min(820px, 100dvh - 48px);
+    border-radius: 24px;
+    box-shadow: 0 30px 80px -20px rgb(20 32 26 / 0.45);
+    overflow: hidden;
+  }
+
+  .visor__cabecera {
+    padding: 12px 16px;
+  }
+
+  .visor__cuerpo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 24px;
+    padding: 0 24px 24px;
+  }
+
+  .visor__escenario {
+    border-radius: 18px;
+  }
+
+  .visor__lado {
+    padding: 0;
+  }
+
+  .visor__titulo {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    font-size: 18px;
+    line-height: 1.3;
+  }
+
+  .visor__miniaturas {
+    flex-wrap: wrap;
+    margin-top: 16px;
+    overflow: visible;
+  }
+}
+
+@media (hover: hover) {
+  .visor__cerrar:hover,
+  .visor__flecha:hover {
+    background: var(--blanco);
+  }
+}
+
+/* Información: tarjetas blancas en relieve, como el resto de la app */
+.detalle__tarjeta {
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--blanco);
+  box-shadow: var(--neo);
+}
+
+.detalle__rotulo {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--liquen);
+}
+
 .detalle__titulo {
+  margin-top: 2px;
   font-size: clamp(24px, 3.4vw, 34px);
   line-height: 1.15;
 }
 
 .detalle__precio {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
   margin-top: 6px;
 }
 
-.detalle__precio p {
+.detalle__precio b {
   font-size: clamp(28px, 4vw, 38px);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
-.detalle__etiquetas {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  min-width: 0;
-  gap: 6px;
+.detalle__precio span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--liquen);
 }
 
-.detalle__precio p {
-  flex-shrink: 0;
-}
-
-.detalle li {
-  list-style: none;
-}
-
-.detalle__etiquetas li {
+.detalle__estado {
+  display: inline-block;
+  margin-top: 10px;
   padding: 5px 10px;
   border-radius: 8px;
-  background: var(--musgo);
-  color: var(--bosque);
+  background: var(--arena);
+  color: var(--fogata-oscuro);
   font-size: 12px;
   font-weight: 700;
 }
 
-.detalle__acciones {
+.detalle__lugar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--liquen);
+}
+
+.detalle__lugar svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--bosque);
+}
+
+/* Acciones: los dos botones principales y debajo los secundarios en texto */
+.detalle__gestion--propia {
+  background: var(--musgo);
+}
+
+.detalle__gestion--propia .detalle__rotulo {
+  margin-bottom: 12px;
+}
+
+.detalle__botones {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
-  margin-top: 18px;
 }
 
-.detalle__acciones .btn {
+.detalle__botones .btn {
   min-height: 48px;
   padding-inline: 10px;
   font-size: 15px;
 }
+
+.detalle__botones--confirmar p {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--noche);
+}
+
+.detalle__secundarias {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.detalle__enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--bosque);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.detalle__enlace svg {
+  width: 17px;
+  height: 17px;
+}
+
+.detalle__enlace[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+
+.detalle__enlace:focus-visible {
+  outline: 2px solid var(--bosque);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .detalle__enlace:hover {
+    background: var(--musgo);
+  }
+
+  .detalle__gestion--propia .detalle__enlace:hover {
+    background: var(--blanco);
+  }
+}
+
+.detalle__enlace:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.detalle__menu {
+  position: relative;
+}
+
+.detalle__opciones {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--linea);
+  border-radius: 16px;
+  background: var(--blanco);
+  box-shadow: 0 12px 30px -10px rgb(20 32 26 / 0.3);
+}
+
+.detalle__opciones a,
+.detalle__opciones button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--noche);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.detalle__opciones .detalle__peligro {
+  color: var(--error);
+}
+
+@media (hover: hover) {
+  .detalle__opciones a:hover,
+  .detalle__opciones button:hover {
+    background: var(--musgo);
+  }
+}
+
+.detalle__aviso {
+  font-size: 13px;
+  text-align: center;
+  color: var(--liquen);
+}
+
+.detalle__aviso:empty {
+  margin: 0;
+}
+
+.detalle__aviso--error {
+  margin-top: 8px;
+  color: var(--error);
+}
+
 
 .vendedor {
   display: flex;
@@ -1435,29 +1966,27 @@
   color: var(--liquen);
 }
 
-.detalle__ficha {
-  margin-top: 12px;
-  padding: 14px 16px;
-  border-radius: 18px;
-  background: var(--blanco);
-  box-shadow: var(--neo);
+.detalle__ficha h2,
+.detalle__descripcion h2,
+.detalle__entrega h2 {
+  font-size: 17px;
 }
 
-.detalle__ficha h2,
-.detalle__descripcion h2 {
-  font-size: 17px;
+.detalle__ficha dl {
+  margin-top: 8px;
 }
 
 .detalle__ficha dl div {
   display: flex;
   justify-content: space-between;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--linea);
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
   font-size: 14px;
 }
 
-.detalle__ficha dl div:last-child {
-  border-bottom: 0;
+.detalle__ficha dl div:nth-child(odd) {
+  background: var(--musgo);
 }
 
 .detalle__ficha dt {
@@ -1466,31 +1995,74 @@
 
 .detalle__ficha dd {
   font-weight: 700;
+  text-align: right;
 }
 
 .detalle__descripcion {
-  margin-top: 22px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--linea);
 }
 
-.detalle__descripcion p {
+.detalle__descripcion p,
+.detalle__entrega p {
   margin-top: 6px;
   max-width: 62ch;
   color: var(--liquen);
+  white-space: pre-line;
 }
 
-/* Móvil: el precio va solo y los tags debajo, en una fila que se acomoda */
-@media (max-width: 599.98px) {
-  .detalle__precio {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
+/* Teléfono: sin la barra flotante de navegación; los dos botones principales quedan fijos abajo. */
+@media (max-width: 899.98px) {
+  .app--detalle:has(.detalle__botones) .barra-inferior {
+    display: none;
   }
 
-  .detalle__etiquetas {
-    flex: none;
-    width: 100%;
+  .app--detalle:has(.detalle__botones) .app__contenido {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .detalle__botones {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    padding: 12px max(var(--gutter), env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom))
+      max(var(--gutter), env(safe-area-inset-left));
+    background: var(--blanco);
+    border-top: 1px solid var(--linea);
+    box-shadow: 0 -8px 24px -12px rgb(20 32 26 / 0.2);
+  }
+
+  .detalle__botones .btn {
+    font-size: 14px;
+  }
+
+  /* 360 px: sin ícono para que «Contactar vendedor» y «Marcar como vendido» quepan en una línea. */
+  @media (max-width: 399.98px) {
+    .detalle__botones .btn {
+      padding-inline: 8px;
+    }
+
+    .detalle__botones .btn svg {
+      display: none;
+    }
+  }
+
+  .detalle__gestion {
+    padding-block: 4px;
+  }
+
+  .detalle__gestion--propia .detalle__rotulo {
+    margin: 8px 0 0;
+    text-align: center;
+  }
+
+  .detalle__secundarias {
+    margin-top: 0;
   }
 }
+
 
 /* Fotos reales de los vendedores: se recortan al marco (no son recortes sobre bandas). */
 .producto__foto--real {

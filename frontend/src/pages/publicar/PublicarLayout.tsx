@@ -40,6 +40,8 @@ export type Borrador = {
   aceptaOfertas: boolean
   precioMinimo: number
   entrega: Entrega
+  /** Uno de la paleta fija de Buscar; vacío = sin indicar. */
+  color: string
 }
 
 /** Lo que se muestra al terminar: la publicación creada o la editada. */
@@ -81,6 +83,7 @@ const INICIAL: Borrador = {
   aceptaOfertas: true,
   precioMinimo: 0,
   entrega: 'ambas',
+  color: '',
 }
 
 const PASOS = [
@@ -207,6 +210,7 @@ function Flujo({ original }: { original?: Editable }) {
       aceptaOfertas: borrador.aceptaOfertas,
       precioMinimo: borrador.aceptaOfertas ? borrador.precioMinimo : 0,
       entrega: borrador.entrega,
+      color: borrador.color,
       // Al editar, la publicación sigue en su ciudad aunque el perfil haya cambiado.
       ciudad: original ? original.ciudad : ciudad,
     }

@@ -40,6 +40,7 @@ class AtributoEdicion(Esquema):
     tipo: TipoAtributo
     opciones: Opciones = []
     obligatorio: bool = False
+    filtrable: bool = False
     orden: Orden = None
     activo: bool = True
 

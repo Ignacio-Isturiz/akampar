@@ -17,6 +17,8 @@ export type DatosAtributo = {
   tipo: Tipo
   opciones: string[]
   obligatorio: boolean
+  /** Se ofrece como filtro en «Buscar» de la app, con cuántas publicaciones tiene cada valor. */
+  filtrable: boolean
   /** Posición desde 1. Sin indicarla, lo nuevo queda al final. */
   orden?: number
   activo: boolean
@@ -76,11 +78,13 @@ export const separarOpciones = (texto: string) =>
     .map((o) => o.trim())
     .filter(Boolean)
 
-export const datosDe = ({ nombre, tipo, opciones, obligatorio, orden, activo }: Atributo): DatosAtributo => ({
+export const datosDe = ({ nombre, tipo, opciones, obligatorio, filtrable, orden, activo }: Atributo): DatosAtributo => ({
   nombre,
   tipo,
   opciones,
   obligatorio,
+  // Atributos guardados antes de existir el filtro llegan sin el campo.
+  filtrable: Boolean(filtrable),
   orden,
   activo,
 })

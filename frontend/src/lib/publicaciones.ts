@@ -6,7 +6,7 @@ import { subirConFirma } from './subida'
 
 export type Entrega = 'persona' | 'envio' | 'ambas'
 export type Situacion = 'activa' | 'pausada' | 'vendida' | 'oculta'
-export type Orden = 'recientes' | 'menor' | 'mayor'
+export type Orden = 'relevantes' | 'recientes' | 'menor' | 'mayor'
 
 export type Tarjeta = {
   id: string
@@ -33,45 +33,108 @@ export type Detalle = Tarjeta & {
   vendedor: { id: string; nombre: string; ciudad: string | null; foto?: string | null }
 }
 export type Mia = Tarjeta & { situacion: Situacion; precioMinimo: number }
-export type Pagina = { items: Tarjeta[]; total: number; pagina: number; porPagina: number }
+/** Una opción de filtro con cuántas publicaciones hay si se elige (contando los demás filtros puestos). */
+export type OpcionFaceta = { valor: string; texto: string; cantidad: number }
+export type FacetaAtributo = { clave: string; nombre: string; opciones: OpcionFaceta[] }
+export type Facetas = {
+  categorias: OpcionFaceta[]
+  subcategorias: OpcionFaceta[]
+  ciudades: OpcionFaceta[]
+  colores: OpcionFaceta[]
+  /** Los datos de la ficha que el panel marcó como filtro (marca, talla…), según la categoría elegida. */
+  atributos: FacetaAtributo[]
+}
+export type Pagina = {
+  items: Tarjeta[]
+  total: number
+  pagina: number
+  porPagina: number
+  /** El texto tenía un error y se buscó esto en su lugar. */
+  correccion?: string | null
+  facetas?: Facetas | null
+}
 export type ItemActividad = { id: number; accion: string; objetoId: string; titulo: string; creadaEn: string }
 export type PaginaActividad = { items: ItemActividad[]; total: number; pagina: number; porPagina: number }
 
 export type Consulta = {
   q?: string
   categoria?: string
+  subcategoria?: string
   min?: number | null
   max?: number | null
   estados?: string[]
   envio?: boolean
   ofertas?: boolean
   ciudad?: string
+  colores?: string[]
+  /** Datos de la ficha por clave: `{ marca: ['trek', 'gw'] }` (valores tal como los da la faceta). */
+  atributos?: Record<string, string[]>
   ids?: string[]
   orden?: Orden
   pagina?: number
   porPagina?: number
+  /** Pide también los conteos de cada filtro (pantalla Buscar). */
+  facetas?: boolean
 }
+
+type Escritor = (c: Consulta) => string | undefined
+const lista = (valores?: string[]) => (valores?.length ? valores.join(',') : undefined)
+const si = (activo?: boolean) => (activo ? 'true' : undefined)
+
+/** Cada parámetro y cuándo viaja. Lo que no se eligió no se envía. */
+const ESCRITORES: [string, Escritor][] = [
+  ['q', (c) => c.q?.trim() || undefined],
+  ['categoria', (c) => c.categoria || undefined],
+  ['subcategoria', (c) => c.subcategoria || undefined],
+  ['min', (c) => (c.min == null ? undefined : String(c.min))],
+  ['max', (c) => (c.max == null ? undefined : String(c.max))],
+  ['estados', (c) => lista(c.estados)],
+  ['envio', (c) => si(c.envio)],
+  ['ofertas', (c) => si(c.ofertas)],
+  ['ciudad', (c) => c.ciudad || undefined],
+  ['colores', (c) => lista(c.colores)],
+  ['ids', (c) => lista(c.ids)],
+  ['orden', (c) => (c.orden && c.orden !== 'recientes' ? c.orden : undefined)],
+  ['pagina', (c) => (c.pagina && c.pagina > 1 ? String(c.pagina) : undefined)],
+  ['porPagina', (c) => (c.porPagina ? String(c.porPagina) : undefined)],
+  ['facetas', (c) => si(c.facetas)],
+]
 
 /** Solo viaja lo que la persona eligió: la dirección queda corta y cacheable. */
 export function aParametros(c: Consulta): string {
   const p = new URLSearchParams()
-  if (c.q?.trim()) p.set('q', c.q.trim())
-  if (c.categoria) p.set('categoria', c.categoria)
-  if (c.min != null) p.set('min', String(c.min))
-  if (c.max != null) p.set('max', String(c.max))
-  if (c.estados?.length) p.set('estados', c.estados.join(','))
-  if (c.envio) p.set('envio', 'true')
-  if (c.ofertas) p.set('ofertas', 'true')
-  if (c.ciudad) p.set('ciudad', c.ciudad)
-  if (c.ids?.length) p.set('ids', c.ids.join(','))
-  if (c.orden && c.orden !== 'recientes') p.set('orden', c.orden)
-  if (c.pagina && c.pagina > 1) p.set('pagina', String(c.pagina))
-  if (c.porPagina) p.set('porPagina', String(c.porPagina))
+  for (const [nombre, escribir] of ESCRITORES) {
+    const valor = escribir(c)
+    if (valor !== undefined) p.set(nombre, valor)
+  }
+  // «|» separa valores: uno puede llevar coma («27,5»).
+  for (const [clave, valores] of Object.entries(c.atributos ?? {})) if (valores.length) p.append('atr', `${clave}:${valores.join('|')}`)
   const texto = p.toString()
   return texto ? `?${texto}` : ''
 }
 
 export const listarPublicaciones = (c: Consulta = {}) => api<Pagina>(`/api/v1/publicaciones${aParametros(c)}`)
+
+// ----------------------------- Sugerencias -----------------------------
+
+export type CategoriaSugerida = { categoria: string; subcategoria: string | null; ruta: string }
+export type PublicacionSugerida = { id: string; titulo: string; precio: number; foto: string | null }
+export type Sugerencias = {
+  busquedas: string[]
+  categorias: CategoriaSugerida[]
+  publicaciones: PublicacionSugerida[]
+  correccion?: string | null
+}
+
+/** Lo que se ofrece mientras la persona escribe. Todo sale de lo publicado de verdad. */
+export const sugerir = (q: string, signal?: AbortSignal) =>
+  api<Sugerencias>(`/api/v1/publicaciones/sugerencias?${new URLSearchParams({ q: q.trim().slice(0, 80) })}`, { signal })
+
+/** Valores ya usados de un dato de texto de la ficha (la marca), para autocompletar al publicar. */
+export const valoresUsados = (atributo: string, q: string, signal?: AbortSignal) =>
+  api<{ valores: string[] }>(`/api/v1/publicaciones/valores?${new URLSearchParams({ atributo, q: q.trim().slice(0, 80) })}`, {
+    signal,
+  }).then((r) => r.valores)
 
 export const detallePublicacion = (id: string) => api<Detalle>(`/api/v1/publicaciones/${encodeURIComponent(id)}`)
 
@@ -96,6 +159,8 @@ export type DatosPublicacion = {
   aceptaOfertas: boolean
   precioMinimo: number
   entrega: Entrega
+  /** Uno de `COLORES` (data/busqueda); vacío = sin indicar. */
+  color?: string
   ciudad?: string
 }
 
@@ -170,7 +235,7 @@ async function claves(fotos: { archivo?: File; clave?: string }[], alAvanzar: Av
 }
 
 const cuerpo = (datos: DatosPublicacion, fotos: string[], recorte: string | undefined) =>
-  JSON.stringify({ ...datos, subcategoria: datos.subcategoria || null, fotos, recorte })
+  JSON.stringify({ ...datos, subcategoria: datos.subcategoria || null, color: datos.color || null, fotos, recorte })
 
 /** Sube las fotos (de tres en tres) y crea la publicación. `alAvanzar` informa cuántas van. */
 export async function crearPublicacion(
@@ -202,6 +267,7 @@ export type Editable = {
   aceptaOfertas: boolean
   precioMinimo: number
   entrega: Entrega
+  color: string | null
   ciudad: string
   fotos: { clave: string; url: string }[]
   recorte: string | null
@@ -221,6 +287,7 @@ export function borradorDesde(e: Editable) {
     aceptaOfertas: e.aceptaOfertas,
     precioMinimo: e.aceptaOfertas ? e.precioMinimo : 0,
     entrega: e.entrega,
+    color: e.color ?? '',
   }
 }
 

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { Link } from 'react-router'
 import type { Categoria, Diapositiva } from '../data/mock'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
-import { IconArrowRight, IconPause, IconPlay, IconSearch } from './Icons'
+import { Buscador } from './Buscador'
+import { IconArrowRight, IconPause, IconPlay } from './Icons'
 import { Imagen } from './Imagen'
 
 const UMBRAL_ARRASTRE = 48 // px para cambiar de diapositiva al soltar
@@ -33,8 +34,6 @@ export function BannerInicio({ diapositivas, categorias, intervalo = 4500 }: Pro
   const [visible, setVisible] = useState(true)
   const [arrastre, setArrastre] = useState(0)
   const [esperaHasta, setEsperaHasta] = useState(0)
-  const [consulta, setConsulta] = useState('')
-  const navegar = useNavigate()
   const reducido = usePrefersReducedMotion()
   const raiz = useRef<HTMLDivElement>(null)
   const gesto = useRef<{ x: number; y: number; id: number; horizontal: boolean } | null>(null)
@@ -176,12 +175,6 @@ export function BannerInicio({ diapositivas, categorias, intervalo = 4500 }: Pro
     seguirFoco.current = (e.target as HTMLElement).classList.contains('banner__foto')
   }
 
-  const buscar = (e: FormEvent) => {
-    e.preventDefault()
-    const q = consulta.trim()
-    navegar(q ? `/buscar?q=${encodeURIComponent(q)}` : '/buscar')
-  }
-
   return (
     <div
       ref={raiz}
@@ -206,21 +199,11 @@ export function BannerInicio({ diapositivas, categorias, intervalo = 4500 }: Pro
           ))}
         </div>
 
-        <form className="portada__buscador" role="search" onSubmit={buscar}>
-          <IconSearch />
-          <input
-            type="search"
-            value={consulta}
-            onChange={(e) => setConsulta(e.target.value)}
-            maxLength={80}
-            enterKeyHint="search"
-            placeholder="¿Qué necesitas? Carpa, bici, botas…"
-            aria-label="Buscar equipo"
-          />
+        <Buscador className="portada__buscador" etiqueta="Buscar equipo" placeholder="¿Qué necesitas? Carpa, bici, botas…">
           <button type="submit" className="btn">
             Buscar
           </button>
-        </form>
+        </Buscador>
 
         {/* Cinta de categorías: la lista va dos veces para que el giro no tenga costura */}
         <nav className={`portada__cinta${pausaManual ? ' portada__cinta--pausa' : ''}`} aria-label="Categorías rápidas">
