@@ -1,0 +1,104 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '../lib/api'
+import { FavoritosContexto } from '../lib/favoritos'
+import type { Mia } from '../lib/publicaciones'
+import { avisarSiSuspendida } from '../lib/suspension'
+import { AvisoSancion, AvisoSuspension } from './AvisoSancion'
+import { MisPublicaciones } from './MisPublicaciones'
+
+vi.mock('../lib/botonAtras', () => ({ cerrarConAtras: () => () => {} }))
+
+function conRaiz(ui: React.ReactElement) {
+  const raiz = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'root' }))
+  return render(ui, { container: raiz })
+}
+afterEach(() => {
+  cleanup()
+  document.getElementById('root')?.remove()
+})
+
+describe('AvisoSancion', () => {
+  it('explica qué pasó, el motivo y a dónde escribir; «Entendido» cierra', () => {
+    const alCerrar = vi.fn()
+    conRaiz(<AvisoSancion titulo="Ocultamos esto" texto="Ya nadie la ve." motivo="Réplica" alCerrar={alCerrar} />)
+    const aviso = screen.getByRole('alertdialog', { name: 'Ocultamos esto' })
+    expect(aviso.getAttribute('aria-describedby')).toBeTruthy()
+    expect(screen.getByText('Réplica')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'akampar@akampar.com' }).getAttribute('href')).toBe('mailto:akampar@akampar.com')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Entendido' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Entendido' }))
+    expect(alCerrar).toHaveBeenCalledOnce()
+  })
+
+  it('sin motivo lo dice en vez de quedar vacío', () => {
+    conRaiz(<AvisoSancion titulo="T" texto="x" motivo={null} alCerrar={vi.fn()} />)
+    expect(screen.getByText(/El equipo no dejó un motivo/)).toBeTruthy()
+  })
+})
+
+describe('AvisoSuspension', () => {
+  it('aparece cuando el servidor avisa una suspensión y se cierra', () => {
+    conRaiz(<AvisoSuspension />)
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    act(() => void avisarSiSuspendida(new ApiError(423, 'x', { motivo: 'Vendía armas', soporte: 'ayuda@akampar.com' })))
+    expect(screen.getByRole('alertdialog', { name: 'Tu cuenta está suspendida' })).toBeTruthy()
+    expect(screen.getByText('Vendía armas')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'ayuda@akampar.com' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Entendido' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+})
+
+const tarjeta = (cambios: Partial<Mia>): Mia => ({
+  id: 'p1',
+  titulo: 'Bicicleta',
+  precio: 100,
+  estado: 'Buen estado',
+  ciudad: 'medellin',
+  foto: null,
+  recorte: null,
+  tono: 'verde',
+  negociable: false,
+  envio: false,
+  creadaEn: '2026-12-01T00:00:00Z',
+  situacion: 'activa',
+  precioMinimo: 0,
+  ...cambios,
+})
+
+describe('MisPublicaciones con una oculta', () => {
+  function montar(filas: Mia[]) {
+    return conRaiz(
+      <FavoritosContexto.Provider value={{ ids: [], esFavorito: () => false, alternar: vi.fn() }}>
+      <MemoryRouter initialEntries={['/perfil']}>
+        <Routes>
+          <Route path="/perfil" element={<MisPublicaciones filas={filas} alCambiar={vi.fn()} />} />
+          <Route path="/publicacion/:id" element={<p>Detalle público</p>} />
+        </Routes>
+      </MemoryRouter>
+      </FavoritosContexto.Provider>,
+    )
+  }
+
+  it('tocarla explica el motivo en vez de abrir su página (que ya no existe)', () => {
+    montar([tarjeta({ situacion: 'oculta', motivoOcultacion: 'Es una réplica' })])
+    expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull()
+    fireEvent.click(screen.getByRole('link'))
+    expect(screen.queryByText('Detalle público')).toBeNull()
+    expect(screen.getByRole('alertdialog', { name: 'Ocultamos esta publicación' })).toBeTruthy()
+    expect(screen.getByText('Es una réplica')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Entendido' }))
+
+    fireEvent.click(screen.getByRole('button', { name: '¿Por qué se ocultó?' }))
+    expect(screen.getByText(/ocultó «Bicicleta»/)).toBeTruthy()
+  })
+
+  it('una publicación activa sigue llevando a su página', () => {
+    montar([tarjeta({})])
+    expect(screen.queryByRole('button', { name: '¿Por qué se ocultó?' })).toBeNull()
+    fireEvent.click(screen.getByRole('link', { name: /Sin foto/ }))
+    expect(screen.getByText('Detalle público')).toBeTruthy()
+  })
+})

@@ -1278,3 +1278,39 @@ ul {
   height: 160px;
   margin: 0 auto 12px;
 }
+
+/* ---- Reportes: lo reportado, a la vista ---- */
+.datos__texto {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.reporte__publicacion {
+  display: grid;
+  gap: 10px;
+}
+
+.reporte__publicacion .fotos-edicion__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reporte__publicacion a {
+  display: block;
+  border-radius: 12px;
+}
+
+.reporte__publicacion a:focus-visible {
+  outline: 3px solid var(--bosque);
+  outline-offset: 2px;
+}
+
+.reporte__descripcion {
+  margin: 0;
+  max-height: 9em;
+  overflow-y: auto;
+  color: var(--liquen);
+  font-size: 0.9rem;
+  white-space: pre-line;
+}

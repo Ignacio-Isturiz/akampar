@@ -1,6 +1,7 @@
 import { api, ApiError } from './api'
 import { borrarTokenRenovacion, esApp, guardarTokenRenovacion, leerTokenRenovacion } from './almacenSeguro'
 import type { Usuario } from './auth'
+import { avisarSiSuspendida } from './suspension'
 
 /**
  * Tokens de la sesión. El de acceso (15 min) vive solo en memoria; el de renovación va en
@@ -82,7 +83,8 @@ async function pedirRenovacion(reintentar: boolean): Promise<Usuario | null> {
       await new Promise((r) => setTimeout(r, PAUSA_CONCURRENCIA))
       return pedirRenovacion(false)
     }
-    if (e.status !== 401) throw e
+    // 423: la cuenta se suspendió mientras tenía la sesión; se avisa el motivo y se cierra.
+    if (e.status !== 401 && !avisarSiSuspendida(e)) throw e
     return darPorTerminada()
   }
 }

@@ -38,7 +38,10 @@ _FUENTES = (
     (_PUBLICACIONES, select(Publicacion.id, Publicacion.titulo), Publicacion.id),
     (
         _REPORTES,
-        select(Reporte.id, Publicacion.titulo).join(Publicacion, Publicacion.id == Reporte.publicacion_id),
+        # Un reporte se nombra por la publicación o, si es contra una persona, por su nombre.
+        select(Reporte.id, func.coalesce(Publicacion.titulo, Usuario.nombre))
+        .join(Publicacion, Publicacion.id == Reporte.publicacion_id, isouter=True)
+        .join(Usuario, Usuario.id == Reporte.reportado_id, isouter=True),
         Reporte.id,
     ),
     (_CATEGORIAS, select(Categoria.id, Categoria.nombre), Categoria.id),

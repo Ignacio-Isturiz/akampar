@@ -2,7 +2,20 @@
 
 from datetime import datetime
 
-from sqlalchemy import JSON, BigInteger, ForeignKey, Index, String, Text, UniqueConstraint, delete, event, false, insert
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+    delete,
+    event,
+    false,
+    insert,
+)
 from sqlalchemy import inspect as inspeccionar
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -39,6 +52,8 @@ class Publicacion(Base):
     busqueda: Mapped[str] = mapped_column(Text, default="")
     titulo_normal: Mapped[str] = mapped_column(String(600), default="")
     situacion: Mapped[str] = mapped_column(String(10), default="activa")
+    # Lo escribe el panel al ocultarla; el vendedor lo ve en la app y le llega por correo.
+    motivo_ocultacion: Mapped[str | None] = mapped_column(String(300))
     creada_en: Mapped[datetime] = mapped_column(FechaUTC, default=ahora)
     actualizada_en: Mapped[datetime] = mapped_column(FechaUTC, default=ahora, onupdate=ahora)
 
@@ -104,13 +119,21 @@ class Foto(Base):
 
 
 class Reporte(Base):
-    """Un usuario avisa que una publicación incumple las normas. Uno por persona y publicación."""
+    """Un usuario avisa que una publicación o una persona incumple las normas.
+
+    Se reporta una cosa a la vez: `publicacion_id` o `reportado_id`, nunca los dos. Uno por persona y objeto.
+    """
 
     __tablename__ = "reportes"
-    __table_args__ = (UniqueConstraint("publicacion_id", "usuario_id"),)
+    __table_args__ = (
+        UniqueConstraint("publicacion_id", "usuario_id"),
+        UniqueConstraint("reportado_id", "usuario_id"),
+        CheckConstraint("(publicacion_id IS NULL) <> (reportado_id IS NULL)", name="ck_reportes_objeto"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=nuevo_id)
-    publicacion_id: Mapped[str] = mapped_column(ForeignKey("publicaciones.id", ondelete="CASCADE"), index=True)
+    publicacion_id: Mapped[str | None] = mapped_column(ForeignKey("publicaciones.id", ondelete="CASCADE"), index=True)
+    reportado_id: Mapped[str | None] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
     usuario_id: Mapped[str] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
     motivo: Mapped[str] = mapped_column(String(20))
     detalle: Mapped[str | None] = mapped_column(String(300))

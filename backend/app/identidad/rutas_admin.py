@@ -122,8 +122,10 @@ def cambiar_rol(
 
 
 @usuarios.post("/{usuario_id}/suspension")
-def suspender(usuario_id: str, datos: esquemas_admin.Suspension, db: Db, admin: Admin) -> esquemas_admin.UsuarioAdmin:
-    return _vista(db, usuarios_admin.suspender(db, admin, usuario_id, datos.motivo))
+def suspender(
+    usuario_id: str, datos: esquemas_admin.Suspension, db: Db, admin: Admin, tareas: BackgroundTasks
+) -> esquemas_admin.UsuarioAdmin:
+    return _vista(db, usuarios_admin.suspender(db, admin, usuario_id, datos.motivo, tareas))
 
 
 @usuarios.delete("/{usuario_id}/suspension")

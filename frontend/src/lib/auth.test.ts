@@ -63,6 +63,18 @@ describe('servicio de cuentas', () => {
     expect(ultima()).toMatchObject({ url: '/api/v1/cuenta', metodo: 'DELETE' })
   })
 
+  it('al ingresar con una cuenta suspendida avisa el motivo y deja pasar el error', async () => {
+    const { escucharSuspension } = await import('./suspension')
+    const aviso = vi.fn()
+    const dejar = escucharSuspension(aviso)
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ detail: 'Tu cuenta está suspendida.', codigo: 'cuenta_suspendida', motivo: 'Armas' }, { status: 423 }),
+    )
+    await expect(auth.iniciarSesion('ana@correo.com', 'x')).rejects.toMatchObject({ status: 423 })
+    expect(aviso).toHaveBeenCalledWith({ motivo: 'Armas', soporte: 'akampar@akampar.com' })
+    dejar()
+  })
+
   it('no ofrece todavía Google ni Apple', async () => {
     expect(auth.SOCIAL_DISPONIBLE).toBe(false)
     await expect(auth.entrarConProveedor('google')).rejects.toMatchObject({ status: 503 })

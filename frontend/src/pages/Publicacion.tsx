@@ -3,9 +3,9 @@ import { AccionesComprador, AccionesPropietario } from '../components/AccionesDe
 import { BotonFavorito } from '../components/BotonFavorito'
 import { EsqueletoPagina } from '../components/Esqueletos'
 import { Avatar } from '../components/Avatar'
-import { IconArrowLeft, IconChevronRight, IconPin } from '../components/Icons'
+import { IconArrowLeft, IconChevronRight, IconFlag, IconPin } from '../components/Icons'
 import { Galeria } from '../components/Galeria'
-import { ReportarPublicacion } from '../components/ReportarPublicacion'
+import { Reportar, ReportarPublicacion } from '../components/Reportar'
 import { formatoPrecio } from '../data/mock'
 import { nombreCiudad } from '../data/ciudades'
 import { useCarga } from '../hooks/useCarga'
@@ -126,18 +126,27 @@ function Resumen({ d, propia }: { d: Detalle; propia: boolean }) {
   )
 }
 
+/** Quién vende: lleva a su perfil público. A otra persona también se le puede reportar desde aquí. */
 function Vendedor({ vendedor: v, propia }: { vendedor: Detalle['vendedor']; propia: boolean }) {
   const ciudad = v.ciudad ? nombreCiudad(v.ciudad) : 'Vendedor'
   return (
-    <Link to={propia ? '/perfil' : '/chat'} className="vendedor">
-      <span className="vendedor__avatar">
-        <Avatar nombre={v.nombre} foto={v.foto} />
-      </span>
-      <span className="vendedor__datos">
-        <b>{propia ? `${v.nombre} (tú)` : v.nombre}</b>
-        <small>{propia ? 'Ver perfil' : ciudad}</small>
-      </span>
-      <IconChevronRight className="vendedor__flecha" />
-    </Link>
+    <div className="detalle__vendedor">
+      <Link to={propia ? '/perfil' : `/vendedor/${v.id}`} className="vendedor">
+        <span className="vendedor__avatar">
+          <Avatar nombre={v.nombre} foto={v.foto} />
+        </span>
+        <span className="vendedor__datos">
+          <b>{propia ? `${v.nombre} (tú)` : v.nombre}</b>
+          <small>{propia ? 'Ver perfil' : ciudad}</small>
+        </span>
+        <IconChevronRight className="vendedor__flecha" />
+      </Link>
+      {!propia && (
+        <Reportar objetivo={{ tipo: 'usuario', id: v.id }} className="reportar-enlace">
+          <IconFlag />
+          Reportar usuario
+        </Reportar>
+      )}
+    </div>
   )
 }

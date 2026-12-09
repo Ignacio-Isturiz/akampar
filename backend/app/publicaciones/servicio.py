@@ -3,6 +3,7 @@
 import re
 from uuid import uuid4
 
+from fastapi import BackgroundTasks
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -11,7 +12,7 @@ from app.catalogo.modelos import Atributo, Categoria
 from app.core import almacenamiento, asistente, recorte
 from app.core.errors import ErrorApi
 from app.core.texto import plano
-from app.identidad import limites, perfil
+from app.identidad import avisos, limites, perfil
 from app.identidad.modelos import Usuario
 from app.publicaciones import actividad, busqueda, esquemas
 from app.publicaciones.modelos import Actividad, Foto, Publicacion, Reporte, ValorPublicacion
@@ -307,7 +308,12 @@ def mias(db: Session, usuario: Usuario) -> list[esquemas.Mia]:
         )
     )
     return [
-        esquemas.Mia(**t.model_dump(), situacion=p.situacion, precio_minimo=p.precio_minimo)
+        esquemas.Mia(
+            **t.model_dump(),
+            situacion=p.situacion,
+            precio_minimo=p.precio_minimo,
+            motivo_ocultacion=p.motivo_ocultacion if p.situacion == "oculta" else None,
+        )
         for t, p in zip(tarjetas(db, filas), filas, strict=True)
     ]
 
@@ -403,7 +409,22 @@ def eliminar(db: Session, usuario: Usuario, publicacion_id: str) -> None:
     almacenamiento.borrar(claves)
 
 
-def reportar(db: Session, usuario: Usuario, publicacion_id: str, datos: esquemas.NuevoReporte) -> None:
+def guardar_reporte(db: Session, reporte: Reporte, tareas: BackgroundTasks, que: str) -> None:
+    """Guarda el reporte (si no lo había hecho ya esta persona) y avisa por correo a los administradores."""
+    reporte.detalle = reporte.detalle or None
+    db.add(reporte)
+    try:
+        db.commit()
+    except IntegrityError:  # el mismo reporte llegó dos veces a la vez: ya quedó guardado y avisado
+        db.rollback()
+        return
+    avisos.nuevo_reporte(db, tareas, que, reporte.motivo, reporte.detalle)
+    db.commit()
+
+
+def reportar(
+    db: Session, usuario: Usuario, publicacion_id: str, datos: esquemas.NuevoReporte, tareas: BackgroundTasks
+) -> None:
     p = db.get(Publicacion, publicacion_id)
     if not p or p.situacion not in ("activa", "pausada"):
         raise ErrorApi(404, "Esta publicación ya no está disponible.", "no_existe")
@@ -412,11 +433,9 @@ def reportar(db: Session, usuario: Usuario, publicacion_id: str, datos: esquemas
     limites.consumir(db, (limites.REPORTAR, usuario.id))
     ya = db.scalar(select(Reporte.id).where(Reporte.publicacion_id == p.id, Reporte.usuario_id == usuario.id))
     if not ya:
-        db.add(Reporte(publicacion_id=p.id, usuario_id=usuario.id, motivo=datos.motivo, detalle=datos.detalle))
-        try:
-            db.commit()
-        except IntegrityError:  # el mismo reporte llegó dos veces a la vez: ya quedó guardado
-            db.rollback()
+        vendedor = db.get(Usuario, p.vendedor_id)
+        reporte = Reporte(publicacion_id=p.id, usuario_id=usuario.id, motivo=datos.motivo, detalle=datos.detalle)
+        guardar_reporte(db, reporte, tareas, f"la publicación «{p.titulo}» de {vendedor.nombre}")
 
 
 def item_de(a: Actividad, usuario: str | None = None) -> esquemas.ItemActividad:

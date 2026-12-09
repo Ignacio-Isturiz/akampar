@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router/dom'
+import { AvisoSuspension } from './components/AvisoSancion'
 import { FavoritosProvider } from './components/FavoritosProvider'
 import { SesionProvider } from './components/SesionProvider'
 import { registrarBotonAtras } from './lib/botonAtras'
@@ -27,6 +28,7 @@ createRoot(document.getElementById('root')!).render(
       <FavoritosProvider>
         <RouterProvider router={router} />
       </FavoritosProvider>
+      <AvisoSuspension />
     </SesionProvider>
   </StrictMode>,
 )

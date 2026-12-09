@@ -4,7 +4,7 @@ import { Encabezado } from '../components/Encabezado'
 import { IconoBandera } from '../components/Iconos'
 import { Paginacion } from '../components/Paginacion'
 import { mensajeDe } from '../lib/api'
-import { cuando, totalPaginas, type Pagina } from '../lib/publicaciones'
+import { cuando, detallePublicacion, totalPaginas, type Detalle, type Pagina } from '../lib/publicaciones'
 import * as api from '../lib/reportes'
 
 const FILTROS: [api.EstadoReporte, string][] = [
@@ -78,9 +78,11 @@ function Lista({ items, onElegir }: { items: api.Reporte[]; onElegir: (r: api.Re
         <li key={r.id}>
           <button type="button" className="fila fila--usuario" onClick={() => onElegir(r)}>
             <span className="fila__principal">
-              <strong>{r.publicacion.titulo}</strong>
+              <strong>{api.objetoDe(r)}</strong>
               <span className="nota">
-                {api.MOTIVOS[r.motivo]} · de {r.vendedor.nombre}
+                {api.MOTIVOS[r.motivo]}
+                {r.publicacion ? ` · de ${r.vendedor.nombre}` : ''}
+                {r.detalle ? ' · con comentario' : ''}
               </span>
             </span>
             <span className="nota fila__fecha">{cuando(r.creadoEn)}</span>
@@ -94,35 +96,69 @@ function Lista({ items, onElegir }: { items: api.Reporte[]; onElegir: (r: api.Re
   )
 }
 
-const ACCIONES: [api.Accion, string, string][] = [
-  ['descartar', 'Descartar', 'El reporte no procede. La publicación sigue igual.'],
-  ['ocultar', 'Ocultar publicación', 'Nadie la ve; se resuelven todos sus reportes pendientes.'],
-  ['suspender', 'Ocultar y suspender al vendedor', 'Además, se cierra su cuenta y sus sesiones.'],
-]
+/** Fotos y descripción de la publicación reportada, para decidir sin salir del reporte. */
+function usePublicacion(id: string | undefined) {
+  const [estado, setEstado] = useState<{ id?: string; detalle?: Detalle; fallo?: boolean }>({})
+  useEffect(() => {
+    if (!id) return
+    let vigente = true
+    detallePublicacion(id).then(
+      (detalle) => vigente && setEstado({ id, detalle }),
+      () => vigente && setEstado({ id, fallo: true }),
+    )
+    return () => {
+      vigente = false
+    }
+  }, [id])
+  return estado.id === id ? estado : {}
+}
+
+function Publicacion({ id }: { id: string }) {
+  const { detalle, fallo } = usePublicacion(id)
+  if (fallo) return <p className="nota">No pudimos cargar las fotos de la publicación.</p>
+  if (!detalle) return <p className="nota">Cargando fotos…</p>
+  return (
+    <div className="reporte__publicacion">
+      <ul className="fotos-edicion__lista" aria-label="Fotos de la publicación">
+        {detalle.fotos.map((foto, n) => (
+          <li key={foto.id} className="fotos-edicion__foto">
+            <a href={foto.url} target="_blank" rel="noopener noreferrer" title="Ver en tamaño completo">
+              <img src={foto.url} alt={`Foto ${n + 1} de ${detalle.fotos.length}`} loading="lazy" />
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p className="reporte__descripcion">{detalle.descripcion}</p>
+    </div>
+  )
+}
 
 type ResolverProps = { reporte: api.Reporte; onCerrar: () => void; onCambio: () => void }
 
 function Resolver({ reporte: r, onCerrar, onCambio }: ResolverProps) {
-  const [accion, setAccion] = useState<api.Accion>('ocultar')
+  const acciones = api.ACCIONES[r.tipo]
+  const [accion, setAccion] = useState<api.Accion>(acciones[1][0])
   const [motivo, setMotivo] = useState('')
   const resuelto = Boolean(r.resolucion)
   const guardar = async () => {
     if (resuelto) return
-    await api.resolverReporte(r.id, accion, accion === 'suspender' ? motivo.trim() : undefined)
+    await api.resolverReporte(r.id, accion, motivo)
     onCambio()
   }
   const datos = [
     ['Motivo', api.MOTIVOS[r.motivo]],
-    ['Detalle', r.detalle || 'Sin detalle'],
-    ['Publicación', `${r.publicacion.titulo} (${r.publicacion.situacion})`],
-    ['Vendedor', r.vendedor.nombre],
+    ['Lo que escribió', r.detalle || 'Sin detalle'],
+    r.publicacion
+      ? ['Publicación', `${r.publicacion.titulo} (${r.publicacion.situacion})`]
+      : ['Usuario reportado', r.vendedor.nombre],
+    ...(r.publicacion ? [['Vendedor', r.vendedor.nombre]] : []),
     ['Reportó', r.reportante?.nombre ?? 'Cuenta eliminada'],
     ['Fecha', cuando(r.creadoEn)],
   ]
   if (r.resolucion && r.resueltoEn) datos.push(['Resolución', `${api.RESOLUCIONES[r.resolucion]} · ${cuando(r.resueltoEn)}`])
   return (
     <Dialogo
-      titulo="Reporte"
+      titulo={r.tipo === 'usuario' ? 'Reporte de usuario' : 'Reporte de publicación'}
       accion={resuelto ? 'Listo' : 'Resolver'}
       peligro={!resuelto && accion !== 'descartar'}
       onCerrar={onCerrar}
@@ -132,14 +168,15 @@ function Resolver({ reporte: r, onCerrar, onCambio }: ResolverProps) {
         {datos.map(([nombre, valor]) => (
           <div key={nombre}>
             <dt>{nombre}</dt>
-            <dd>{valor}</dd>
+            <dd className="datos__texto">{valor}</dd>
           </div>
         ))}
       </dl>
+      {r.publicacion && <Publicacion id={r.publicacion.id} />}
       {!resuelto && (
         <fieldset className="campo fotos-edicion">
           <legend>¿Qué hacemos?</legend>
-          {ACCIONES.map(([valor, nombre, nota]) => (
+          {acciones.map(([valor, nombre, nota]) => (
             <label key={valor} className="casilla">
               <input type="radio" name="accion" checked={accion === valor} onChange={() => setAccion(valor)} />
               <span>
@@ -150,9 +187,10 @@ function Resolver({ reporte: r, onCerrar, onCambio }: ResolverProps) {
           ))}
         </fieldset>
       )}
-      {!resuelto && accion === 'suspender' && (
+      {!resuelto && accion !== 'descartar' && (
         <label className="campo">
-          Motivo de la suspensión
+          {accion === 'suspender' ? 'Motivo de la suspensión' : 'Por qué se oculta'}
+          <span className="nota">{r.vendedor.nombre} lo verá en la app y le llegará por correo.</span>
           <textarea required minLength={3} maxLength={300} rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
         </label>
       )}

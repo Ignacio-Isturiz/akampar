@@ -1,0 +1,75 @@
+import { useEffect, useEffectEvent, useRef, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
+import { cerrarConAtras } from '../lib/botonAtras'
+
+type Props = {
+  /** id del título del diálogo (`aria-labelledby`). */
+  tituloId: string
+  /** Se llama con Escape, «atrás» de Android o un toque fuera de la hoja. */
+  alCerrar: () => void
+  /** id del texto que explica el diálogo (`aria-describedby`), si lo hay. */
+  descripcionId?: string
+  /** `alertdialog` para avisos que la persona debe leer (una sanción). */
+  rol?: 'dialog' | 'alertdialog'
+  /** Al cambiar, el foco vuelve al elemento marcado con `data-foco` (útil en flujos por pasos). */
+  paso?: string
+  /** A dónde vuelve el foco al cerrar. Sin él, a lo enfocado al abrir (Safari no enfoca un botón al tocarlo). */
+  volverA?: RefObject<HTMLElement | null>
+  children: ReactNode
+}
+
+/**
+ * Hoja inferior en móvil y diálogo centrado en escritorio. Mientras está abierta, la página de atrás
+ * no se desplaza ni recibe foco (ni con Tab ni con el lector de pantalla); al cerrarse, el foco vuelve
+ * a donde estaba. Se monta solo cuando debe verse.
+ */
+export function HojaModal({ tituloId, descripcionId, alCerrar, rol = 'dialog', paso, volverA, children }: Props) {
+  const hoja = useRef<HTMLDivElement>(null)
+  const cerrar = useEffectEvent(() => alCerrar())
+  const focoPrevio = useEffectEvent(
+    () => volverA?.current ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null),
+  )
+  const alTeclear = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key === 'Escape') alCerrar()
+  })
+
+  useEffect(() => {
+    const raiz = document.getElementById('root')
+    const antes = document.body.style.overflow
+    const previo = focoPrevio()
+    document.body.style.overflow = 'hidden'
+    if (raiz) raiz.inert = true
+    document.addEventListener('keydown', alTeclear)
+    // En Android, «atrás» cierra la hoja en vez de salir de la pantalla.
+    const quitarAtras = cerrarConAtras(cerrar)
+    return () => {
+      quitarAtras()
+      document.removeEventListener('keydown', alTeclear)
+      if (raiz) raiz.inert = false
+      document.body.style.overflow = antes
+      previo?.focus()
+    }
+  }, [])
+
+  useEffect(() => {
+    const destino = hoja.current?.querySelector<HTMLElement>('[data-foco]') ?? hoja.current
+    destino?.focus()
+  }, [paso])
+
+  return createPortal(
+    <div className="reportar-modal" onClick={(e) => e.target === e.currentTarget && alCerrar()}>
+      <div
+        ref={hoja}
+        className="reportar-modal__hoja"
+        role={rol}
+        aria-modal="true"
+        aria-labelledby={tituloId}
+        aria-describedby={descripcionId}
+        tabIndex={-1}
+      >
+        {children}
+      </div>
+    </div>,
+    document.body,
+  )
+}

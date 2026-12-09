@@ -16,6 +16,7 @@ const Favoritos = cargar(() => import('./pages/Favoritos'), 'Favoritos')
 const Notificaciones = cargar(() => import('./pages/Notificaciones'), 'Notificaciones')
 const Oferta = cargar(() => import('./pages/Oferta'), 'Oferta')
 const Publicacion = cargar(() => import('./pages/Publicacion'), 'Publicacion')
+const Vendedor = cargar(() => import('./pages/Vendedor'), 'Vendedor')
 const IrACategoria = cargar(() => import('./pages/IrACategoria'), 'IrACategoria')
 const MiPerfil = cargar(() => import('./pages/perfil/MiPerfil'), 'MiPerfil')
 const Operaciones = cargar(() => import('./pages/perfil/Operaciones'), 'Operaciones')
@@ -73,6 +74,7 @@ export const router = createBrowserRouter([
       { path: 'categoria/:slug', element: <IrACategoria /> },
       { path: 'coleccion/:slug', element: <IrACategoria /> },
       { path: 'publicacion/:id', element: <Publicacion /> },
+      { path: 'vendedor/:id', element: <Vendedor /> },
       // Inicio de perfil y ajustes muestran la invitación a entrar (y los enlaces legales) sin sesión.
       { path: 'perfil', element: <MiPerfil /> },
       { path: 'perfil/ajustes', element: <MiCuenta /> },

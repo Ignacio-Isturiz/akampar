@@ -55,6 +55,7 @@ app.include_router(rutas_catalogo.publico)
 app.include_router(rutas_catalogo.admin)
 app.include_router(rutas_publicaciones.publico)
 app.include_router(rutas_publicaciones.propias)
+app.include_router(rutas_publicaciones.perfiles)
 app.include_router(panel_publicaciones.router)
 
 
