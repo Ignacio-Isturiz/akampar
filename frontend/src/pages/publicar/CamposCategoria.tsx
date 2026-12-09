@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { useValoresUsados } from '../../hooks/useValoresUsados'
 import { elegida, erroresSeleccion, type Atributo, type Categoria } from '../../lib/catalogo'
 import { MensajeError } from './MensajeError'
 import type { Borrador } from './PublicarLayout'
@@ -50,6 +52,9 @@ type CampoProps = { atributo: Atributo; valor: string; error?: string; onCambio:
 
 function CampoAtributo({ atributo: a, valor, error, onCambio }: CampoProps) {
   const id = `pub-atr-${a.id}`
+  const [enFoco, setEnFoco] = useState(false)
+  // Los datos de texto que sirven de filtro (la marca) se completan con lo que ya usan otros vendedores.
+  const sugeridos = useValoresUsados(a.id, valor, enFoco && a.tipo === 'texto' && Boolean(a.filtrable))
   const comunes = { id, value: valor, 'aria-invalid': Boolean(error), 'aria-describedby': `${id}-e` }
   const opciones = a.tipo === 'si_no' ? ['Sí', 'No'] : a.opciones
   return (
@@ -72,8 +77,18 @@ function CampoAtributo({ atributo: a, valor, error, onCambio }: CampoProps) {
           inputMode={a.tipo === 'numero' ? 'decimal' : 'text'}
           maxLength={a.tipo === 'numero' ? 12 : 40}
           autoComplete="off"
+          list={sugeridos.length ? `${id}-usados` : undefined}
+          onFocus={() => setEnFoco(true)}
+          onBlur={() => setEnFoco(false)}
           onChange={(e) => onCambio(e.target.value)}
         />
+      )}
+      {sugeridos.length > 0 && (
+        <datalist id={`${id}-usados`}>
+          {sugeridos.map((v) => (
+            <option key={v} value={v} />
+          ))}
+        </datalist>
       )}
       <MensajeError id={`${id}-e`} texto={error} />
     </div>

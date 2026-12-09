@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate, useOutletContext } from 'reac
 import { EnlaceExterno } from '../../components/EnlaceExterno'
 import { IconArrowLeft, IconCamera, IconCheckCircle, IconClose, IconInfo, IconPin, IconPlus } from '../../components/Icons'
 import { useTactil } from '../../hooks/useTactil'
+import { COLORES } from '../../data/busqueda'
 import { formatoPrecio } from '../../data/mock'
 import { elegida, ficha as fichaCatalogo, seleccionValida, type Categoria } from '../../lib/catalogo'
 import { URL_PRIVACIDAD, URL_TERMINOS } from '../../lib/legal'
@@ -45,6 +46,31 @@ const infoIncompleta = (b: Borrador, categorias: Categoria[] | null) =>
   Object.keys(erroresInfo(b)).length > 0 || (categorias !== null && !seleccionValida(categorias, b))
 
 /** Las categorías se piden al servidor: mientras llegan, o si no hay conexión, se explica. */
+/** Color principal del artículo (opcional): con él aparece en el filtro de color de Buscar. */
+function CampoColor({ valor, onCambio }: { valor: string; onCambio: (color: string) => void }) {
+  return (
+    <fieldset className="publicar__campo">
+      <legend>
+        Color <small>(opcional)</small>
+      </legend>
+      <div className="publicar__chips publicar__colores" role="radiogroup" aria-label="Color">
+        {COLORES.map((c) => (
+          <label key={c.nombre} className={`publicar__chip${valor === c.nombre ? ' activo' : ''}`}>
+            <input type="radio" name="color" value={c.nombre} checked={valor === c.nombre} onChange={() => onCambio(c.nombre)} />
+            <span className="publicar__muestra" style={{ background: c.muestra }} aria-hidden />
+            {c.nombre}
+          </label>
+        ))}
+        {valor && (
+          <button type="button" className="publicar__chip publicar__quitar-color" onClick={() => onCambio('')}>
+            Sin color
+          </button>
+        )}
+      </div>
+    </fieldset>
+  )
+}
+
 function SinCategorias({ fallo, vacio, reintentar }: { fallo: boolean; vacio: boolean; reintentar: () => void }) {
   if (vacio) return <p className="publicar__nota">Por ahora no hay categorías disponibles para publicar.</p>
   if (!fallo) return <p className="publicar__nota" role="status">Cargando categorías…</p>
@@ -276,6 +302,8 @@ export function PasoInformacion() {
           <MensajeError id="pub-estado-e" texto={ver('estado')} />
         </div>
 
+        <CampoColor valor={b.color} onCambio={(color) => cambiar({ color })} />
+
         <div className="publicar__campo">
           <label htmlFor="pub-desc">
             Descripción <EtiquetaIA campo="descripcion" />
@@ -419,6 +447,7 @@ export function VistaPrevia() {
   const ficha: [string, string][] = [
     ...fichaCatalogo(categorias, b),
     ['Estado', b.estado],
+    ...(b.color ? ([['Color', b.color]] as [string, string][]) : []),
     ...(b.aceptaOfertas && b.precioMinimo ? ([['Precio mínimo (solo tú)', formatoPrecio(b.precioMinimo)]] as [string, string][]) : []),
   ]
 

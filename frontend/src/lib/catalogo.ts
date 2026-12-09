@@ -11,6 +11,8 @@ export type Atributo = {
   tipo: 'texto' | 'numero' | 'lista' | 'si_no'
   opciones: string[]
   obligatorio: boolean
+  /** El panel lo ofrece como filtro en Buscar; si es de texto, al publicar se autocompleta con lo ya usado. */
+  filtrable?: boolean
 }
 export type Subcategoria = { id: string; nombre: string; slug: string; atributos: Atributo[] }
 export type Categoria = Subcategoria & { subcategorias: Subcategoria[] }

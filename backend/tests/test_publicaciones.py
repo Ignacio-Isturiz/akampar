@@ -237,8 +237,10 @@ def test_listado_publico_sin_sesion_con_mas_recientes_primero(cliente, surtido):
 @pytest.mark.parametrize(
     ("consulta", "esperado"),
     [
-        ("q=bicicleta", {"Bicicleta MTB", "Bicicleta rígida"}),
-        ("q=bicicleta+rigida", set()),
+        # Las tres están en la subcategoría «Bicicletas»: el nombre de la categoría también cuenta.
+        ("q=bicicleta", {"Bicicleta MTB", "Casco de ruta", "Bicicleta rígida"}),
+        ("q=mtb", {"Bicicleta MTB"}),
+        ("q=bicicleta+rigida", {"Bicicleta rígida"}),  # sin tilde encuentra «rígida»
         ("q=100%25", set()),
         ("min=900000", {"Bicicleta MTB", "Bicicleta rígida"}),
         ("max=200000", {"Casco de ruta"}),

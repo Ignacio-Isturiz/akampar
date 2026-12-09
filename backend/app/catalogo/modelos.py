@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import JSON, ForeignKey, String, UniqueConstraint
+from sqlalchemy import JSON, ForeignKey, String, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, FechaUTC
@@ -35,5 +35,7 @@ class Atributo(Base):
     tipo: Mapped[str] = mapped_column(String(10))
     opciones: Mapped[list[str]] = mapped_column(JSON, default=list)
     obligatorio: Mapped[bool] = mapped_column(default=False)
+    # Se ofrece como filtro en Buscar (con sus valores y cuántas publicaciones tiene cada uno).
+    filtrable: Mapped[bool] = mapped_column(default=False, server_default=false())
     orden: Mapped[int] = mapped_column(default=0)
     activo: Mapped[bool] = mapped_column(default=True)

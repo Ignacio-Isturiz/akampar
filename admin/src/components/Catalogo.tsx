@@ -219,7 +219,7 @@ function Subcategorias({ categoria, inicial = '', onEditar, aplicar }: Acciones 
 }
 
 const describir = (a: api.Atributo) =>
-  [api.TIPOS[a.tipo], a.opciones.join(', '), a.obligatorio && 'Obligatorio', !a.activo && 'Inactivo']
+  [api.TIPOS[a.tipo], a.opciones.join(', '), a.obligatorio && 'Obligatorio', a.filtrable && 'Filtro en Buscar', !a.activo && 'Inactivo']
     .filter(Boolean)
     .join(' · ')
 

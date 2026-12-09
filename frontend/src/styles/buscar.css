@@ -341,22 +341,94 @@
 }
 
 .filtro__colores {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 6px;
 }
 
+/* Muestra de color con su nombre debajo: no depende solo del color (daltonismo). */
 .color {
-  width: 44px;
-  height: 44px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 4px 0;
   border: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--c) 0 58%, transparent 60%);
+  border-radius: 14px;
+  background: none;
+  font: inherit;
+  color: var(--noche);
   cursor: pointer;
 }
 
+.color__muestra {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(20 32 26 / 0.18);
+}
+
+.color__nombre {
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .color[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 2px var(--bosque);
+  background: var(--musgo);
+  color: var(--bosque);
+}
+
+.color[aria-pressed='true'] .color__muestra {
+  box-shadow:
+    0 0 0 2px var(--blanco),
+    0 0 0 4px var(--bosque);
+}
+
+.color:focus-visible {
+  outline: 2px solid var(--bosque);
+}
+
+/* Cuántas publicaciones hay con esa opción */
+.filtro__cantidad {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--liquen);
+}
+
+.casilla .filtro__cantidad {
+  margin-left: auto;
+}
+
+.filtro__mas {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--bosque);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.filtro__ciudad select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fondo);
+  box-shadow: var(--neo-hundido);
+  font: inherit;
+  font-size: 16px;
+  color: var(--noche);
+}
+
+.filtro__ciudad select:focus-visible {
+  outline: 2px solid var(--bosque);
 }
 
 .filtro--interruptores {
@@ -530,4 +602,241 @@
   .buscar__lista {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
+
+/* ---------- Motor de búsqueda: buscador propio (móvil), corrección y filtros puestos ---------- */
+
+/* En el teléfono la cabecera no tiene campo de búsqueda: Buscar trae el suyo. */
+.buscar__buscador {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-bottom: 14px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--fondo);
+  box-shadow: var(--neo-hundido);
+}
+
+.buscar__buscador:focus-within {
+  outline: 2px solid var(--bosque);
+}
+
+.buscar__buscador > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--liquen);
+}
+
+.buscar__buscador input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+@media (min-width: 900px) {
+  .buscar__buscador {
+    display: none;
+  }
+}
+
+.buscar__correccion {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--arena);
+  font-size: 14px;
+}
+
+.buscar__correccion .buscar__enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.buscar__activos {
+  display: flex;
+  gap: 8px;
+  margin: 12px calc(-1 * var(--gutter)) 0;
+  padding: 2px var(--gutter);
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.buscar__activos li {
+  flex: none;
+}
+
+/* En web el panel de resultados tiene su propio margen interior: la fila no se sale de él. */
+@media (min-width: 900px) {
+  .buscar__activos {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
+
+.ficha--activa {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--musgo);
+  box-shadow: inset 0 0 0 1.5px var(--bosque);
+  color: var(--bosque);
+}
+
+.ficha--activa svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- Sugerencias mientras se escribe (cabecera, portada y Buscar) ---------- */
+
+.buscador-sugerente {
+  position: relative;
+}
+
+/* Abierto, queda encima de lo que sigue (la cinta de categorías de la portada crea su propia capa). */
+.buscador-sugerente:focus-within {
+  z-index: 30;
+}
+
+/* En el teléfono, mientras se escribe, la barra inferior se aparta para no tapar las sugerencias. */
+@media (max-width: 899px) {
+  .app:has(.buscador-sugerente:focus-within) .barra-inferior {
+    display: none;
+  }
+}
+
+.sugerencias-busqueda {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  left: 0;
+  z-index: 60;
+  max-height: min(70dvh, 480px);
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 18px;
+  background: var(--blanco);
+  box-shadow:
+    0 0 0 1px var(--linea),
+    0 18px 40px -18px rgb(20 32 26 / 0.45);
+  text-align: left;
+  animation: sugerencias-abrir 0.16s ease both;
+}
+
+.sugerencias-busqueda[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sugerencias-busqueda {
+    animation: none;
+  }
+}
+
+.sugerencias__opcion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  font-size: 15px;
+  color: var(--noche);
+  cursor: pointer;
+}
+
+/* Título de los grupos «Categorías» y «Artículos» */
+.sugerencias__titulo {
+  padding: 10px 10px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--liquen);
+}
+
+.sugerencias__opcion[aria-selected='true'] {
+  background: var(--musgo);
+}
+
+@media (hover: hover) {
+  .sugerencias__opcion:hover {
+    background: var(--fondo);
+  }
+}
+
+.sugerencias__icono {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--liquen);
+}
+
+.sugerencias__texto {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sugerencias__opcion--busqueda .sugerencias__texto {
+  display: block;
+}
+
+.sugerencias__texto b {
+  font-weight: 700;
+}
+
+.sugerencias__texto small {
+  font-size: 13px;
+  color: var(--liquen);
+}
+
+.sugerencias__opcion--categoria small {
+  display: inline;
+}
+
+.sugerencias__opcion--categoria .sugerencias__texto {
+  display: block;
+}
+
+.sugerencias__opcion--publicacion .sugerencias__texto small {
+  font-weight: 700;
+  color: var(--bosque);
+}
+
+.sugerencias__foto {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--fondo);
+  color: var(--liquen);
+}
+
+.sugerencias__foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }

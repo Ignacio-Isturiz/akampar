@@ -55,6 +55,7 @@ describe('catálogo', () => {
     tipo: 'texto' as const,
     opciones: [],
     obligatorio: false,
+    filtrable: true,
     orden: 1,
     activo: true,
   }
@@ -73,6 +74,10 @@ describe('catálogo', () => {
     await catalogo.crearAtributo('c1', catalogo.datosDe(atributo))
     expect(ultima().ruta).toBe('/catalogo/categorias/c1/atributos')
     expect(ultima().cuerpo).not.toHaveProperty('clave')
+    expect(ultima().cuerpo).toMatchObject({ filtrable: true })
+    // Un atributo guardado antes del filtro llega sin el campo y se envía como «no».
+    const { filtrable: _sinCampo, ...antiguo } = atributo
+    expect(catalogo.datosDe(antiguo as typeof atributo).filtrable).toBe(false)
     await catalogo.editarAtributo('a1', catalogo.datosDe(atributo))
     expect(ultima().ruta).toBe('/catalogo/atributos/a1')
   })
