@@ -8,10 +8,12 @@ type Props = {
   p: Tarjeta
   /** Etiqueta sobre la foto (p. ej. «Envío», «Negociable») */
   etiqueta?: string
+  /** Para una publicación que ya nadie ve (oculta): no tiene sentido guardarla. */
+  sinFavorito?: boolean
 }
 
 /** Tarjeta de publicación: foto real del vendedor, precio grande, estado y ciudad. */
-export function ListingCard({ p, etiqueta }: Props) {
+export function ListingCard({ p, etiqueta, sinFavorito }: Props) {
   return (
     <article className="producto">
       <Link to={`/publicacion/${p.id}`} className="producto__enlace">
@@ -25,7 +27,7 @@ export function ListingCard({ p, etiqueta }: Props) {
           {p.estado} · {p.ciudad}
         </p>
       </Link>
-      <BotonFavorito id={p.id} titulo={p.titulo} />
+      {!sinFavorito && <BotonFavorito id={p.id} titulo={p.titulo} />}
     </article>
   )
 }

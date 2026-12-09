@@ -89,6 +89,29 @@ describe('Reportar una publicación', () => {
     expect(reportarPublicacion).toHaveBeenCalledWith('p1', 'otro', '')
   })
 
+  it('en el paso del texto no se pierde lo escrito: tocar fuera no cierra y «atrás» vuelve a los motivos', () => {
+    montar()
+    fireEvent.click(bandera())
+    elegir(/Spam/)
+    fireEvent.change(caja(), { target: { value: 'Lo vi repetido' } })
+    fireEvent.click(screen.getByRole('dialog').parentElement as HTMLElement)
+    expect(caja().value).toBe('Lo vi repetido')
+    act(() => atras.cerrar?.())
+    expect(screen.getByText('¿Por qué quieres reportar esta publicación?')).toBeTruthy()
+    // Ya en los motivos, un toque fuera tampoco descarta lo escrito
+    fireEvent.click(screen.getByRole('dialog').parentElement as HTMLElement)
+    elegir(/Spam/)
+    expect(caja().value).toBe('Lo vi repetido')
+  })
+
+  it('en el paso del texto, sin nada escrito, tocar fuera sí cierra', () => {
+    montar()
+    fireEvent.click(bandera())
+    elegir(/Spam/)
+    fireEvent.click(screen.getByRole('dialog').parentElement as HTMLElement)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('si falla muestra el error, no pierde lo escrito y deja reintentar', async () => {
     reportarPublicacion.mockRejectedValueOnce(new Error('sin red')).mockResolvedValueOnce(undefined)
     montar()
@@ -140,7 +163,8 @@ describe('Reportar una publicación', () => {
     enviar()
     expect(screen.getByRole('button', { name: 'Enviando…' })).toBeTruthy()
     fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.getByRole('dialog')).toBeTruthy()
+    // Tampoco retrocede a los motivos a mitad del envío
+    expect(screen.getByRole('button', { name: 'Enviando…' })).toBeTruthy()
     await act(async () => terminar())
     expect(screen.getByRole('heading', { name: 'Gracias por avisarnos' })).toBeTruthy()
   })

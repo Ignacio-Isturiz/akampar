@@ -44,6 +44,7 @@ function montar(usuario: Usuario | null = null) {
       <MemoryRouter initialEntries={['/vendedor/v1']}>
         <Routes>
           <Route path="/vendedor/:id" element={<Vendedor />} />
+          <Route path="/" element={<p>Inicio</p>} />
           <Route path="/perfil" element={<p>Mi perfil</p>} />
           <Route path="/ingresar" element={<p>Pantalla de ingreso</p>} />
         </Routes>
@@ -73,6 +74,13 @@ describe('Perfil público del vendedor', () => {
     montar()
     fireEvent.click(await screen.findByRole('button', { name: 'Reportar usuario' }))
     expect(screen.getByText('Pantalla de ingreso')).toBeTruthy()
+  })
+
+  it('al entrar directo, «Volver» lleva al inicio en vez de salir del sitio', async () => {
+    perfilVendedor.mockResolvedValue(perfil)
+    montar()
+    fireEvent.click(await screen.findByRole('button', { name: 'Volver' }))
+    expect(screen.getByText('Inicio')).toBeTruthy()
   })
 
   it('sin publicaciones activas lo dice', async () => {

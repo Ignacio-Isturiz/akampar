@@ -50,7 +50,7 @@ export function MisPublicaciones({ filas, alCambiar }: { filas: Mia[]; alCambiar
                   setExplicar(p)
                 }}
               >
-                <ListingCard p={p} />
+                <ListingCard p={p} sinFavorito />
               </div>
             ) : (
               <ListingCard p={p} />
