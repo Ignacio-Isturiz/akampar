@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { SecureStoragePlugin } from 'capacitor-secure-storage-plugin'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as sesion from './sesionApi'
+import { escucharSuspension } from './suspension'
 
 const guardado = new Map<string, string>()
 vi.mock('capacitor-secure-storage-plugin', () => ({
@@ -65,6 +66,17 @@ describe('sesión en la web', () => {
     await expect(sesion.apiConSesion('/api/v1/cuenta')).rejects.toMatchObject({ status: 401 })
     expect(aviso).toHaveBeenCalledOnce()
     dejar()
+  })
+
+  it('si la cerró una suspensión, avisa el motivo y la da por terminada', async () => {
+    const expiro = vi.fn()
+    const suspendida = vi.fn()
+    const dejar = [sesion.escucharExpiracion(expiro), escucharSuspension(suspendida)]
+    respuestas = [Response.json({ detail: 'Suspendida', codigo: 'cuenta_suspendida', motivo: 'Spam', soporte: 's@a.co' }, { status: 423 })]
+    await expect(sesion.renovarSesion()).resolves.toBeNull()
+    expect(suspendida).toHaveBeenCalledWith({ motivo: 'Spam', soporte: 's@a.co' })
+    expect(expiro).toHaveBeenCalledOnce()
+    dejar.forEach((d) => d())
   })
 
   it('reintenta si otra pestaña estaba renovando', async () => {

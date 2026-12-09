@@ -1201,9 +1201,51 @@
   order: 3;
 }
 
-.detalle .vendedor {
+.detalle__vendedor {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   order: 4;
+}
+
+.detalle .vendedor {
+  align-self: stretch;
   margin-top: 0;
+}
+
+/* «Reportar usuario»: discreto, pero con objetivo táctil de 44px. */
+.reportar-enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--liquen);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reportar-enlace svg {
+  width: 15px;
+  height: 15px;
+}
+
+.reportar-enlace:focus-visible {
+  outline: 2px solid var(--bosque);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+@media (hover: hover) {
+  .reportar-enlace:hover {
+    color: var(--noche);
+    text-decoration: underline;
+  }
 }
 
 .detalle__descripcion {
@@ -2270,6 +2312,66 @@
   color: var(--liquen);
 }
 
+.reportar-modal__detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px 20px;
+}
+
+.reportar-modal__elegido {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.reportar-modal__detalle label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.reportar-modal__detalle label span {
+  color: var(--liquen);
+  font-weight: 400;
+}
+
+.reportar-modal__detalle textarea {
+  width: 100%;
+  min-height: 112px;
+  padding: 12px 14px;
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  background: var(--blanco);
+  color: var(--noche);
+  font: inherit;
+  font-size: 16px; /* 16px o más: iOS no amplía la página al escribir */
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.reportar-modal__detalle textarea:focus-visible {
+  outline: 2px solid var(--bosque);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.reportar-modal__ayuda {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  color: var(--liquen);
+  font-size: 12px;
+}
+
+.reportar-modal__detalle .reportar-modal__error {
+  margin: 0 0 8px;
+}
+
+.reportar-modal__detalle .btn {
+  width: 100%;
+}
+
 .reportar-modal__gracias {
   display: flex;
   flex-direction: column;
@@ -2300,6 +2402,86 @@
 
 .reportar-modal__gracias .btn {
   width: 100%;
+}
+
+/* Aviso de una sanción del equipo (publicación oculta, cuenta suspendida). */
+.aviso-sancion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 24px 20px;
+  text-align: center;
+}
+
+.aviso-sancion__icono {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #fde8e6;
+  color: var(--error);
+}
+
+.aviso-sancion__icono svg {
+  width: 28px;
+  height: 28px;
+}
+
+.aviso-sancion h2 {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.aviso-sancion > p {
+  margin: 0;
+  color: var(--liquen);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.aviso-sancion__motivo {
+  width: 100%;
+  margin: 6px 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--fondo);
+  text-align: left;
+}
+
+.aviso-sancion__motivo b {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--liquen);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.aviso-sancion__motivo p {
+  margin: 0;
+  color: var(--noche);
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.aviso-sancion .aviso-sancion__ayuda {
+  font-size: 14px;
+}
+
+.aviso-sancion__ayuda a {
+  color: var(--bosque);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.aviso-sancion .btn {
+  width: 100%;
+  margin-top: 6px;
 }
 
 @media (hover: hover) {

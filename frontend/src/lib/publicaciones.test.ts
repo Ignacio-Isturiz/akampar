@@ -75,9 +75,11 @@ describe('lectura', () => {
   it('lista y pide el detalle con el id codificado', async () => {
     await pub.listarPublicaciones({ q: 'x' })
     await pub.detallePublicacion('a/b')
+    await pub.perfilVendedor('v/1')
     const urls = vi.mocked(fetch).mock.calls.map((c) => String(c[0]))
     expect(urls[0]).toContain('/api/v1/publicaciones?q=x')
     expect(urls[1]).toContain('/api/v1/publicaciones/a%2Fb')
+    expect(urls[2]).toContain('/api/v1/vendedores/v%2F1')
   })
   it('favoritos salen en el orden guardado y omite los que ya no existen', async () => {
     const r = await pub.listarPorIds(['a', 'z', 'b'])
@@ -163,6 +165,7 @@ describe('mis publicaciones, reportes y actividad', () => {
     await pub.miActividad(3)
     await pub.reportarPublicacion('a', 'fraude', '  mentira ')
     await pub.reportarPublicacion('a', 'otro')
+    await pub.reportarUsuario('v 1', 'acoso', '   ')
     const rutas = apiConSesion.mock.calls.map((c) => c[0])
     expect(rutas).toEqual([
       '/api/v1/cuenta/publicaciones',
@@ -172,9 +175,12 @@ describe('mis publicaciones, reportes y actividad', () => {
       '/api/v1/cuenta/actividad?pagina=3',
       '/api/v1/publicaciones/a/reportes',
       '/api/v1/publicaciones/a/reportes',
+      '/api/v1/vendedores/v%201/reportes',
     ])
     expect(JSON.parse((apiConSesion.mock.calls[5][1] as RequestInit).body as string)).toEqual({ motivo: 'fraude', detalle: 'mentira' })
     expect(JSON.parse((apiConSesion.mock.calls[6][1] as RequestInit).body as string)).toEqual({ motivo: 'otro' })
+    // Un texto en blanco cuenta como «sin detalle»
+    expect(JSON.parse((apiConSesion.mock.calls[7][1] as RequestInit).body as string)).toEqual({ motivo: 'acoso' })
   })
 
   it('ofrece cada motivo de reporte una sola vez y termina en «Otro motivo»', () => {
@@ -182,6 +188,9 @@ describe('mis publicaciones, reportes y actividad', () => {
     expect(new Set(valores).size).toBe(valores.length)
     expect(valores).toContain('falsificado')
     expect(valores.at(-1)).toBe('otro')
+    const deUsuario = pub.MOTIVOS_REPORTE_USUARIO.map((m) => m.valor)
+    expect(new Set(deUsuario).size).toBe(deUsuario.length)
+    expect(deUsuario.at(-1)).toBe('otro')
   })
 })
 

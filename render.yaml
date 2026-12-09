@@ -39,6 +39,11 @@ services:
         sync: false
       - key: MAIL_DAILY_LIMIT
         value: "250"
+      # Enlace al panel en el correo de cada reporte nuevo (sin él, el correo no lleva enlace).
+      - key: PANEL_URL
+        sync: false
+      - key: SUPPORT_EMAIL
+        value: akampar@akampar.com
       # Solo si algo llama al API directamente desde otro dominio (las webs usan el rewrite de Vercel).
       - key: CORS_ORIGINS
         value: ""

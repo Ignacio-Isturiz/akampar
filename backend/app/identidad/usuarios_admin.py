@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.core import almacenamiento
 from app.core.errors import ErrorApi
 from app.core.security import ahora
-from app.identidad import auditoria, correo, cuentas, esquemas_admin, sesiones
+from app.identidad import auditoria, avisos, correo, cuentas, esquemas_admin, sesiones
 from app.identidad.modelos import Sesion, Usuario
 
 
@@ -85,7 +85,8 @@ def cambiar_rol(db: Session, admin: Usuario, usuario_id: str, rol: str, tareas: 
     return usuario
 
 
-def suspender(db: Session, admin: Usuario, usuario_id: str, motivo: str) -> Usuario:
+def suspender(db: Session, admin: Usuario, usuario_id: str, motivo: str, tareas: BackgroundTasks) -> Usuario:
+    """Cierra sus sesiones y le envía el motivo por correo (también lo verá si intenta ingresar)."""
     usuario = obtener(db, usuario_id)
     if usuario.es_admin:
         raise ErrorApi(409, "No se puede suspender a un administrador.", "es_administrador")
@@ -93,6 +94,7 @@ def suspender(db: Session, admin: Usuario, usuario_id: str, motivo: str) -> Usua
     usuario.motivo_suspension = motivo
     sesiones.revocar_todas(db, usuario.id)
     auditoria.anotar(db, admin.id, "suspender_usuario", usuario.id)
+    avisos.cuenta_suspendida(db, tareas, usuario.correo, motivo)
     db.commit()
     return usuario
 

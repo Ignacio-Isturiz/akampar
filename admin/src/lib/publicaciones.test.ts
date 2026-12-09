@@ -16,9 +16,11 @@ describe('publicaciones del panel', () => {
     await pub.listarPublicaciones('carpa & co', 'oculta', 2)
     expect(ultima().ruta).toBe('/publicaciones?q=carpa+%26+co&situacion=oculta&pagina=2')
   })
-  it('oculta y vuelve a mostrar', async () => {
-    await pub.ocultar('a/b')
+  it('oculta con motivo y vuelve a mostrar', async () => {
+    await pub.ocultar('a/b', ' Réplica ')
     expect(ultima()).toEqual({ ruta: '/publicaciones/a%2Fb/ocultar', method: 'POST' })
+    const [, init] = conSesion.mock.lastCall as [string, RequestInit]
+    expect(JSON.parse(String(init.body))).toEqual({ motivo: 'Réplica' })
     await pub.mostrar('a/b')
     expect(ultima().method).toBe('DELETE')
   })

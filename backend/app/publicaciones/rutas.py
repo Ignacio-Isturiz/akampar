@@ -2,16 +2,17 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Query, Request, Response
 
 from app.core.cache import respuesta_cacheable
 from app.identidad.rutas import Actual, Db
-from app.publicaciones import busqueda, esquemas, servicio
+from app.publicaciones import busqueda, esquemas, servicio, vendedores
 
 SEGUNDOS_CACHE = 30
 
 publico = APIRouter(prefix="/api/v1/publicaciones", tags=["publicaciones"])
 propias = APIRouter(prefix="/api/v1/cuenta", tags=["mis publicaciones"])
+perfiles = APIRouter(prefix="/api/v1/vendedores", tags=["vendedores"])
 
 
 @publico.get("", response_model=esquemas.PaginaPublicaciones)
@@ -60,8 +61,22 @@ def publicar(datos: esquemas.PublicacionNueva, db: Db, actual: Actual) -> esquem
 
 
 @publico.post("/{publicacion_id}/reportes", status_code=204)
-def reportar(publicacion_id: str, datos: esquemas.NuevoReporte, db: Db, actual: Actual) -> None:
-    servicio.reportar(db, actual[0], publicacion_id, datos)
+def reportar(
+    publicacion_id: str, datos: esquemas.NuevoReporte, db: Db, actual: Actual, tareas: BackgroundTasks
+) -> None:
+    servicio.reportar(db, actual[0], publicacion_id, datos, tareas)
+
+
+@perfiles.get("/{vendedor_id}", response_model=esquemas.PerfilPublico)
+def perfil_publico(vendedor_id: str, request: Request, db: Db) -> Response:
+    return respuesta_cacheable(request, vendedores.perfil(db, vendedor_id), SEGUNDOS_CACHE)
+
+
+@perfiles.post("/{vendedor_id}/reportes", status_code=204)
+def reportar_vendedor(
+    vendedor_id: str, datos: esquemas.NuevoReporteUsuario, db: Db, actual: Actual, tareas: BackgroundTasks
+) -> None:
+    vendedores.reportar(db, actual[0], vendedor_id, datos, tareas)
 
 
 @propias.get("/publicaciones")

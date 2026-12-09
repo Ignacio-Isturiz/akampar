@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { AvisoSancion } from './AvisoSancion'
 import { cambiarSituacion, eliminarPublicacion, mensajeDeError, type Mia } from '../lib/publicaciones'
 import { ListingCard } from './ListingCard'
 
@@ -15,6 +16,7 @@ export function MisPublicaciones({ filas, alCambiar }: { filas: Mia[]; alCambiar
   const [ocupada, setOcupada] = useState<string | null>(null)
   const [confirmar, setConfirmar] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [explicar, setExplicar] = useState<Mia | null>(null)
 
   const ejecutar = async (id: string, accion: () => Promise<void>) => {
     setOcupada(id)
@@ -40,8 +42,25 @@ export function MisPublicaciones({ filas, alCambiar }: { filas: Mia[]; alCambiar
       <ul className="perfil__lista">
         {filas.map((p) => (
           <li key={p.id}>
-            <ListingCard p={p} />
+            {p.situacion === 'oculta' ? (
+              // Oculta ya no tiene página pública: tocarla explica por qué se ocultó.
+              <div
+                onClickCapture={(e) => {
+                  e.preventDefault()
+                  setExplicar(p)
+                }}
+              >
+                <ListingCard p={p} />
+              </div>
+            ) : (
+              <ListingCard p={p} />
+            )}
             <span className={`perfil__situacion perfil__situacion--${p.situacion}`}>{ETIQUETA[p.situacion]}</span>
+            {p.situacion === 'oculta' && (
+              <button type="button" className="reportar-enlace perfil__por-que" onClick={() => setExplicar(p)}>
+                ¿Por qué se ocultó?
+              </button>
+            )}
             {p.situacion !== 'oculta' && p.situacion !== 'vendida' && (
               <div className="perfil__gestion">
                 <Link to={`/publicacion/${p.id}/editar`} className="btn" aria-label={`Editar «${p.titulo}»`}>
@@ -77,6 +96,14 @@ export function MisPublicaciones({ filas, alCambiar }: { filas: Mia[]; alCambiar
           </li>
         ))}
       </ul>
+      {explicar && (
+        <AvisoSancion
+          titulo="Ocultamos esta publicación"
+          texto={`El equipo de Akampar ocultó «${explicar.titulo}». Ya nadie la ve y no puedes editarla ni reactivarla.`}
+          motivo={explicar.motivoOcultacion ?? null}
+          alCerrar={() => setExplicar(null)}
+        />
+      )}
     </>
   )
 }

@@ -6,6 +6,7 @@ from datetime import timedelta
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
+from app.core.config import ajustes
 from app.core.errors import ErrorApi
 from app.core.security import ahora, crear_token_acceso, hash_token, nuevo_token
 from app.identidad.modelos import Identidad, Sesion, TokenRenovacion, Usuario
@@ -38,8 +39,15 @@ def _emitir(db: Session, usuario: Usuario, sesion: Sesion) -> Credenciales:
 
 
 def exigir_activa(usuario: Usuario) -> None:
+    # Solo se llega aquí con la identidad ya comprobada (contraseña, Google o Apple): el motivo es suyo.
     if usuario.suspendido_en:
-        raise ErrorApi(423, "Tu cuenta está suspendida. Escríbenos si crees que es un error.", "cuenta_suspendida")
+        raise ErrorApi(
+            423,
+            "Tu cuenta está suspendida. Escríbenos si crees que es un error.",
+            "cuenta_suspendida",
+            motivo=usuario.motivo_suspension,
+            soporte=ajustes().correo_soporte,
+        )
 
 
 def abrir(db: Session, usuario: Usuario, ambito: str = "usuario") -> Credenciales:
@@ -88,6 +96,9 @@ def renovar(db: Session, token: str, ambito: str = "usuario") -> Credenciales:
     registro = db.get(TokenRenovacion, hash_token(token), with_for_update=True)
     sesion = db.get(Sesion, registro.sesion_id) if registro else None
     if not vigente(sesion) or sesion.ambito != ambito:
+        # Si la cerró una suspensión, quien tenía la sesión se entera del motivo (la app lo muestra).
+        if sesion and sesion.ambito == ambito and not registro.usado_en:
+            exigir_activa(db.get(Usuario, sesion.usuario_id))
         raise _expirada()
     if registro.usado_en:
         if ahora() - registro.usado_en < MARGEN_CONCURRENCIA:
