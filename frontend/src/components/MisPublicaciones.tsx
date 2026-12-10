@@ -79,6 +79,12 @@ export function MisPublicaciones({ filas, alCambiar }: { filas: Mia[]; alCambiar
               )}
               <span className={`perfil__situacion perfil__situacion--${p.situacion}`}>{ETIQUETA[p.situacion]}</span>
               {p.situacion === 'revision' && <p className="perfil__nota">Nadie la ve hasta que la aprobemos.</p>}
+              {/* Publicada antes de pedir el punto en el mapa: sin él no muestra su zona ni la distancia. */}
+              {!p.zona && (p.situacion === 'activa' || p.situacion === 'pausada') && (
+                <Link to={`/publicacion/${p.id}/editar/precio`} className="perfil__nota perfil__ubicar">
+                  Completa la ubicación de tu artículo
+                </Link>
+              )}
               {sancion && (
                 <button type="button" className="reportar-enlace perfil__por-que" onClick={() => setExplicar(p)}>
                   {sancion.pregunta}

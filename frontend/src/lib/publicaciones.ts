@@ -2,11 +2,12 @@
 import { api, ApiError } from './api'
 import { apiConSesion } from './sesionApi'
 import { comprimirFoto, ErrorFoto } from './fotos'
+import type { UbicacionExacta, Zona } from './ubicacion'
+import { cabeceraDeZona, type Radio } from './zona'
 import { subirConFirma } from './subida'
 
-export type Entrega = 'persona' | 'envio' | 'ambas'
 export type Situacion = 'revision' | 'activa' | 'pausada' | 'vendida' | 'oculta' | 'rechazada'
-export type Orden = 'relevantes' | 'recientes' | 'menor' | 'mayor'
+export type Orden = 'relevantes' | 'recientes' | 'cercanos' | 'menor' | 'mayor'
 
 export type Tarjeta = {
   id: string
@@ -14,12 +15,16 @@ export type Tarjeta = {
   precio: number
   estado: string
   ciudad: string
+  barrio?: string | null
+  /** Zona aproximada donde está; nunca el punto exacto. */
+  zona?: Zona | null
   foto: string | null
   /** Producto recortado de la foto principal (WebP transparente), si se pudo; se pinta sobre una banda de color. */
   recorte: string | null
   tono: 'verde' | 'naranja'
   negociable: boolean
-  envio: boolean
+  /** Tiene un acuerdo en plazo: no recibe ofertas. */
+  reservada?: boolean
   creadaEn: string
 }
 export type Referencia = { slug: string; nombre: string }
@@ -29,7 +34,6 @@ export type Detalle = Tarjeta & {
   subcategoria: Referencia | null
   fotos: string[]
   ficha: [string, string][]
-  entrega: Entrega
   vendedor: { id: string; nombre: string; ciudad: string | null; foto?: string | null }
 }
 export type Mia = Tarjeta & {
@@ -78,7 +82,6 @@ export type Consulta = {
   min?: number | null
   max?: number | null
   estados?: string[]
-  envio?: boolean
   ofertas?: boolean
   ciudad?: string
   colores?: string[]
@@ -90,6 +93,9 @@ export type Consulta = {
   porPagina?: number
   /** Pide también los conteos de cada filtro (pantalla Buscar). */
   facetas?: boolean
+  /** Dónde busca la persona y hasta cuántos kilómetros. Viaja en una cabecera, no en la URL. */
+  desde?: { lat: number; lon: number } | null
+  radio?: Radio
 }
 
 type Escritor = (c: Consulta) => string | undefined
@@ -104,7 +110,6 @@ const ESCRITORES: [string, Escritor][] = [
   ['min', (c) => (c.min == null ? undefined : String(c.min))],
   ['max', (c) => (c.max == null ? undefined : String(c.max))],
   ['estados', (c) => lista(c.estados)],
-  ['envio', (c) => si(c.envio)],
   ['ofertas', (c) => si(c.ofertas)],
   ['ciudad', (c) => c.ciudad || undefined],
   ['colores', (c) => lista(c.colores)],
@@ -113,6 +118,7 @@ const ESCRITORES: [string, Escritor][] = [
   ['pagina', (c) => (c.pagina && c.pagina > 1 ? String(c.pagina) : undefined)],
   ['porPagina', (c) => (c.porPagina ? String(c.porPagina) : undefined)],
   ['facetas', (c) => si(c.facetas)],
+  ['radio', (c) => (c.desde && c.radio ? String(c.radio) : undefined)],
 ]
 
 /** Solo viaja lo que la persona eligió: la dirección queda corta y cacheable. */
@@ -128,7 +134,10 @@ export function aParametros(c: Consulta): string {
   return texto ? `?${texto}` : ''
 }
 
-export const listarPublicaciones = (c: Consulta = {}) => api<Pagina>(`/api/v1/publicaciones${aParametros(c)}`)
+const conZona = (desde: Consulta['desde'], init: RequestInit = {}): RequestInit =>
+  desde ? { ...init, headers: cabeceraDeZona(desde) } : init
+
+export const listarPublicaciones = (c: Consulta = {}) => api<Pagina>(`/api/v1/publicaciones${aParametros(c)}`, conZona(c.desde))
 
 // ----------------------------- Sugerencias -----------------------------
 
@@ -142,8 +151,11 @@ export type Sugerencias = {
 }
 
 /** Lo que se ofrece mientras la persona escribe. Todo sale de lo publicado de verdad. */
-export const sugerir = (q: string, signal?: AbortSignal) =>
-  api<Sugerencias>(`/api/v1/publicaciones/sugerencias?${new URLSearchParams({ q: q.trim().slice(0, 80) })}`, { signal })
+export const sugerir = (q: string, signal?: AbortSignal, desde?: Consulta['desde'], radio?: Radio) => {
+  const p = new URLSearchParams({ q: q.trim().slice(0, 80) })
+  if (desde && radio) p.set('radio', String(radio))
+  return api<Sugerencias>(`/api/v1/publicaciones/sugerencias?${p}`, conZona(desde, { signal }))
+}
 
 /** Valores ya usados de un dato de texto de la ficha (la marca), para autocompletar al publicar. */
 export const valoresUsados = (atributo: string, q: string, signal?: AbortSignal) =>
@@ -173,10 +185,10 @@ export type DatosPublicacion = {
   precio: number
   aceptaOfertas: boolean
   precioMinimo: number
-  entrega: Entrega
   /** Uno de `COLORES` (data/busqueda); vacío = sin indicar. */
   color?: string
-  ciudad?: string
+  /** Dónde está el artículo. Obligatoria al publicar. */
+  ubicacion?: UbicacionExacta | null
 }
 
 /** Fotos ya subidas, por archivo: el autorrelleno las sube antes y al publicar no se repiten. */
@@ -281,9 +293,10 @@ export type Editable = {
   precio: number
   aceptaOfertas: boolean
   precioMinimo: number
-  entrega: Entrega
   color: string | null
   ciudad: string
+  /** Sin ella, hay que marcar el punto antes de guardar. */
+  ubicacion?: UbicacionExacta | null
   fotos: { clave: string; url: string }[]
   recorte: string | null
 }
@@ -301,8 +314,8 @@ export function borradorDesde(e: Editable) {
     precio: e.precio,
     aceptaOfertas: e.aceptaOfertas,
     precioMinimo: e.aceptaOfertas ? e.precioMinimo : 0,
-    entrega: e.entrega,
     color: e.color ?? '',
+    ubicacion: e.ubicacion ?? null,
   }
 }
 
@@ -355,7 +368,7 @@ export const eliminarPublicacion = (id: string) => apiConSesion<void>(rutaMia(id
 export const miActividad = (pagina = 1) =>
   apiConSesion<PaginaActividad>(`/api/v1/cuenta/actividad${pagina > 1 ? `?pagina=${pagina}` : ''}`)
 
-export type MotivoReporte = 'fraude' | 'prohibido' | 'falsificado' | 'enganoso' | 'ofensivo' | 'spam' | 'otro'
+export type MotivoReporte = 'fraude' | 'prohibido' | 'falsificado' | 'enganoso' | 'ubicacion' | 'ofensivo' | 'spam' | 'otro'
 
 /** Opciones del flujo «Reportar», en el orden en que se muestran. Iguales a las del backend. */
 export const MOTIVOS_REPORTE: { valor: MotivoReporte; texto: string }[] = [
@@ -363,18 +376,20 @@ export const MOTIVOS_REPORTE: { valor: MotivoReporte; texto: string }[] = [
   { valor: 'prohibido', texto: 'Venta de artículos prohibidos o restringidos' },
   { valor: 'falsificado', texto: 'Artículo falsificado o réplica' },
   { valor: 'enganoso', texto: 'Fotos o descripción engañosas' },
+  { valor: 'ubicacion', texto: 'La ubicación no corresponde' },
   { valor: 'ofensivo', texto: 'Contenido ofensivo, violento o sexual' },
   { valor: 'spam', texto: 'Spam o publicación repetida' },
   { valor: 'otro', texto: 'Otro motivo' },
 ]
 
-export type MotivoReporteUsuario = 'acoso' | 'estafa' | 'suplantacion' | 'ofensivo' | 'spam' | 'otro'
+export type MotivoReporteUsuario = 'acoso' | 'estafa' | 'suplantacion' | 'lugar_inseguro' | 'ofensivo' | 'spam' | 'otro'
 
 /** Motivos para reportar a una persona. Iguales a los del backend. */
 export const MOTIVOS_REPORTE_USUARIO: { valor: MotivoReporteUsuario; texto: string }[] = [
   { valor: 'acoso', texto: 'Acoso, insultos o amenazas' },
   { valor: 'estafa', texto: 'Intento de estafa' },
   { valor: 'suplantacion', texto: 'Se hace pasar por otra persona' },
+  { valor: 'lugar_inseguro', texto: 'Me pidió ir a un lugar inseguro' },
   { valor: 'ofensivo', texto: 'Perfil con contenido ofensivo' },
   { valor: 'spam', texto: 'Spam o publicidad' },
   { valor: 'otro', texto: 'Otro motivo' },

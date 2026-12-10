@@ -137,6 +137,12 @@ class EdicionPerfil(Esquema):
     telefono: Telefono
 
 
+class Celular(Esquema):
+    """El celular es obligatorio: las cuentas que llegan sin él (Google, Apple) lo dan al entrar."""
+
+    telefono: Telefono
+
+
 class FirmaFoto(Esquema):
     tipo: Literal["image/jpeg", "image/png", "image/webp"]
     tamano: Annotated[int, Field(ge=1, le=MAX_BYTES)]

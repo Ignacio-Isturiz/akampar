@@ -13,12 +13,14 @@ export type Reporte = {
     | 'prohibido'
     | 'falsificado'
     | 'enganoso'
+    | 'ubicacion'
     | 'ofensivo'
     | 'spam'
     | 'otro'
     | 'acoso'
     | 'estafa'
     | 'suplantacion'
+    | 'lugar_inseguro'
   /** Lo que escribió quien reportó (opcional). */
   detalle: string | null
   creadoEn: string
@@ -28,19 +30,26 @@ export type Reporte = {
   reportante: { id: string; nombre: string } | null
   /** El dueño de la publicación o la persona reportada. */
   vendedor: { id: string; nombre: string }
+  /** El reporte salió de un chat y el equipo puede leerlo para decidir. */
+  conConversacion?: boolean
 }
+
+/** Un mensaje del chat reportado; sin `autor` es un aviso del sistema. */
+export type MensajeReportado = { autor: string | null; texto: string; creadoEn: string }
 
 export const MOTIVOS: Record<Reporte['motivo'], string> = {
   fraude: 'Posible fraude',
   prohibido: 'Artículo prohibido',
   falsificado: 'Falsificado o réplica',
   enganoso: 'Engañosa',
+  ubicacion: 'Ubicación que no corresponde',
   ofensivo: 'Contenido ofensivo',
   spam: 'Spam o repetida',
   otro: 'Otro motivo',
   acoso: 'Acoso o amenazas',
   estafa: 'Intento de estafa',
   suplantacion: 'Suplanta a otra persona',
+  lugar_inseguro: 'Pidió ir a un lugar inseguro',
 }
 
 /** Qué se reportó, en una línea: el título de la publicación o el nombre de la persona. */
@@ -69,6 +78,10 @@ export function listarReportes(estado: EstadoReporte, pagina: number) {
   const consulta = new URLSearchParams({ estado, pagina: String(pagina) })
   return conSesion<Pagina<Reporte>>(`/reportes?${consulta}`)
 }
+
+/** Es contenido privado: el servidor anota en la auditoría cada vez que se lee. */
+export const verConversacion = (id: string) =>
+  conSesion<MensajeReportado[]>(`/reportes/${encodeURIComponent(id)}/conversacion`)
 
 /**
  * Ocultar y suspender piden un motivo (lo ve la persona afectada en la app y le llega por correo) y

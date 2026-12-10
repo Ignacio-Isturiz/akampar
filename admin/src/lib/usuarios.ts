@@ -50,6 +50,25 @@ export const quitarFoto = (id: string) => conSesion<Usuario>(`/usuarios/${encode
 /** Borra la cuenta y sus datos. No se puede deshacer. */
 export const eliminarUsuario = (id: string) => conSesion<void>(`/usuarios/${encodeURIComponent(id)}`, { method: 'DELETE' })
 
+export type Origen = { canal: 'instagram' | 'tiktok' | 'amigo' | 'google' | 'otro'; total: number }
+
+export const CANALES: Record<Origen['canal'], string> = {
+  instagram: 'Instagram',
+  tiktok: 'TikTok',
+  amigo: 'Un amigo',
+  google: 'Google',
+  otro: 'Otro',
+}
+
+/** Respuestas anónimas a «¿Dónde escuchaste de Akampar?», de la más a la menos frecuente. */
+export const contarOrigenes = () => conSesion<Origen[]>('/origenes')
+
+/** Una línea legible: «Un amigo 12 (60 %) · TikTok 8 (40 %)». */
+export function resumenOrigenes(conteo: Origen[]): string {
+  const todos = conteo.reduce((suma, o) => suma + o.total, 0)
+  return conteo.map((o) => `${CANALES[o.canal]} ${o.total} (${Math.round((o.total * 100) / todos)} %)`).join(' · ')
+}
+
 export const totalPaginas = ({ total, porPagina }: Pagina) => Math.max(1, Math.ceil(total / porPagina))
 
 const FECHA = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })

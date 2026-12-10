@@ -1,9 +1,13 @@
+import { App } from '@capacitor/app'
 import { useEffect, useRef, useState } from 'react'
 import encontrar from '../assets/img/bienvenida-encontrar.webp'
 import negociar from '../assets/img/bienvenida-negociar.webp'
 import vender from '../assets/img/bienvenida-vender.webp'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
+import { cerrarConAtras } from '../lib/botonAtras'
 import { debeVerBienvenida, marcarBienvenida } from '../lib/instalacion'
+import { PasoOrigen } from './bienvenida/PasoOrigen'
+import { PasoUbicacion } from './bienvenida/PasoUbicacion'
 import { Logo } from './Logo'
 
 const PANTALLAS = [
@@ -24,18 +28,31 @@ const PANTALLAS = [
   },
 ]
 
-/** Tres pantallas que se ven solo la primera vez que se abre la app instalada. */
+type Paso = 'presentacion' | 'ubicacion' | 'origen'
+const ANTERIOR = { ubicacion: 'presentacion', origen: 'ubicacion' } as const
+
+/**
+ * Se ve solo la primera vez que se abre la app instalada: tres pantallas de presentación, la ubicación
+ * y de dónde llegó la persona.
+ */
 export function Bienvenida() {
   const [visible, setVisible] = useState(debeVerBienvenida)
-  const [actual, setActual] = useState(0)
-  const pista = useRef<HTMLDivElement>(null)
-  const seguir = useRef<HTMLButtonElement>(null)
-  const quieto = usePrefersReducedMotion()
+  const [paso, setPaso] = useState<Paso>('presentacion')
+  const dialogo = useRef<HTMLDivElement>(null)
 
-  // Foco dentro del diálogo al abrirse y la página de atrás quieta mientras se ve.
+  // Foco dentro del diálogo en cada paso y la página de atrás quieta mientras se ve.
+  useEffect(() => {
+    if (visible) dialogo.current?.querySelector<HTMLElement>('.bienvenida__abajo button')?.focus()
+  }, [visible, paso])
+
+  // «Atrás» de Android retrocede un paso; en el primero sale de la app.
   useEffect(() => {
     if (!visible) return
-    seguir.current?.focus()
+    return cerrarConAtras(() => (paso === 'presentacion' ? void App.exitApp() : setPaso(ANTERIOR[paso])))
+  }, [visible, paso])
+
+  useEffect(() => {
+    if (!visible) return
     const previo = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
@@ -49,6 +66,37 @@ export function Bienvenida() {
     marcarBienvenida()
     setVisible(false)
   }
+  // «Saltar» y Escape solo se saltan la presentación: el permiso de ubicación siempre se explica.
+  const alUbicacion = () => setPaso('ubicacion')
+
+  return (
+    <div
+      ref={dialogo}
+      className="bienvenida"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Bienvenida a Akampar"
+      onKeyDown={(e) => e.key === 'Escape' && paso === 'presentacion' && alUbicacion()}
+    >
+      <div className="bienvenida__arriba">
+        <Logo />
+        {paso === 'presentacion' && (
+          <button type="button" className="bienvenida__saltar" onClick={alUbicacion}>
+            Saltar
+          </button>
+        )}
+      </div>
+      {paso === 'presentacion' && <Presentacion alTerminar={alUbicacion} />}
+      {paso === 'ubicacion' && <PasoUbicacion alSeguir={() => setPaso('origen')} />}
+      {paso === 'origen' && <PasoOrigen alSeguir={terminar} />}
+    </div>
+  )
+}
+
+function Presentacion({ alTerminar }: { alTerminar: () => void }) {
+  const [actual, setActual] = useState(0)
+  const pista = useRef<HTMLDivElement>(null)
+  const quieto = usePrefersReducedMotion()
   const ir = (n: number) => {
     const ancho = pista.current?.clientWidth ?? 0
     pista.current?.scrollTo({ left: n * ancho, behavior: quieto ? 'auto' : 'smooth' })
@@ -61,19 +109,7 @@ export function Bienvenida() {
   const ultima = actual === PANTALLAS.length - 1
 
   return (
-    <div
-      className="bienvenida"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Bienvenida a Akampar"
-      onKeyDown={(e) => e.key === 'Escape' && terminar()}
-    >
-      <div className="bienvenida__arriba">
-        <Logo />
-        <button type="button" className="bienvenida__saltar" onClick={terminar}>
-          Saltar
-        </button>
-      </div>
+    <>
       <div className="bienvenida__pista" ref={pista} onScroll={alDeslizar}>
         {PANTALLAS.map((p, n) => (
           <section key={p.titulo} className="bienvenida__pantalla" aria-hidden={n !== actual}>
@@ -89,10 +125,10 @@ export function Bienvenida() {
             <span key={p.titulo} className={n === actual ? 'activo' : ''} />
           ))}
         </div>
-        <button ref={seguir} type="button" className="btn bienvenida__seguir" onClick={() => (ultima ? terminar() : ir(actual + 1))}>
+        <button type="button" className="btn bienvenida__seguir" onClick={() => (ultima ? alTerminar() : ir(actual + 1))}>
           {ultima ? 'Empezar' : 'Siguiente'}
         </button>
       </div>
-    </div>
+    </>
   )
 }

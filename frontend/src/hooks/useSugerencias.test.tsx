@@ -1,5 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react'
+import type { ComponentProps, ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { SesionContexto } from '../lib/sesion'
 import { useSugerencias } from './useSugerencias'
 import { useValoresUsados } from './useValoresUsados'
 
@@ -43,6 +45,17 @@ describe('useSugerencias', () => {
     rerender({ q: 'bici' })
     expect(señales[0].aborted).toBe(true)
     await waitFor(() => expect(result.current.sugerencias?.busquedas).toEqual(['bici']))
+  })
+
+  it('sin zona elegida busca alrededor de la ciudad del perfil', async () => {
+    sugerir.mockImplementation(async (q: string) => respuesta(q))
+    const sesion = { usuario: { ciudad: 'Medellín' } } as ComponentProps<typeof SesionContexto>['value']
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <SesionContexto value={sesion}>{children}</SesionContexto>
+    )
+    renderHook(() => useSugerencias('carpa', true), { wrapper })
+    await waitFor(() => expect(sugerir).toHaveBeenCalled())
+    expect(sugerir.mock.calls[0][2]).toMatchObject({ origen: 'lugar' })
   })
 
   it('sin conexión no muestra nada', async () => {

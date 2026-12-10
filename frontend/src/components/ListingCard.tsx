@@ -1,19 +1,22 @@
 import { Link } from 'react-router'
 import { formatoPrecio } from '../data/mock'
+import { useZonaActiva } from '../hooks/useZonaActiva'
 import type { Tarjeta } from '../lib/publicaciones'
+import { lineaDeLugar } from '../lib/zona'
 import { BotonFavorito } from './BotonFavorito'
 import { Imagen } from './Imagen'
 
 type Props = {
   p: Tarjeta
-  /** Etiqueta sobre la foto (p. ej. «Envío», «Negociable») */
+  /** Etiqueta sobre la foto (p. ej. «Negociable») */
   etiqueta?: string
   /** Para una publicación que ya nadie ve (oculta): no tiene sentido guardarla. */
   sinFavorito?: boolean
 }
 
-/** Tarjeta de publicación: foto real del vendedor, precio grande, estado y ciudad. */
+/** Tarjeta de publicación: foto real del vendedor, precio grande, estado y dónde está (zona aproximada). */
 export function ListingCard({ p, etiqueta, sinFavorito }: Props) {
+  const { zona } = useZonaActiva()
   return (
     <article className="producto">
       <Link to={`/publicacion/${p.id}`} className="producto__enlace">
@@ -24,7 +27,7 @@ export function ListingCard({ p, etiqueta, sinFavorito }: Props) {
         <h3 className="producto__titulo">{p.titulo}</h3>
         <p className="producto__precio">{formatoPrecio(p.precio)}</p>
         <p className="producto__meta">
-          {p.estado} · {p.ciudad}
+          {p.estado} · {lineaDeLugar(p, zona)}
         </p>
       </Link>
       {!sinFavorito && <BotonFavorito id={p.id} titulo={p.titulo} />}

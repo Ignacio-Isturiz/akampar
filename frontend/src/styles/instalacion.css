@@ -106,6 +106,108 @@
   width: min(100%, 360px);
 }
 
+.bienvenida__paso {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 28px;
+  text-align: center;
+}
+
+/* Centra si sobra sitio y deja desplazar si no (justify-content cortaría el principio). */
+.bienvenida__paso > :first-child {
+  margin-top: auto;
+}
+
+.bienvenida__paso > :last-child {
+  margin-bottom: auto;
+}
+
+.bienvenida__icono {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  color: var(--bosque);
+}
+
+.bienvenida__paso h2 {
+  margin-bottom: 0;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.bienvenida__paso p {
+  max-width: 320px;
+  margin-bottom: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--liquen);
+}
+
+.bienvenida__opciones {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 360px);
+  padding: 0;
+  list-style: none;
+}
+
+.bienvenida__opciones button {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  background: var(--blanco);
+  color: var(--noche);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+div.bienvenida__seguir .btn {
+  width: 100%;
+}
+
+/* ---- Celular obligatorio ---- */
+.pedir-celular {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+}
+
+.pedir-celular form {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 400px);
+}
+
+.pedir-celular__salidas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+}
+
+.pedir-celular__salidas > * {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--liquen);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+}
+
 /* ---- Oferta de instalación (llega desde la landing) ---- */
 .oferta-instalar {
   position: fixed;

@@ -1,0 +1,534 @@
+/* Geolocalización: mapa, elegir zona, marcar un punto, zona del artículo y encuentro en el chat. */
+
+/* ---------- Mapa ---------- */
+.mapa {
+  position: relative;
+  isolation: isolate; /* las capas de Leaflet no tapan hojas ni cabecera */
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
+  border-radius: 18px;
+  background: var(--musgo);
+  overflow: hidden;
+}
+
+.mapa--vacio {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 16px;
+  color: var(--liquen);
+  font-size: 14px;
+  text-align: center;
+}
+
+.mapa .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+  line-height: 44px;
+}
+
+.mapa .leaflet-control-attribution a {
+  color: var(--bosque);
+}
+
+/* ---------- Botón de ubicación de Android ---------- */
+.boton-sistema {
+  display: grid;
+  min-height: 52px;
+}
+
+.boton-sistema__otro {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--liquen);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+}
+
+/* Android lo dibuja él: solo admite colores opacos, radios en px y al menos 48px de alto. */
+os-location-button {
+  width: 100%;
+  height: 52px;
+  border-radius: 26px;
+  background-color: #1f5c3a;
+  color: #ffffff;
+}
+
+/* ---------- Elegir zona y marcar un punto ---------- */
+.elegir-zona,
+.selector {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.elegir-zona > p,
+.selector > p {
+  margin: 0;
+}
+
+.elegir-zona__aviso {
+  color: var(--fogata-oscuro);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.elegir-zona__aviso:empty {
+  display: none;
+}
+
+.buscar-lugar {
+  display: flex;
+  gap: 8px;
+}
+
+.buscar-lugar__campo,
+.selector__campos input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--linea);
+  border-radius: 14px;
+  background: var(--blanco);
+  color: var(--noche);
+  font: inherit;
+  font-size: 16px;
+}
+
+.buscar-lugar__campo:focus-visible,
+.selector__campos input:focus-visible {
+  border-color: var(--bosque);
+  outline: 0;
+}
+
+.buscar-lugar__boton {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--musgo);
+  color: var(--bosque);
+  cursor: pointer;
+}
+
+.buscar-lugar__boton svg {
+  width: 20px;
+  height: 20px;
+}
+
+.lista-lugares,
+.chips-lugar {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-lugares button {
+  display: grid;
+  width: 100%;
+  min-height: 48px;
+  align-content: center;
+  padding: 8px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--linea);
+  background: none;
+  color: var(--noche);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lista-lugares small {
+  color: var(--liquen);
+  font-size: 13px;
+}
+
+.chips-lugar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips-lugar button,
+.radios span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--linea);
+  border-radius: 999px;
+  background: var(--blanco);
+  color: var(--noche);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.radios legend {
+  margin-bottom: 6px;
+  color: var(--liquen);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.radios label {
+  position: relative;
+}
+
+.radios input {
+  position: absolute;
+  opacity: 0;
+}
+
+.radios input:checked + span {
+  border-color: var(--bosque);
+  background: var(--musgo);
+  color: var(--bosque);
+}
+
+.radios input:focus-visible + span {
+  outline: 2px solid var(--bosque);
+  outline-offset: 2px;
+}
+
+.selector__mapa {
+  position: relative;
+  height: min(38vh, 300px);
+  min-height: 220px;
+}
+
+/* El marcador queda quieto en el centro: se mueve el mapa por debajo. */
+.selector__mapa .selector__marcador {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  width: 36px;
+  height: 36px;
+  color: var(--fogata);
+  filter: drop-shadow(0 3px 3px rgb(20 32 26 / 0.35));
+  pointer-events: none;
+  transform: translate(-50%, -92%);
+}
+
+.selector__campos {
+  display: grid;
+  gap: 10px;
+}
+
+.selector__campos label {
+  display: grid;
+  gap: 4px;
+  color: var(--liquen);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.selector__privacidad,
+.selector__falta {
+  color: var(--liquen);
+  font-size: 13px;
+}
+
+.selector__falta {
+  text-align: center;
+}
+
+.selector__consejos {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--liquen);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ---------- Zona de búsqueda ---------- */
+.chip-zona {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--linea);
+  border-radius: 999px;
+  background: var(--blanco);
+  color: var(--noche);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chip-zona svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--bosque);
+}
+
+.aviso-explorando {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 6px 6px 6px 14px;
+  border-radius: 16px;
+  background: var(--arena);
+  color: var(--fogata-oscuro);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.aviso-explorando button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--blanco);
+  color: var(--fogata-oscuro);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ---------- Publicar ---------- */
+.publicar__rotulo {
+  color: var(--liquen);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.publicar__lugar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--linea);
+  border-radius: 16px;
+  background: var(--blanco);
+  color: var(--noche);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.publicar__lugar svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--bosque);
+}
+
+.publicar__lugar > span:nth-of-type(1) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.publicar__lugar > span:nth-of-type(2) {
+  color: var(--bosque);
+  font-weight: 700;
+}
+
+.publicar__lugar small {
+  color: var(--liquen);
+  font-size: 13px;
+}
+
+/* ---------- Zona del artículo (detalle) ---------- */
+.detalle__mapa {
+  height: 220px;
+  margin-top: 10px;
+}
+
+.detalle__nota {
+  margin: 8px 0 0;
+  color: var(--liquen);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* ---------- Ajustes de ubicación ---------- */
+.ubicacion-ajustes {
+  display: grid;
+  gap: 10px;
+}
+
+.ubicacion-ajustes h1,
+.ubicacion-ajustes p {
+  margin: 0;
+}
+
+.ubicacion-ajustes h2 {
+  margin-top: 12px;
+}
+
+.ubicacion-ajustes a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--bosque);
+  font-weight: 700;
+}
+
+/* ---------- Mis publicaciones ---------- */
+.perfil__ubicar {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--fogata-oscuro);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* ---------- Encuentro en el chat ---------- */
+.encuentro {
+  flex: none;
+  max-height: 40%;
+  overflow-y: auto;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--linea);
+  background: var(--blanco);
+}
+
+.encuentro > * + * {
+  margin-top: 8px;
+}
+
+.encuentro summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.encuentro summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Flecha: abajo si está plegado, arriba si está abierto. */
+.encuentro summary::after {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border: solid var(--liquen);
+  border-width: 0 2px 2px 0;
+  content: '';
+  transform: rotate(45deg);
+}
+
+.encuentro[open] summary::after {
+  transform: rotate(225deg);
+}
+
+.encuentro--sin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-block: 8px;
+}
+
+.encuentro--sin > * + * {
+  margin-top: 0;
+}
+
+.encuentro--sin .encuentro__consejo {
+  flex: 1 1 140px;
+}
+
+.encuentro--sin .chat__aviso {
+  flex-basis: 100%;
+}
+
+.encuentro__dato {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.encuentro__dato svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--bosque);
+}
+
+.encuentro__dato > span {
+  display: grid;
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.encuentro__dato small {
+  color: var(--liquen);
+}
+
+.encuentro__alerta {
+  margin-bottom: 0;
+  color: var(--fogata-oscuro);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.encuentro__acciones {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.encuentro__acciones:empty {
+  display: none;
+}
+
+.encuentro__acciones .btn {
+  flex: none;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.encuentro__consejo {
+  margin-bottom: 0;
+  color: var(--liquen);
+  font-size: 12px;
+}
+
+.chat__conv > p.encuentro__consejo {
+  padding: 8px 16px;
+  text-align: center;
+}

@@ -2,7 +2,8 @@ import { ActivarAvisos } from '../../components/ActivarAvisos'
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useOutletContext } from 'react-router'
 import { EnlaceExterno } from '../../components/EnlaceExterno'
-import { IconArrowLeft, IconCamera, IconCheckCircle, IconClose, IconInfo, IconPin, IconPlus } from '../../components/Icons'
+import { IconArrowLeft, IconCamera, IconCheckCircle, IconClose, IconInfo, IconPlus } from '../../components/Icons'
+import { useAvisoCamara } from '../../hooks/useAvisoCamara'
 import { useTactil } from '../../hooks/useTactil'
 import { COLORES } from '../../data/busqueda'
 import { formatoPrecio } from '../../data/mock'
@@ -10,16 +11,11 @@ import { elegida, ficha as fichaCatalogo, seleccionValida, type Categoria } from
 import { URL_PRIVACIDAD, URL_TERMINOS } from '../../lib/legal'
 import { PROHIBIDO } from '../../lib/prohibido'
 import { CamposCategoria } from './CamposCategoria'
+import { CampoUbicacion, OfrecerLugarEnTodas } from './CampoUbicacion'
 import { MensajeError } from './MensajeError'
-import { MAX_FOTOS, type Borrador, type ContextoPublicar, type Entrega, type Resultado } from './PublicarLayout'
+import { MAX_FOTOS, type Borrador, type ContextoPublicar, type Resultado } from './PublicarLayout'
 
 const ESTADOS = ['Como nuevo', 'Buen estado', 'Usado', 'Para reparar']
-const ENTREGAS: { valor: Entrega; etiqueta: string }[] = [
-  { valor: 'persona', etiqueta: 'En persona' },
-  { valor: 'envio', etiqueta: 'Envío' },
-  { valor: 'ambas', etiqueta: 'Ambas' },
-]
-const ETIQUETA_ENTREGA: Record<Entrega, string> = { persona: 'Entrega en persona', envio: 'Envío', ambas: 'Entrega y envío' }
 
 const puntos = (n: number) => (n ? new Intl.NumberFormat('es-CO').format(n) : '')
 const soloNumero = (v: string) => Number(v.replace(/\D/g, '').slice(0, 9))
@@ -35,7 +31,8 @@ function erroresInfo(b: Borrador) {
 }
 
 function erroresPrecio(b: Borrador) {
-  const e: Partial<Record<'precio' | 'precioMinimo', string>> = {}
+  const e: Partial<Record<'precio' | 'precioMinimo' | 'ubicacion', string>> = {}
+  if (!b.ubicacion) e.ubicacion = 'Marca dónde está el artículo'
   if (b.precio <= 0) e.precio = 'Escribe el precio de venta'
   if (b.aceptaOfertas && b.precioMinimo > b.precio) e.precioMinimo = 'El precio mínimo no puede superar el precio de venta'
   return e
@@ -88,6 +85,7 @@ function SinCategorias({ fallo, vacio, reintentar }: { fallo: boolean; vacio: bo
 /** Tarjeta «Así lo verán los compradores» (solo web, a la derecha de los pasos). */
 function TarjetaPrevia({ b }: { b: Borrador }) {
   const { ciudad } = useCtx()
+  const lugar = b.ubicacion?.barrio ?? ciudad
   return (
     <aside className="publicar__previa" aria-label="Así lo verán los compradores">
       <h2>Así lo verán los compradores</h2>
@@ -98,7 +96,7 @@ function TarjetaPrevia({ b }: { b: Borrador }) {
         </div>
         <h3>{b.titulo.trim() || 'Título de tu artículo'}</h3>
         <b>{b.precio ? formatoPrecio(b.precio) : '$0'}</b>
-        <p>{[b.estado || 'Estado', ciudad].join(' · ')}</p>
+        <p>{[b.estado || 'Estado', lugar].join(' · ')}</p>
       </article>
     </aside>
   )
@@ -115,6 +113,7 @@ export function PasoFotos() {
   const navigate = useNavigate()
   const entrada = useRef<HTMLInputElement>(null)
   const camara = useRef<HTMLInputElement>(null)
+  const sinCamara = useAvisoCamara(camara)
   const tactil = useTactil()
 
   const elegir = (e: ChangeEvent<HTMLInputElement>) => {
@@ -166,6 +165,11 @@ export function PasoFotos() {
             fotos, que no ofrece cámara; por eso la cámara va aparte con `capture`. */}
         <input ref={entrada} type="file" accept="image/*" multiple hidden onChange={elegir} />
         <input ref={camara} type="file" accept="image/*" capture="environment" hidden onChange={elegir} data-testid="entrada-camara" />
+        {sinCamara && (
+          <p className="publicar__ayuda" role="status">
+            {sinCamara}
+          </p>
+        )}
 
         <PermisoIA />
 
@@ -336,7 +340,7 @@ export function PasoInformacion() {
 /* ---------------------------------- Paso 3 ---------------------------------- */
 
 export function PasoPrecio() {
-  const { borrador: b, cambiar, catalogo, ciudad, base } = useCtx()
+  const { borrador: b, cambiar, catalogo, base } = useCtx()
   const navigate = useNavigate()
   const [intentado, setIntentado] = useState(false)
   if (b.fotos.length === 0) return <Navigate to={base} replace />
@@ -398,21 +402,12 @@ export function PasoPrecio() {
           )}
         </div>
 
-        <fieldset className="publicar__campo">
-          <legend>¿Cómo lo entregas?</legend>
-          <div className="publicar__segmentos" role="radiogroup">
-            {ENTREGAS.map((o) => (
-              <label key={o.valor} className={b.entrega === o.valor ? 'activo' : ''}>
-                <input type="radio" name="entrega" value={o.valor} checked={b.entrega === o.valor} onChange={() => cambiar({ entrega: o.valor })} />
-                {o.etiqueta}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        <p className="publicar__zona">
-          <IconPin /> {ciudad} · solo mostramos tu ciudad, nunca tu dirección.
-        </p>
+        <CampoUbicacion
+          valor={b.ubicacion}
+          precio={b.precio}
+          error={ver('ubicacion')}
+          onCambio={(ubicacion) => cambiar({ ubicacion })}
+        />
 
         <Pie>
           <button type="submit" className="btn publicar__sig">
@@ -501,8 +496,8 @@ export function VistaPrevia() {
           </p>
           <ul className="publicar__etiquetas">
             <li>{b.estado}</li>
-            <li>{ETIQUETA_ENTREGA[b.entrega]}</li>
-            <li>{ciudad}</li>
+            <li>Entrega en persona</li>
+            <li>{[b.ubicacion?.barrio, ciudad].filter(Boolean).join(', ')}</li>
           </ul>
           <h3>Descripción</h3>
           <p className="publicar__descripcion">{b.descripcion.trim()}</p>
@@ -563,6 +558,7 @@ export function Publicado() {
       <h1>{encabezado}</h1>
       <p>{texto}</p>
       {(publicado.situacion ?? 'revision') === 'revision' && <ActivarAvisos />}
+      {publicado.lugarNuevo && <OfrecerLugarEnTodas lugar={publicado.lugarNuevo} />}
       {publicado.situacion === 'activa' && (
         <Link to={`/publicacion/${publicado.id}`} className="btn">
           Ver mi publicación

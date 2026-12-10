@@ -39,4 +39,9 @@ describe('reportes', () => {
     expect(reportes.ACCIONES.publicacion.map(([a]) => a)).toContain('ocultar')
     expect(reportes.MOTIVOS.suplantacion).toBeTruthy()
   })
+
+  it('pide el chat de un reporte', async () => {
+    await reportes.verConversacion('a/b')
+    expect(ultima().ruta).toBe('/reportes/a%2Fb/conversacion')
+  })
 })

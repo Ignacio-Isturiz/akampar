@@ -4,6 +4,7 @@ import { AvisoError, Campo, CampoCiudad } from '../../components/auth/Campos'
 import { Avatar } from '../../components/Avatar'
 import { IconArrowLeft, IconCamera, IconPlus, IconTrash } from '../../components/Icons'
 import { nombreCiudad } from '../../data/ciudades'
+import { useAvisoCamara } from '../../hooks/useAvisoCamara'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useFormulario, type Errores } from '../../hooks/useFormulario'
 import { useTactil } from '../../hooks/useTactil'
@@ -42,6 +43,7 @@ function FotoPerfil({ usuario }: { usuario: Usuario }) {
   const tactil = useTactil()
   const galeria = useRef<HTMLInputElement>(null)
   const camara = useRef<HTMLInputElement>(null)
+  const sinCamara = useAvisoCamara(camara)
   const [ocupado, setOcupado] = useState<'subiendo' | 'quitando' | null>(null)
   const [aviso, setAviso] = useState('')
   const [error, setError] = useState('')
@@ -99,7 +101,7 @@ function FotoPerfil({ usuario }: { usuario: Usuario }) {
         <input ref={galeria} type="file" accept="image/*" hidden onChange={elegir} data-testid="entrada-galeria" />
         <input ref={camara} type="file" accept="image/*" capture="user" hidden onChange={elegir} data-testid="entrada-camara" />
         <p className="editar-perfil__estado" role="status">
-          {ocupado === 'subiendo' ? 'Subiendo tu foto…' : ocupado === 'quitando' ? 'Quitando tu foto…' : aviso}
+          {ocupado === 'subiendo' ? 'Subiendo tu foto…' : ocupado === 'quitando' ? 'Quitando tu foto…' : aviso || sinCamara}
         </p>
         <AvisoError mensaje={error || null} />
       </div>

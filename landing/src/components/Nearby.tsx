@@ -19,7 +19,7 @@ export function Nearby() {
             Equipo a pocos kilómetros, listo para salir
           </h2>
           <p className="texto-seccion">
-            Ve primero lo que está en tu barrio. Recoge en persona el mismo día o pide envío si está más lejos.
+            Ve primero lo que está en tu barrio. Recoge en persona, incluso el mismo día.
           </p>
           <a href={APP_URL} className="btn btn--fogata cerca__cta">
             Ver qué hay cerca <IconArrowRight />

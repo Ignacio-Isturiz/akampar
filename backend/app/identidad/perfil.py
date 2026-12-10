@@ -31,6 +31,11 @@ def editar(db: Session, usuario: Usuario, datos: esquemas.EdicionPerfil) -> None
     db.commit()
 
 
+def guardar_celular(db: Session, usuario: Usuario, telefono: str) -> None:
+    usuario.telefono = telefono
+    db.commit()
+
+
 def firmar_foto(db: Session, usuario: Usuario, datos: esquemas.FirmaFoto) -> esquemas.FotoFirmada:
     limites.consumir(db, (limites.FIRMA_FOTO, usuario.id))
     clave = f"perfiles/{usuario.id}/{uuid4().hex}.{almacenamiento.TIPOS[datos.tipo]}"

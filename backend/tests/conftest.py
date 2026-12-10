@@ -17,6 +17,7 @@ from app.core.database import Base, obtener_db
 from app.core.security import ahora
 from app.identidad import correo, limites, modelos  # noqa: F401
 from app.main import app
+from app.mensajeria import modelos as mensajeria  # noqa: F401
 from app.notificaciones import modelos as notificaciones  # noqa: F401
 from app.publicaciones import busqueda
 from app.publicaciones import modelos as publicaciones  # noqa: F401
@@ -143,6 +144,13 @@ def panel(cliente, buzon, db, sin_pausas):
 # ---------------------- Fotos y catálogo para publicar ----------------------
 
 BASE = "/api/v1/publicaciones"
+UBICACION = {
+    "lat": 4.6097,
+    "lon": -74.0817,
+    "barrio": "La Candelaria",
+    "municipio": "Bogotá",
+    "departamento": "Bogotá D.C.",
+}
 
 
 class FakeR2:
@@ -226,8 +234,8 @@ def datos(catalogo, fotos, **cambios) -> dict:
         "precio": 1_200_000,
         "aceptaOfertas": True,
         "precioMinimo": 1_000_000,
-        "entrega": "ambas",
         "fotos": fotos,
+        "ubicacion": UBICACION,
     }
     return base | cambios
 

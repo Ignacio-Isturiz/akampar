@@ -1285,6 +1285,21 @@ ul {
   white-space: pre-line;
 }
 
+.reporte__chat {
+  max-height: 280px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.reporte__chat li {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+
 .reporte__publicacion {
   display: grid;
   gap: 10px;

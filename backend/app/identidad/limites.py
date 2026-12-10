@@ -37,6 +37,11 @@ AUTORRELLENAR = Regla("autorrellenar", 20, timedelta(hours=1))
 PUBLICAR = Regla("publicar", 20, timedelta(days=1))
 EDITAR = Regla("editar", 60, timedelta(days=1))
 REPORTAR = Regla("reportar", 20, timedelta(hours=1))
+CHATEAR = Regla("chatear", 120, timedelta(minutes=10))
+NUEVO_CHAT = Regla("nuevo-chat", 30, timedelta(days=1))
+# Por persona y publicación: sin tope se podría adivinar el precio mínimo a punta de intentos.
+OFERTAR = Regla("ofertar", 8, timedelta(days=1))
+CONFIRMAR_ENTREGA = Regla("confirmar-entrega", 8, timedelta(hours=1))
 _CORREOS_DIA = "correos-dia"
 
 

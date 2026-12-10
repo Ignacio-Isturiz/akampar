@@ -3,6 +3,8 @@
 Cada acción queda en la auditoría. Las fotos borradas se quitan del almacenamiento después de confirmar.
 """
 
+from datetime import timedelta, timezone
+
 from fastapi import BackgroundTasks
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session, aliased
@@ -13,9 +15,11 @@ from app.core.errors import ErrorApi
 from app.core.security import ahora
 from app.identidad import auditoria, avisos, usuarios_admin
 from app.identidad.modelos import Usuario
+from app.mensajeria.modelos import Mensaje, Oferta
 from app.notificaciones.servicio import notificar
 from app.publicaciones import esquemas, servicio
 from app.publicaciones.modelos import Foto, Publicacion, Reporte
+from app.ubicacion.modelos import Encuentro
 
 
 def publicacion(db: Session, publicacion_id: str) -> Publicacion:
@@ -148,12 +152,61 @@ def listar_reportes(db: Session, filtro: esquemas.FiltroReportes) -> esquemas.Pa
             resuelto_en=r.resuelto_en,
             resolucion=r.resolucion,
             publicacion=esquemas.PublicacionReportada(id=p.id, titulo=p.titulo, situacion=p.situacion) if p else None,
+            con_conversacion=bool(r.conversacion_id),
             reportante=esquemas.Persona(id=quien.id, nombre=quien.nombre) if quien else None,
             vendedor=esquemas.Persona(id=v.id, nombre=v.nombre),
         )
         for r, p, quien, v in filas
     ]
     return esquemas.PaginaReportes(items=items, total=total, pagina=filtro.pagina, por_pagina=filtro.por_pagina)
+
+
+COLOMBIA = timezone(timedelta(hours=-5))
+
+
+def _encuentros_propuestos(db: Session, conversacion_id: str) -> list[esquemas.MensajeReportado]:
+    """Los lugares propuestos, para revisar reportes como «me pidió ir a un lugar inseguro»."""
+    consulta = (
+        select(Encuentro, Usuario.nombre)
+        .join(Usuario, Usuario.id == Encuentro.autor_id)
+        .where(Encuentro.conversacion_id == conversacion_id)
+    )
+    return [
+        esquemas.MensajeReportado(
+            autor=autor,
+            texto=f"Propuso encontrarse en «{e.nombre}» ({e.lat:.5f}, {e.lon:.5f}) "
+            f"el {e.cuando.astimezone(COLOMBIA):%d/%m %H:%M}",
+            creado_en=e.creado_en,
+        )
+        for e, autor in db.execute(consulta).all()
+    ]
+
+
+def conversacion_reportada(db: Session, admin: Usuario, reporte_id: str) -> list[esquemas.MensajeReportado]:
+    """El chat de un reporte. Es contenido privado: cada lectura queda en la auditoría."""
+    reporte = db.get(Reporte, reporte_id)
+    if not reporte or not reporte.conversacion_id:
+        raise ErrorApi(404, "Ese reporte no tiene una conversación.", "no_existe")
+    consulta = (
+        select(Mensaje, Oferta, Usuario.nombre)
+        .join(Oferta, Oferta.id == Mensaje.oferta_id, isouter=True)
+        .join(Usuario, Usuario.id == Mensaje.autor_id, isouter=True)
+        .where(Mensaje.conversacion_id == reporte.conversacion_id)
+        .order_by(Mensaje.id.desc())
+        .limit(200)
+    )
+    mensajes = [
+        esquemas.MensajeReportado(
+            autor=None if m.tipo == "sistema" else autor,
+            texto=f"Oferta de ${o.monto:,} ({o.estado})".replace(",", ".") if o else m.texto,
+            creado_en=m.creado_en,
+        )
+        for m, o, autor in reversed(db.execute(consulta).all())
+    ]
+    mensajes = sorted(mensajes + _encuentros_propuestos(db, reporte.conversacion_id), key=lambda m: m.creado_en)
+    auditoria.anotar(db, admin.id, "ver_conversacion", reporte.id)
+    db.commit()
+    return mensajes
 
 
 def ocultar(

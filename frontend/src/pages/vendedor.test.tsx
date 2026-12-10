@@ -31,7 +31,6 @@ const perfil: PerfilPublico = {
       recorte: null,
       tono: 'verde',
       negociable: true,
-      envio: false,
       creadaEn: '2026-12-01T00:00:00Z',
     },
   ],

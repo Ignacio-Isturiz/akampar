@@ -162,6 +162,12 @@ def firmar_foto_perfil(datos: esquemas.FirmaFoto, db: Db, actual: Actual) -> esq
     return perfil.firmar_foto(db, actual[0], datos)
 
 
+@cuenta.put("/celular")
+def guardar_celular(datos: esquemas.Celular, db: Db, actual: Actual) -> esquemas.UsuarioPublico:
+    perfil.guardar_celular(db, actual[0], datos.telefono)
+    return _usuario_publico(db, actual[0])
+
+
 @cuenta.put("/foto")
 def cambiar_foto_perfil(datos: esquemas.FotoPerfil, db: Db, actual: Actual) -> esquemas.UsuarioPublico:
     perfil.cambiar_foto(db, actual[0], datos.clave)

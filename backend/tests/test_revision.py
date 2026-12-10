@@ -163,9 +163,7 @@ def test_precio_entrega_y_talla_se_guardan_sin_volver_a_revision(cliente, ana, c
     _decidir(cliente, equipo, enviada["id"])
     buzon.clear()
     talla = {catalogo["atributos"]["Marca"]: "GW", catalogo["atributos"]["Talla"]: "L"}
-    cambios = datos(
-        catalogo, enviada["fotos"], precio=900_000, precioMinimo=800_000, entrega="envio", atributos=talla
-    )
+    cambios = datos(catalogo, enviada["fotos"], precio=900_000, precioMinimo=800_000, atributos=talla)
 
     cliente.put(f"{CUENTA}/{enviada['id']}", json=cambios, headers=cabecera_de(ana))
 

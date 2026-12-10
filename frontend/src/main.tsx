@@ -19,6 +19,7 @@ import './styles/chat.css'
 import './styles/publicar.css'
 import './styles/notificaciones.css'
 import './styles/instalacion.css'
+import './styles/ubicacion.css'
 registrarBotonAtras(router)
 capturarInstalacion()
 registrarServiceWorker()

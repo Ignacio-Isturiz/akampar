@@ -88,6 +88,11 @@ def reportes(db: Db, _: Admin, filtro: Annotated[esquemas.FiltroReportes, Query(
     return moderacion.listar_reportes(db, filtro)
 
 
+@router.get("/reportes/{reporte_id}/conversacion")
+def conversacion(reporte_id: str, db: Db, admin: Admin) -> list[esquemas.MensajeReportado]:
+    return moderacion.conversacion_reportada(db, admin, reporte_id)
+
+
 @router.post("/reportes/{reporte_id}/resolucion", status_code=204)
 def resolver(reporte_id: str, datos: esquemas.Resolucion, db: Db, admin: Admin, tareas: BackgroundTasks) -> None:
     moderacion.resolver(db, admin, reporte_id, datos, tareas)

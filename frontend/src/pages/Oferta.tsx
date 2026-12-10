@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { IconArrowLeft, IconInfo } from '../components/Icons'
-import { conversacionDe } from '../data/chat'
 import { EsqueletoPagina } from '../components/Esqueletos'
 import { Imagen } from '../components/Imagen'
 import { nombreCiudad } from '../data/ciudades'
@@ -9,7 +8,9 @@ import { formatoPrecio } from '../data/mock'
 import { useCarga } from '../hooks/useCarga'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { ApiError } from '../lib/api'
-import { detallePublicacion, type Detalle } from '../lib/publicaciones'
+import { errorDeMonto, iniciarChat } from '../lib/chat'
+import { detallePublicacion, mensajeDeError, type Detalle } from '../lib/publicaciones'
+import { useSesion } from '../lib/sesion'
 import { NoEncontrada } from './Pendiente'
 
 const ATAJOS = [5, 10, 15]
@@ -34,7 +35,26 @@ export function Oferta() {
       </section>
     )
   }
-  return <FormularioOferta p={datos} />
+  return <Ofertable p={datos} />
+}
+
+/** Solo se muestra el formulario si de verdad se puede ofertar. */
+function Ofertable({ p }: { p: Detalle }) {
+  const { usuario } = useSesion()
+  const motivo =
+    (usuario?.id === p.vendedor.id && 'Es tu propia publicación.') ||
+    (p.reservada && 'Está reservado: hay un acuerdo en curso.') ||
+    (!p.negociable && 'Esta publicación no acepta ofertas.')
+  if (!motivo) return <FormularioOferta p={p} />
+  return (
+    <section className="contenedor listado-aviso">
+      <h1>No puedes ofertar</h1>
+      <p>{motivo}</p>
+      <Link to={`/publicacion/${p.id}`} className="btn">
+        Volver a la publicación
+      </Link>
+    </section>
+  )
 }
 
 /** Monto con atajos de descuento y mensaje opcional. */
@@ -44,23 +64,27 @@ function FormularioOferta({ p }: { p: Detalle }) {
   const [monto, setMonto] = useState(() => redondear(p.precio * 0.9))
   const [mensaje, setMensaje] = useState('')
   const primerNombre = v.nombre.split(' ')[0]
-  const conv = conversacionDe(p.id)
+  const [enviando, setEnviando] = useState(false)
+  const { state } = useLocation()
+  const [error, setError] = useState('')
 
   const dif = p.precio > 0 ? Math.round((1 - monto / p.precio) * 100) : 0
-  const invalido = monto <= 0 || monto > p.precio
-  const nota =
-    monto <= 0
-      ? 'Escribe cuánto quieres ofrecer'
-      : monto > p.precio
-        ? 'La oferta no puede superar el precio publicado'
-        : dif <= 0
-          ? 'Ofreces el precio publicado'
-          : `${dif}% menos que el precio publicado`
+  const invalido = errorDeMonto(monto, p.precio)
+  const nota = invalido || (dif <= 0 ? 'Ofreces el precio publicado' : `${dif}% menos que el precio publicado`)
 
-  const enviar = (e: FormEvent) => {
+  const enviar = async (e: FormEvent) => {
     e.preventDefault()
     if (invalido) return
-    void navigate(`/chat/${conv.id}`, { state: { oferta: { conversacion: conv.id, monto, original: p.precio, mensaje: mensaje.trim() } } })
+    setEnviando(true)
+    setError('')
+    try {
+      const id = await iniciarChat({ publicacionId: p.id, monto, texto: mensaje.trim() || undefined })
+      if ((state as { desdeChat?: boolean } | null)?.desdeChat) void navigate(-1)
+      else void navigate(`/chat/${id}`, { replace: true })
+    } catch (fallo) {
+      setError(mensajeDeError(fallo))
+      setEnviando(false)
+    }
   }
 
   return (
@@ -97,7 +121,7 @@ function FormularioOferta({ p }: { p: Detalle }) {
           </div>
         </section>
 
-        <form className="oferta__form" onSubmit={enviar}>
+        <form className="oferta__form" onSubmit={(e) => void enviar(e)}>
           <h1 className="oferta__titulo">Hacer oferta</h1>
 
           <label htmlFor="oferta-monto" className="oferta__rotulo">
@@ -144,11 +168,17 @@ function FormularioOferta({ p }: { p: Detalle }) {
             onChange={(e) => setMensaje(e.target.value)}
           />
           <p className="oferta__info">
-            <IconInfo /> El vendedor podrá aceptarla, rechazarla o enviarte una contraoferta.
+            <IconInfo /> El vendedor tiene 48 horas para aceptarla, rechazarla o contraofertar. Si acepta, tienen 24
+            horas para verse.
           </p>
+          {error && (
+            <p className="oferta__nota oferta__nota--error" role="alert">
+              {error}
+            </p>
+          )}
 
-          <button type="submit" className="btn btn--fogata oferta__enviar" disabled={invalido}>
-            Enviar oferta
+          <button type="submit" className="btn btn--fogata oferta__enviar" disabled={enviando || Boolean(invalido)}>
+            {enviando ? 'Enviando…' : 'Enviar oferta'}
           </button>
         </form>
       </div>

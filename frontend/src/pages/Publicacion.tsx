@@ -3,24 +3,19 @@ import { AccionesComprador, AccionesPropietario } from '../components/AccionesDe
 import { BotonFavorito } from '../components/BotonFavorito'
 import { EsqueletoPagina } from '../components/Esqueletos'
 import { Avatar } from '../components/Avatar'
-import { IconArrowLeft, IconChevronRight, IconFlag, IconPin } from '../components/Icons'
+import { IconArrowLeft, IconChevronRight, IconFlag } from '../components/Icons'
 import { Galeria } from '../components/Galeria'
 import { Reportar, ReportarPublicacion } from '../components/Reportar'
+import { LineaDeZona, ZonaDeEntrega } from '../components/ubicacion/ZonaArticulo'
 import { formatoPrecio } from '../data/mock'
 import { nombreCiudad } from '../data/ciudades'
 import { useCarga } from '../hooks/useCarga'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { ApiError } from '../lib/api'
-import { detallePublicacion, type Detalle, type Entrega } from '../lib/publicaciones'
+import { detallePublicacion, type Detalle } from '../lib/publicaciones'
 import { useSesion } from '../lib/sesion'
 import { NoEncontrada } from './Pendiente'
 
-const ENTREGA: Record<Entrega, string> = { persona: 'Entrega en persona', envio: 'Envío', ambas: 'Entrega y envío' }
-const ENTREGA_DETALLE: Record<Entrega, string> = {
-  persona: 'Entrega presencial',
-  envio: 'Envío a domicilio',
-  ambas: 'Entrega presencial y envío',
-}
 
 /** Detalle del producto: las fotos reales que subió el vendedor, ficha y descripción. */
 export function Publicacion() {
@@ -73,12 +68,13 @@ export function Publicacion() {
 
         <div className="detalle__lateral">
           <Resumen d={d} propia={propia} />
-          {propia ? <AccionesPropietario id={d.id} /> : <AccionesComprador id={d.id} titulo={d.titulo} />}
+          {propia ? <AccionesPropietario id={d.id} /> : <AccionesComprador id={d.id} titulo={d.titulo} negociable={d.negociable} reservada={Boolean(d.reservada)} />}
           <Vendedor vendedor={d.vendedor} propia={propia} />
 
           <section className="detalle__tarjeta detalle__entrega" aria-labelledby="entrega-t">
             <h2 id="entrega-t">Entrega del producto</h2>
-            <p>{ENTREGA_DETALLE[d.entrega]}</p>
+            <p>En persona. Al recibirlo, escaneas el código del vendedor.</p>
+            <ZonaDeEntrega d={d} propia={propia} />
           </section>
         </div>
 
@@ -118,10 +114,7 @@ function Resumen({ d, propia }: { d: Detalle; propia: boolean }) {
         <span>COP{d.negociable && ' · Negociable'}</span>
       </p>
       <span className="detalle__estado">{d.estado}</span>
-      <p className="detalle__lugar">
-        <IconPin />
-        {nombreCiudad(d.ciudad)} · {ENTREGA[d.entrega]}
-      </p>
+      <LineaDeZona d={d} />
     </section>
   )
 }

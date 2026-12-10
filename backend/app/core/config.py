@@ -42,6 +42,9 @@ class Ajustes:
     correo_soporte: str = "akampar@akampar.com"  # SUPPORT_EMAIL: a dónde escribir si una sanción es un error
     vapid_publica: str = ""  # VAPID_PUBLIC_KEY: notificaciones push (python -m app.notificaciones.claves)
     vapid_privada: str = ""  # VAPID_PRIVATE_KEY
+    geo_url: str = "https://nominatim.openstreetmap.org"  # GEOCODER_URL: búsqueda de direcciones
+    # GEOCODER_USER_AGENT: el servidor público exige identificar la aplicación.
+    geo_agente: str = "marketplace-app/1.0"
     # Solo desarrollo: permite repetir flujos (recuperar contraseña, ingresar) sin chocar con los límites.
     limites_apagados: bool = False
 
@@ -101,5 +104,7 @@ def ajustes() -> Ajustes:
         correo_soporte=os.getenv("SUPPORT_EMAIL", "").strip() or "akampar@akampar.com",
         vapid_publica=os.getenv("VAPID_PUBLIC_KEY", "").strip(),
         vapid_privada=os.getenv("VAPID_PRIVATE_KEY", "").strip(),
+        geo_url=os.getenv("GEOCODER_URL", "").strip().rstrip("/") or "https://nominatim.openstreetmap.org",
+        geo_agente=os.getenv("GEOCODER_USER_AGENT", "").strip() or "marketplace-app/1.0",
         limites_apagados=os.getenv("LIMITES_APAGADOS") == "1" and os.getenv("APP_ENV", "development") != "production",
     )

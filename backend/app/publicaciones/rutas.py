@@ -7,6 +7,8 @@ from fastapi import APIRouter, BackgroundTasks, Query, Request, Response
 from app.core.cache import respuesta_cacheable
 from app.identidad.rutas import Actual, Db
 from app.publicaciones import busqueda, esquemas, servicio, vendedores
+from app.ubicacion.cabecera import ZonaDeBusqueda, segun_zona
+from app.ubicacion.esquemas import UbicacionExacta
 
 SEGUNDOS_CACHE = 30
 
@@ -16,15 +18,21 @@ perfiles = APIRouter(prefix="/api/v1/vendedores", tags=["vendedores"])
 
 
 @publico.get("", response_model=esquemas.PaginaPublicaciones)
-def listar(request: Request, db: Db, filtro: Annotated[esquemas.FiltroPublicaciones, Query()]) -> Response:
-    return respuesta_cacheable(request, servicio.listar(db, filtro), SEGUNDOS_CACHE)
+def listar(
+    request: Request, db: Db, filtro: Annotated[esquemas.FiltroPublicaciones, Query()], desde: ZonaDeBusqueda
+) -> Response:
+    pagina = servicio.listar(db, filtro, desde)
+    return segun_zona(respuesta_cacheable(request, pagina, SEGUNDOS_CACHE), desde, SEGUNDOS_CACHE)
 
 
 # Antes de «/{publicacion_id}»: si no, «sugerencias» se tomaría como un id.
 @publico.get("/sugerencias", response_model=esquemas.Sugerencias)
-def sugerencias(request: Request, db: Db, pedido: Annotated[esquemas.PedidoSugerencias, Query()]) -> Response:
+def sugerencias(
+    request: Request, db: Db, pedido: Annotated[esquemas.PedidoSugerencias, Query()], desde: ZonaDeBusqueda
+) -> Response:
     """Mientras se escribe en el buscador. Se pide con pausa entre teclas y queda en caché."""
-    return respuesta_cacheable(request, busqueda.sugerencias(db, pedido.q), SEGUNDOS_CACHE)
+    halladas = busqueda.sugerencias(db, pedido, desde)
+    return segun_zona(respuesta_cacheable(request, halladas, SEGUNDOS_CACHE), desde, SEGUNDOS_CACHE)
 
 
 @publico.get("/valores", response_model=esquemas.ValoresUsados)
@@ -55,9 +63,7 @@ def autorrellenar(datos: esquemas.PedidoAutorrelleno, db: Db, actual: Actual) ->
 
 
 @publico.post("", status_code=201)
-def publicar(
-    datos: esquemas.PublicacionNueva, db: Db, actual: Actual, tareas: BackgroundTasks
-) -> esquemas.Detalle:
+def publicar(datos: esquemas.PublicacionNueva, db: Db, actual: Actual, tareas: BackgroundTasks) -> esquemas.Detalle:
     publicacion = servicio.crear(db, actual[0], datos, tareas)
     return servicio.detalle_de(db, publicacion, actual[0])
 
@@ -107,6 +113,11 @@ def cambiar_situacion(publicacion_id: str, datos: esquemas.CambioSituacion, db: 
 @propias.delete("/publicaciones/{publicacion_id}", status_code=204)
 def eliminar(publicacion_id: str, db: Db, actual: Actual) -> None:
     servicio.eliminar(db, actual[0], publicacion_id)
+
+
+@propias.put("/publicaciones-ubicacion", status_code=204)
+def mover_publicaciones(datos: UbicacionExacta, db: Db, actual: Actual) -> None:
+    servicio.mover_todas(db, actual[0], datos)
 
 
 @propias.get("/actividad")

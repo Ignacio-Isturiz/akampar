@@ -9,7 +9,7 @@ const REDES = ['Instagram', 'TikTok', 'Facebook', 'YouTube']
 
 const ACCESOS = [
   { to: '/categorias', label: 'Categorías' },
-  { to: '/buscar?cerca=1', label: 'Cerca de ti' },
+  { to: '/buscar?orden=cercanos', label: 'Cerca de ti' },
   { to: '/publicar', label: 'Vender' },
   { to: '/favoritos', label: 'Favoritos' },
   { to: '/chat', label: 'Mensajes' },

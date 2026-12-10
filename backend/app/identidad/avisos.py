@@ -23,6 +23,7 @@ MOTIVOS = {
     "prohibido": "Artículo prohibido",
     "falsificado": "Falsificación o réplica",
     "enganoso": "Información engañosa",
+    "ubicacion": "La ubicación no corresponde",
     "ofensivo": "Contenido ofensivo",
     "spam": "Spam o publicación repetida",
     "otro": "Otro motivo",
@@ -30,6 +31,7 @@ MOTIVOS = {
     "acoso": "Acoso o amenazas",
     "estafa": "Intento de estafa",
     "suplantacion": "Suplanta a otra persona",
+    "lugar_inseguro": "Me pidió ir a un lugar inseguro",
 }
 
 

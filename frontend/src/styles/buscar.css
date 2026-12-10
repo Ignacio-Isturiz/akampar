@@ -414,23 +414,6 @@
   cursor: pointer;
 }
 
-.filtro__ciudad select {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--fondo);
-  box-shadow: var(--neo-hundido);
-  font: inherit;
-  font-size: 16px;
-  color: var(--noche);
-}
-
-.filtro__ciudad select:focus-visible {
-  outline: 2px solid var(--bosque);
-}
-
 .filtro--interruptores {
   display: grid;
   gap: 4px;

@@ -5,11 +5,11 @@ const PASOS = {
   comprar: [
     { titulo: 'Busca cerca de ti', texto: 'Filtra por categoría, distancia, estado y precio.' },
     { titulo: 'Haz una oferta', texto: 'Propón tu precio o acepta la contraoferta del vendedor desde el chat.' },
-    { titulo: 'Recibe y califica', texto: 'Encuéntrate en persona o recibe por envío, y califica al vendedor.' },
+    { titulo: 'Recibe y califica', texto: 'Encuéntrate en persona, escanea el código del vendedor y califica.' },
   ],
   vender: [
     { titulo: 'Toma las fotos', texto: 'Akampar recorta tu producto y le pone fondo de catálogo.' },
-    { titulo: 'Pon precio y entrega', texto: 'Decide si aceptas ofertas y si entregas en persona, por envío o ambas.' },
+    { titulo: 'Pon tu precio', texto: 'Decide si aceptas ofertas. La entrega siempre es en persona.' },
     { titulo: 'Negocia y vende', texto: 'Responde ofertas desde el chat, acuerda la entrega y recibe tu calificación.' },
   ],
 } as const

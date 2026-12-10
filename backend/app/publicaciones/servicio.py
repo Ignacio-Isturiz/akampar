@@ -15,8 +15,13 @@ from app.core.security import ahora
 from app.core.texto import plano
 from app.identidad import avisos, limites, perfil
 from app.identidad.modelos import Usuario
+from app.mensajeria import vigencia
+from app.mensajeria.modelos import Oferta
 from app.publicaciones import actividad, busqueda, esquemas
 from app.publicaciones.modelos import Actividad, Foto, Publicacion, Reporte, ValorPublicacion
+from app.ubicacion import servicio as ubicaciones
+from app.ubicacion.cabecera import Desde
+from app.ubicacion.esquemas import UbicacionExacta
 
 # Mismo filtro que `frontend/src/lib/prohibido.ts`: aquí se aplica de verdad, allá solo avisa.
 PROHIBIDO = re.compile(
@@ -159,11 +164,19 @@ def _fotos_validas(db: Session, usuario: Usuario, claves: list[str]) -> None:
         raise _invalido("Una foto no se subió bien. Vuelve a intentarlo.", "foto_no_subida")
 
 
+def _exigir_lugar_permitido(u: UbicacionExacta) -> None:
+    """El barrio y el municipio son texto público que no pasa por revisión."""
+    if any(PROHIBIDO.search(texto or "") for texto in (u.barrio, u.municipio, u.departamento)):
+        raise _invalido("El nombre del lugar incluye contenido no permitido en Akampar.", "contenido_prohibido")
+
+
 def _validar(db: Session, datos: esquemas.PublicacionNueva) -> tuple[Categoria, Categoria | None, dict[str, str]]:
     """Reglas comunes a publicar y editar: contenido permitido, precios coherentes, categoría y ficha."""
-    # La ciudad es texto libre y se guarda sin revisión: pasa por el mismo filtro.
-    if any(PROHIBIDO.search(texto) for texto in (datos.titulo, datos.descripcion, datos.ciudad or "")):
+    if any(PROHIBIDO.search(texto) for texto in (datos.titulo, datos.descripcion)):
         raise _invalido("La publicación incluye contenido no permitido en Akampar.", "contenido_prohibido")
+    if datos.ubicacion:
+        _exigir_lugar_permitido(datos.ubicacion)
+        ubicaciones.exigir_en_colombia(datos.ubicacion.lat, datos.ubicacion.lon)
     if datos.acepta_ofertas and datos.precio_minimo > datos.precio:
         raise _invalido("El precio mínimo no puede superar el precio de venta.", "precio_invalido")
     principal, sub = categoria_elegida(db, datos)
@@ -182,7 +195,6 @@ def _aplicar(
     p.precio = datos.precio
     p.acepta_ofertas = datos.acepta_ofertas
     p.precio_minimo = datos.precio_minimo if datos.acepta_ofertas else 0
-    p.entrega = datos.entrega
     p.color = datos.color
     p.atributos = ficha
 
@@ -210,13 +222,16 @@ def _exigir_celular(usuario: Usuario) -> None:
 def crear(db: Session, usuario: Usuario, datos: esquemas.PublicacionNueva, tareas: BackgroundTasks) -> Publicacion:
     """Queda en revisión: no se ve hasta que un administrador la apruebe."""
     _exigir_celular(usuario)
+    if not datos.ubicacion:
+        raise _invalido("Marca dónde está el artículo.", "falta_ubicacion")
     limites.consumir(db, (limites.PUBLICAR, usuario.id))
     principal, sub, ficha = _validar(db, datos)
     _fotos_validas(db, usuario, [*datos.fotos, *([datos.recorte] if datos.recorte else [])])
-    publicacion = Publicacion(vendedor_id=usuario.id, ciudad=datos.ciudad or usuario.ciudad or "Colombia")
+    publicacion = Publicacion(vendedor_id=usuario.id, ciudad=datos.ubicacion.municipio)
     _aplicar(publicacion, datos, principal, sub, ficha)
     db.add(publicacion)
     db.flush()
+    ubicaciones.guardar(db, publicacion.id, datos.ubicacion)
     _agregar_fotos(db, publicacion, datos)
     actividad.anotar(db, usuario.id, "publicar", publicacion)
     publicacion.enviada_revision_en = ahora()
@@ -242,6 +257,8 @@ def tarjetas(db: Session, filas: list[Publicacion]) -> list[esquemas.Tarjeta]:
         (principales if orden == 1 else recortes)[publicacion_id] = clave
     consulta = select(Categoria.id, Categoria.slug).where(Categoria.id.in_({p.categoria_id for p in filas}))
     slugs = {categoria_id: slug for categoria_id, slug in db.execute(consulta)}
+    reservadas = vigencia.reservadas(db, [p.id for p in filas])
+    lugares = ubicaciones.de(db, [p.id for p in filas])
     return [
         esquemas.Tarjeta(
             id=p.id,
@@ -249,11 +266,13 @@ def tarjetas(db: Session, filas: list[Publicacion]) -> list[esquemas.Tarjeta]:
             precio=p.precio,
             estado=p.estado,
             ciudad=p.ciudad,
+            barrio=ubicaciones.barrio(lugares.get(p.id)),
+            zona=ubicaciones.zona_publica(lugares.get(p.id)),
             foto=almacenamiento.url_publica(principales[p.id]) if p.id in principales else None,
             recorte=almacenamiento.url_publica(recortes[p.id]) if p.id in recortes else None,
             tono=tono_de(slugs.get(p.categoria_id, "")),
             negociable=p.acepta_ofertas,
-            envio=p.entrega in ("envio", "ambas"),
+            reservada=p.id in reservadas,
             creada_en=p.creada_en,
         )
         for p in filas
@@ -264,8 +283,8 @@ def como_texto(texto: str) -> str:
     return texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-def listar(db: Session, f: esquemas.FiltroPublicaciones) -> esquemas.PaginaPublicaciones:
-    r = busqueda.buscar(db, f)
+def listar(db: Session, f: esquemas.FiltroPublicaciones, desde: Desde = None) -> esquemas.PaginaPublicaciones:
+    r = busqueda.buscar(db, f, desde)
     return esquemas.PaginaPublicaciones(
         items=tarjetas(db, r.filas),
         total=r.total,
@@ -299,7 +318,6 @@ def detalle_de(db: Session, p: Publicacion, vendedor: Usuario) -> esquemas.Detal
         subcategoria=_referencia(db.get(Categoria, p.subcategoria_id)) if p.subcategoria_id else None,
         fotos=fotos,
         ficha=[*p.atributos.items(), *([("Color", p.color)] if p.color else [])],
-        entrega=p.entrega,
         vendedor=vendedor_de(vendedor),
     )
 
@@ -359,6 +377,8 @@ def cambiar_situacion(db: Session, usuario: Usuario, publicacion_id: str, situac
         raise ErrorApi(409, "Esta publicación está en revisión.", "en_revision")
     if p.situacion != situacion:
         p.situacion = situacion
+        if situacion != "activa":
+            vigencia.anular(db, "La publicación ya no está disponible.", Oferta.publicacion_id == p.id)
         actividad.anotar(db, usuario.id, _ACCION[situacion], p)
         db.commit()
 
@@ -389,9 +409,9 @@ def editable(db: Session, usuario: Usuario, publicacion_id: str) -> esquemas.Edi
         precio=p.precio,
         acepta_ofertas=p.acepta_ofertas,
         precio_minimo=p.precio_minimo,
-        entrega=p.entrega,
         color=p.color,
         ciudad=p.ciudad,
+        ubicacion=ubicaciones.exacta(ubicaciones.de(db, [p.id]).get(p.id)),
         fotos=[esquemas.FotoEditable(clave=f.clave, url=almacenamiento.url_publica(f.clave)) for f in fotos if f.orden],
         recorte=next((f.clave for f in fotos if f.orden == 0), None),
     )
@@ -423,13 +443,15 @@ def editar(
 ) -> str:
     """Cambia todo lo de la publicación, fotos incluidas, con las mismas reglas que al publicar.
 
-    Si cambia el contenido vuelve a revisión; precio, entrega, ciudad, estado y color se guardan directo.
+    Si cambia el contenido vuelve a revisión; precio, ubicación, estado y color se guardan directo.
     Las fotos que salen se borran del almacenamiento. Devuelve la situación en que queda.
     """
     _exigir_celular(usuario)
     _editable(db, usuario, publicacion_id)  # antes de gastar el límite
     limites.consumir(db, (limites.EDITAR, usuario.id))  # confirma la transacción: el bloqueo va después
     p = _editable(db, usuario, publicacion_id, bloquear=True)
+    if vigencia.reservadas(db, [p.id]):
+        raise ErrorApi(409, "Tiene un acuerdo en curso: cancélalo en el chat para editarla.", "reservada")
     principal, sub, ficha = _validar(db, datos)
     anteriores = list(db.scalars(select(Foto).where(Foto.publicacion_id == p.id)))
     propias = {f.clave for f in anteriores}
@@ -439,8 +461,8 @@ def editar(
     _fotos_validas(db, usuario, [c for c in pedidas if c not in propias])
     antes = _contenido(db, p)
     _aplicar(p, datos, principal, sub, ficha)
-    if datos.ciudad:
-        p.ciudad = datos.ciudad
+    if datos.ubicacion:
+        _mover(db, p, datos.ubicacion)
     for foto in anteriores:
         db.delete(foto)
     db.flush()
@@ -457,6 +479,24 @@ def editar(
         db.commit()
     almacenamiento.borrar(sorted(propias - set(pedidas)))
     return p.situacion
+
+
+def _mover(db: Session, p: Publicacion, ubicacion: UbicacionExacta) -> None:
+    p.ciudad = ubicacion.municipio
+    ubicaciones.guardar(db, p.id, ubicacion)
+
+
+def mover_todas(db: Session, usuario: Usuario, ubicacion: UbicacionExacta) -> None:
+    """Pone el mismo lugar en todas las publicaciones propias que siguen en venta."""
+    _exigir_lugar_permitido(ubicacion)
+    ubicaciones.exigir_en_colombia(ubicacion.lat, ubicacion.lon)
+    limites.consumir(db, (limites.EDITAR, usuario.id))
+    consulta = select(Publicacion).where(
+        Publicacion.vendedor_id == usuario.id, Publicacion.situacion.in_(("activa", "pausada", "revision"))
+    )
+    for p in db.scalars(consulta):
+        _mover(db, p, ubicacion)
+    db.commit()
 
 
 def eliminar(db: Session, usuario: Usuario, publicacion_id: str) -> None:

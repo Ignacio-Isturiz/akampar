@@ -54,7 +54,6 @@ def test_editar_cambia_todo_y_deja_actividad(cliente, r2, ana, catalogo, mia, db
         precio=2_000_000,
         aceptaOfertas=False,
         precioMinimo=1_500_000,
-        entrega="envio",
     )
 
     respuesta = cliente.put(f"{CUENTA}/{mia['id']}", json=cambios, headers=cabecera_de(ana))
@@ -65,7 +64,6 @@ def test_editar_cambia_todo_y_deja_actividad(cliente, r2, ana, catalogo, mia, db
     assert detalle["titulo"] == "Bicicleta de ruta Specialized"
     assert detalle["precio"] == 2_000_000
     assert detalle["negociable"] is False
-    assert detalle["entrega"] == "envio"
     assert detalle["estado"] == "Como nuevo"
     assert detalle["ficha"] == [["Marca", "Specialized"], ["Rodado", "29"]]
     assert _fotos(db, mia["id"]) == [(1, nueva), (2, mia["fotos"][1])]

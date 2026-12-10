@@ -27,7 +27,7 @@ _PUBLICACIONES = (
     "editar_publicacion",
     "eliminar_publicacion",
 )
-_REPORTES = ("reporte_descartado", "reporte_oculta", "reporte_suspendido")
+_REPORTES = ("reporte_descartado", "reporte_oculta", "reporte_suspendido", "ver_conversacion")
 _CATEGORIAS = ("crear_categoria", "editar_categoria", "eliminar_categoria")
 _ATRIBUTOS = ("crear_atributo", "editar_atributo", "eliminar_atributo")
 

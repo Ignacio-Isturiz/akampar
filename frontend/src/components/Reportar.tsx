@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
+import { reportarChat } from '../lib/chat'
 import {
   MAX_DETALLE_REPORTE,
   MOTIVOS_REPORTE,
@@ -15,7 +16,7 @@ import { destinoSeguro } from '../lib/validacion'
 import { HojaModal } from './HojaModal'
 import { IconArrowLeft, IconCheckCircle, IconChevronRight, IconClose, IconFlag } from './Icons'
 
-type Objetivo = { tipo: 'publicacion'; id: string } | { tipo: 'usuario'; id: string }
+type Objetivo = { tipo: 'publicacion' | 'usuario' | 'chat'; id: string }
 type Motivo = { valor: string; texto: string }
 type Paso = 'cerrado' | 'motivos' | 'detalle' | 'gracias'
 
@@ -32,12 +33,20 @@ const TEXTOS = {
     gracias: 'Revisaremos este perfil y tomaremos medidas si no cumple nuestras normas.',
     motivos: MOTIVOS_REPORTE_USUARIO as Motivo[],
   },
+  chat: {
+    etiqueta: 'Reportar usuario',
+    pregunta: '¿Por qué quieres reportar a este usuario?',
+    gracias: 'Revisaremos esta conversación y tomaremos medidas si no cumple nuestras normas.',
+    motivos: MOTIVOS_REPORTE_USUARIO as Motivo[],
+  },
 }
+
+const ENVIAR = { usuario: reportarUsuario, chat: reportarChat }
 
 function enviarReporte(objetivo: Objetivo, motivo: string, detalle: string) {
   return objetivo.tipo === 'publicacion'
     ? reportarPublicacion(objetivo.id, motivo as MotivoReporte, detalle)
-    : reportarUsuario(objetivo.id, motivo as MotivoReporteUsuario, detalle)
+    : ENVIAR[objetivo.tipo](objetivo.id, motivo as MotivoReporteUsuario, detalle)
 }
 
 type Props = {

@@ -85,7 +85,6 @@ const tarjeta = (cambios: Partial<Mia>): Mia => ({
   recorte: null,
   tono: 'verde',
   negociable: false,
-  envio: false,
   creadaEn: '2026-12-01T00:00:00Z',
   situacion: 'activa',
   precioMinimo: 0,

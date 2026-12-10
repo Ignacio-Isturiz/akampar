@@ -146,3 +146,14 @@ class Intento(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     clave: Mapped[str] = mapped_column(String(80))
     creado_en: Mapped[datetime] = mapped_column(FechaUTC, default=ahora)
+
+
+class Origen(Base):
+    """Respuesta anónima a «¿Dónde escuchaste de Akampar?»: sin cuenta, IP ni identificador del teléfono."""
+
+    __tablename__ = "origenes"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=nuevo_id)
+    canal: Mapped[str] = mapped_column(String(12), index=True)
+    plataforma: Mapped[str] = mapped_column(String(8))  # android, ios, web
+    creado_en: Mapped[datetime] = mapped_column(FechaUTC, default=ahora)
