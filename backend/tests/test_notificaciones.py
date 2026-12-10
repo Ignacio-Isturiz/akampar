@@ -226,3 +226,44 @@ def test_las_claves_vapid_tienen_el_formato_del_navegador(capsys):
     claves.main()
     salida = capsys.readouterr().out
     assert "VAPID_PUBLIC_KEY=" in salida and "VAPID_PRIVATE_KEY=" in salida
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "https://atacante.example\\@fcm.googleapis.com/x",
+        "https://atacante.example@fcm.googleapis.com/x",
+        "https://fcm.googleapis.com /x",
+        "https://fcm.googleapis.com\t/x",
+    ],
+)
+def test_no_se_cuela_otra_direccion_con_trucos(endpoint):
+    assert not push.endpoint_permitido(endpoint)
+
+
+def test_no_sigue_redirecciones_ni_llama_a_una_direccion_que_ya_no_se_admite(enviados):
+    permitida = push.Destino("1", "https://fcm.googleapis.com/x", "p", "a")
+    vieja = push.Destino("2", "https://atacante.example/x", "p", "a")
+
+    assert push.enviar([permitida, vieja], "{}") == ["2"]
+
+    assert len(enviados) == 1
+    assert enviados[0]["requests_session"].max_redirects == 0
+
+
+def test_dos_pestanas_suscribiendo_a_la_vez_no_fallan(cliente, ana, db, monkeypatch):
+    cliente.put(PUSH, json=_suscripcion(), headers=cabecera_de(ana))
+    fila = db.query(SuscripcionPush).one()
+    usuario_id, sesion_id = fila.usuario_id, fila.sesion_id
+    datos = servicio.esquemas.Suscripcion.model_validate(_suscripcion())
+    buscar, veces = db.scalar, []
+
+    def sin_verla_la_primera_vez(consulta, *args, **kwargs):
+        veces.append(1)
+        return None if len(veces) == 1 else buscar(consulta, *args, **kwargs)
+
+    monkeypatch.setattr(db, "scalar", sin_verla_la_primera_vez)
+
+    servicio.suscribir(db, usuario_id, sesion_id, datos)
+
+    assert db.query(SuscripcionPush).count() == 1

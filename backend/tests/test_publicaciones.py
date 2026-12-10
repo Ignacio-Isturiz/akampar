@@ -516,6 +516,19 @@ def test_panel_cambia_la_categoria_y_conserva_solo_la_ficha_que_aplica(cliente, 
     assert p.atributos == {}
 
 
+def test_al_retirar_una_foto_el_panel_quita_tambien_la_imagen_de_las_tarjetas(cliente, r2, ana, catalogo, panel, db):
+    recorte = subir_foto(cliente, r2, ana)
+    pid = publicar(cliente, r2, ana, catalogo, n_fotos=2, recorte=recorte).json()["id"]
+    ruta = f"{PANEL}/publicaciones/{pid}"
+    cabecera = autorizacion(panel)
+    foto = cliente.get(ruta, headers=cabecera).json()["fotos"][0]["id"]
+
+    assert cliente.patch(ruta, json={"quitarFotos": [foto]}, headers=cabecera).status_code == 200
+
+    assert [f.orden for f in db.query(Foto).filter_by(publicacion_id=pid)] == [1]
+    assert recorte in r2.borradas
+
+
 def test_panel_no_deja_una_publicacion_sin_fotos(cliente, r2, ana, catalogo, panel):
     pid = publicar(cliente, r2, ana, catalogo).json()["id"]
     ruta = f"{PANEL}/publicaciones/{pid}"

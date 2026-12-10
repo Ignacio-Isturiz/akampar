@@ -12,6 +12,8 @@ export type Pendiente = {
   categoria: string
   ficha: [string, string][]
   fotos: string[]
+  /** La imagen de las tarjetas; sin ella se usa la primera foto. */
+  recorte: string | null
   vendedor: { id: string; nombre: string; ciudad: string | null }
   enviadaEn: string
   /** Ya se había aprobado antes y el vendedor cambió el contenido. */

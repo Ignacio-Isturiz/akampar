@@ -77,6 +77,11 @@ def _quitar_fotos(db: Session, p: Publicacion, ids: list[str]) -> list[str]:
         if foto.orden != orden:
             foto.orden = orden
             db.flush()
+    # El recorte de las tarjetas pudo salir de una foto retirada: se quita y se usa la principal.
+    recorte = db.scalar(select(Foto).where(Foto.publicacion_id == p.id, Foto.orden == 0))
+    if recorte:
+        db.delete(recorte)
+        quitar.append(recorte)
     return [f.clave for f in quitar]
 
 
@@ -155,7 +160,8 @@ def ocultar(
     db: Session, admin: Usuario, p: Publicacion, motivo: str, tareas: BackgroundTasks, avisar: bool = True
 ) -> None:
     """Deja de mostrarse y el dueño no puede revertirlo. Se le muestra el motivo; si `avisar`, también por correo."""
-    if p.situacion == "oculta" and p.motivo_ocultacion == motivo:
+    # Lo rechazado ya no se ve y el rechazo es definitivo: ocultarlo permitiría «volver a mostrarlo».
+    if p.situacion == "rechazada" or (p.situacion == "oculta" and p.motivo_ocultacion == motivo):
         return
     p.situacion = "oculta"
     p.motivo_ocultacion = motivo
@@ -168,11 +174,17 @@ def ocultar(
 
 
 def mostrar(db: Session, admin: Usuario, p: Publicacion, tareas: BackgroundTasks) -> None:
-    if p.situacion == "oculta":
-        p.situacion = "activa"
-        p.motivo_ocultacion = None
-        p.aprobada_en = p.aprobada_en or ahora()  # el equipo la deja visible: cuenta como aprobada
-        auditoria.anotar(db, admin.id, "mostrar_publicacion", p.id)
+    if p.situacion != "oculta":
+        return
+    # Si se ocultó mientras esperaba revisión, vuelve a la cola: nada se ve sin aprobarlo.
+    sin_revisar = not p.aprobada_en or bool(p.enviada_revision_en and p.enviada_revision_en > p.aprobada_en)
+    p.situacion = "revision" if sin_revisar else "activa"
+    p.motivo_ocultacion = None
+    auditoria.anotar(db, admin.id, "mostrar_publicacion", p.id)
+    if sin_revisar:
+        texto = f"Quitamos la ocultación de «{p.titulo}»; falta revisarla antes de publicarla."
+        notificar(db, tareas, p.vendedor_id, "moderacion", "Tu publicación está en revisión", texto, "/perfil")
+    else:
         texto = f"«{p.titulo}» vuelve a estar publicada."
         destino = f"/publicacion/{p.id}"
         notificar(db, tareas, p.vendedor_id, "aprobada", "Tu publicación vuelve a verse", texto, destino)

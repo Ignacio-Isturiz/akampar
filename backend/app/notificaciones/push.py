@@ -4,7 +4,9 @@ import logging
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
+import requests
 from pywebpush import WebPushException, webpush
+from urllib3.util import parse_url
 
 from app.core.config import ajustes
 
@@ -27,19 +29,34 @@ class Destino:
 
 
 def endpoint_permitido(url: str) -> bool:
+    # `urlsplit` y quien de verdad se conecta (urllib3) no leen igual una barra invertida o un «@»:
+    # se rechazan esos caracteres y además el host tiene que ser el mismo para los dos.
+    if not (url.isascii() and url.isprintable()) or " " in url or "\\" in url:
+        return False
     try:
         partes = urlsplit(url)
         puerto = partes.port
+        real = parse_url(url)
     except ValueError:
         return False
     host = (partes.hostname or "").lower()
     conocido = any(host == s or host.endswith(f".{s}") for s in SERVICIOS)
-    return partes.scheme == "https" and puerto in (None, 443) and conocido
+    mismo = (real.host or "").lower() == host and real.port == puerto and "@" not in partes.netloc
+    return partes.scheme == "https" and puerto in (None, 443) and conocido and mismo
+
+
+def _sin_redirecciones() -> requests.Session:
+    """Un servicio de push no redirige; seguir una redirección volvería a abrir la puerta a otras direcciones."""
+    sesion = requests.Session()
+    sesion.max_redirects = 0
+    return sesion
 
 
 def _enviar(destino: Destino, carga: str) -> bool:
     """False si el navegador ya no tiene la suscripción (404/410) y hay que borrarla."""
     cfg = ajustes()
+    if not endpoint_permitido(destino.endpoint):
+        return False  # guardada antes de una regla más estricta: se borra sin llamarla
     try:
         webpush(
             subscription_info={"endpoint": destino.endpoint, "keys": {"p256dh": destino.p256dh, "auth": destino.auth}},
@@ -48,6 +65,7 @@ def _enviar(destino: Destino, carga: str) -> bool:
             vapid_claims={"sub": f"mailto:{cfg.correo_soporte}"},  # pywebpush modifica el diccionario
             ttl=SEGUNDOS_VIDA,
             timeout=10,
+            requests_session=_sin_redirecciones(),
         )
     except WebPushException as error:
         estado = getattr(error.response, "status_code", None)

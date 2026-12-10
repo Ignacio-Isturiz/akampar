@@ -4,6 +4,7 @@ import json
 
 from fastapi import BackgroundTasks
 from sqlalchemy import Engine, delete, func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import ajustes
@@ -115,6 +116,14 @@ def suscribir(db: Session, usuario_id: str, sesion_id: str, datos: esquemas.Susc
     """Alta o actualización: si otra cuenta usaba este navegador, pasa a ser de quien está ahora."""
     if not push.endpoint_permitido(datos.endpoint):
         raise ErrorApi(422, "Este navegador no permite recibir avisos.", "push_desconocido")
+    try:
+        _guardar_suscripcion(db, usuario_id, sesion_id, datos)
+    except IntegrityError:  # dos pestañas a la vez: la otra ya creó la fila, ahora se actualiza
+        db.rollback()
+        _guardar_suscripcion(db, usuario_id, sesion_id, datos)
+
+
+def _guardar_suscripcion(db: Session, usuario_id: str, sesion_id: str, datos: esquemas.Suscripcion) -> None:
     fila = db.scalar(select(SuscripcionPush).where(SuscripcionPush.endpoint == datos.endpoint))
     if not fila:
         fila = SuscripcionPush(endpoint=datos.endpoint)

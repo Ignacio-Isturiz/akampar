@@ -2,9 +2,11 @@
 
 import pytest
 
-from app.identidad.modelos import Auditoria
+from app.core.security import ahora
+from app.identidad import limites
+from app.identidad.modelos import Auditoria, Usuario
 from app.publicaciones.modelos import Publicacion
-from tests.conftest import ADMIN, BASE, PANEL, autorizacion, cabecera_de, datos, publicar, subir_foto
+from tests.conftest import ADMIN, BASE, PANEL, aprobar, autorizacion, cabecera_de, datos, publicar, subir_foto
 
 CUENTA = "/api/v1/cuenta/publicaciones"
 AVISOS = "/api/v1/cuenta/notificaciones"
@@ -189,3 +191,62 @@ def test_solo_el_equipo_revisa(cliente, ana, enviada):
     ruta = f"{PANEL}/publicaciones/{enviada['id']}/aprobacion"
     cuerpo = {"version": "2026-12-09T10:00:00Z"}
     assert cliente.post(ruta, json=cuerpo, headers=cabecera_de(ana)).status_code in (401, 403)
+
+
+def test_la_imagen_de_las_tarjetas_tambien_se_revisa(cliente, r2, ana, catalogo, equipo):
+    foto, recorte = subir_foto(cliente, r2, ana), subir_foto(cliente, r2, ana)
+    cliente.post(BASE, json=datos(catalogo, [foto], recorte=recorte), headers=cabecera_de(ana))
+
+    pendiente = _cola(cliente, equipo)[0]
+
+    assert pendiente["recorte"].endswith(recorte)
+    assert [url.endswith(foto) for url in pendiente["fotos"]] == [True]
+
+
+def test_si_la_aprueban_mientras_se_edita_los_cambios_vuelven_a_revision(
+    cliente, r2, ana, catalogo, enviada, monkeypatch
+):
+    """La carrera: el panel aprueba entre que el servidor lee la publicación y guarda la edición."""
+    consumir = limites.consumir
+
+    def consumir_y_aprobar(*args):
+        consumir(*args)
+        aprobar(enviada["id"])
+
+    monkeypatch.setattr(limites, "consumir", consumir_y_aprobar)
+    cambios = datos(catalogo, enviada["fotos"], titulo="Otra cosa distinta")
+
+    respuesta = cliente.put(f"{CUENTA}/{enviada['id']}", json=cambios, headers=cabecera_de(ana))
+
+    assert respuesta.json() == {"situacion": "revision"}
+    assert cliente.get(f"{BASE}/{enviada['id']}").status_code == 404
+
+
+def test_ocultar_no_revive_lo_rechazado_ni_publica_lo_que_falta_revisar(cliente, r2, ana, catalogo, equipo, db):
+    def ocultar_y_mostrar(publicacion_id):
+        ruta = f"{PANEL}/publicaciones/{publicacion_id}"
+        cliente.post(f"{ruta}/ocultar", json={"motivo": "Reportada"}, headers=equipo)
+        assert cliente.delete(f"{ruta}/ocultar", headers=equipo).status_code == 204
+        db.expire_all()
+        return db.get(Publicacion, publicacion_id).situacion
+
+    def nueva():
+        fotos = [subir_foto(cliente, r2, ana)]
+        return cliente.post(BASE, json=datos(catalogo, fotos), headers=cabecera_de(ana)).json()["id"]
+
+    pendiente = nueva()
+    assert ocultar_y_mostrar(pendiente) == "revision"
+
+    assert _decidir(cliente, equipo, pendiente, "rechazo", motivo="No cumple").status_code == 204
+    assert ocultar_y_mostrar(pendiente) == "rechazada"
+
+    aprobada = nueva()
+    assert _decidir(cliente, equipo, aprobada).status_code == 204
+    assert ocultar_y_mostrar(aprobada) == "activa"
+
+
+def test_la_cola_no_muestra_a_quien_esta_suspendido(cliente, equipo, enviada, ana, db):
+    db.get(Usuario, ana["id"]).suspendido_en = ahora()
+    db.commit()
+
+    assert _cola(cliente, equipo) == []

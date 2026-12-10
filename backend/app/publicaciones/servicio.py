@@ -340,8 +340,10 @@ def mias(db: Session, usuario: Usuario) -> list[esquemas.Mia]:
     ]
 
 
-def _propia(db: Session, usuario: Usuario, publicacion_id: str) -> Publicacion:
-    p = db.get(Publicacion, publicacion_id)
+def _propia(db: Session, usuario: Usuario, publicacion_id: str, bloquear: bool = False) -> Publicacion:
+    # Con `bloquear` se relee la fila y se retiene hasta guardar: una aprobación, un rechazo u otra
+    # petición del vendedor no pueden colarse entre la comprobación y el cambio.
+    p = db.get(Publicacion, publicacion_id, with_for_update=True if bloquear else None, populate_existing=bloquear)
     if not p or p.vendedor_id != usuario.id:
         raise ErrorApi(404, "No encontramos esa publicación.", "no_existe")
     return p
@@ -351,7 +353,7 @@ _ACCION = {"activa": "reactivar", "pausada": "pausar", "vendida": "marcar_vendid
 
 
 def cambiar_situacion(db: Session, usuario: Usuario, publicacion_id: str, situacion: str) -> None:
-    p = _propia(db, usuario, publicacion_id)
+    p = _propia(db, usuario, publicacion_id, bloquear=True)
     _exigir_sin_sancion(p)
     if p.situacion == "revision":
         raise ErrorApi(409, "Esta publicación está en revisión.", "en_revision")
@@ -361,8 +363,8 @@ def cambiar_situacion(db: Session, usuario: Usuario, publicacion_id: str, situac
         db.commit()
 
 
-def _editable(db: Session, usuario: Usuario, publicacion_id: str) -> Publicacion:
-    p = _propia(db, usuario, publicacion_id)
+def _editable(db: Session, usuario: Usuario, publicacion_id: str, bloquear: bool = False) -> Publicacion:
+    p = _propia(db, usuario, publicacion_id, bloquear)
     _exigir_sin_sancion(p)
     if p.situacion == "vendida":
         raise ErrorApi(409, "Las publicaciones vendidas no se pueden editar.", "no_editable")
@@ -425,8 +427,9 @@ def editar(
     Las fotos que salen se borran del almacenamiento. Devuelve la situación en que queda.
     """
     _exigir_celular(usuario)
-    p = _editable(db, usuario, publicacion_id)
-    limites.consumir(db, (limites.EDITAR, usuario.id))
+    _editable(db, usuario, publicacion_id)  # antes de gastar el límite
+    limites.consumir(db, (limites.EDITAR, usuario.id))  # confirma la transacción: el bloqueo va después
+    p = _editable(db, usuario, publicacion_id, bloquear=True)
     principal, sub, ficha = _validar(db, datos)
     anteriores = list(db.scalars(select(Foto).where(Foto.publicacion_id == p.id)))
     propias = {f.clave for f in anteriores}

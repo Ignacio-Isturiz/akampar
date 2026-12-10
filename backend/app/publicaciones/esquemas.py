@@ -417,6 +417,7 @@ class PendienteRevision(Esquema):
     categoria: str  # «Ciclismo › Bicicletas»
     ficha: list[tuple[str, str]]
     fotos: list[str]
+    recorte: str | None = None  # la imagen que sale en las tarjetas; si falta, es la primera foto
     vendedor: Vendedor
     enviada_en: datetime
     es_edicion: bool  # ya se había aprobado antes
