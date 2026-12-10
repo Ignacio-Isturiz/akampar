@@ -1,0 +1,164 @@
+/* Estrellas: la fila de color se superpone a la gris y se recorta según la nota. */
+.estrellas {
+  --estrella: 18px;
+  position: relative;
+  display: inline-block;
+  width: calc(var(--estrella) * 5);
+  height: var(--estrella);
+  flex: none;
+}
+
+.estrellas--grandes {
+  --estrella: 48px;
+}
+
+.estrellas__fila {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  overflow: hidden;
+  color: #8a968f; /* 3:1 sobre blanco: las vacías también se ven */
+}
+
+.estrellas__fila svg {
+  width: var(--estrella);
+  height: var(--estrella);
+  flex: none;
+}
+
+.estrellas__fila--llenas {
+  color: #e8a317;
+}
+
+.estrellas-elegir {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0 8px;
+}
+
+.estrellas-elegir output {
+  color: var(--liquen);
+  font-size: 14px;
+}
+
+/* El deslizante empieza media estrella antes y su pulgar mide media: así tocar la mitad izquierda de una
+   estrella marca media y la derecha, entera; antes de la primera queda el cero. */
+.estrellas-elegir input {
+  position: absolute;
+  top: 0;
+  left: calc(var(--estrella) * -0.5);
+  width: calc(var(--estrella) * 5.5);
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.estrellas-elegir input::-webkit-slider-thumb {
+  width: calc(var(--estrella) / 2);
+  height: var(--estrella);
+  appearance: none;
+  opacity: 0;
+}
+
+.estrellas-elegir input::-moz-range-thumb {
+  width: calc(var(--estrella) / 2);
+  height: var(--estrella);
+  border: 0;
+  opacity: 0;
+}
+
+.estrellas-elegir input:focus-visible {
+  outline: none;
+}
+
+.estrellas-elegir .estrellas:has(:focus-visible) {
+  outline: 2px solid var(--bosque);
+  outline-offset: 4px;
+}
+
+.resena-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 16px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--linea);
+  border-radius: 16px;
+  background: var(--blanco);
+}
+
+.resena-aviso p {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-size: 14px;
+}
+
+.resena-aviso span,
+.resena-aviso--hecha,
+.resena-nota {
+  color: var(--liquen);
+  font-size: 13px;
+}
+
+.resena-aviso .btn {
+  min-height: 44px;
+}
+
+.resena-nota {
+  margin: 0;
+}
+
+.perfil__nota {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+
+.perfil__nota small {
+  color: var(--liquen);
+}
+
+.resenas {
+  margin-top: 28px;
+}
+
+.resenas__lista {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resenas__lista li {
+  padding: 12px 14px;
+  border: 1px solid var(--linea);
+  border-radius: 16px;
+  background: var(--blanco);
+  overflow-wrap: anywhere;
+}
+
+.resenas__lista p {
+  margin: 0 0 4px;
+}
+
+.resenas__arriba {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.resenas__arriba small {
+  color: var(--liquen);
+}

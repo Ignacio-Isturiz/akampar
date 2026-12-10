@@ -5,6 +5,7 @@ import { comprimirFoto, ErrorFoto } from './fotos'
 import type { UbicacionExacta, Zona } from './ubicacion'
 import { cabeceraDeZona, type Radio } from './zona'
 import { subirConFirma } from './subida'
+import type { Reputacion } from './resenas'
 
 export type Situacion = 'revision' | 'activa' | 'pausada' | 'vendida' | 'oculta' | 'rechazada'
 export type Orden = 'relevantes' | 'recientes' | 'cercanos' | 'menor' | 'mayor'
@@ -34,7 +35,7 @@ export type Detalle = Tarjeta & {
   subcategoria: Referencia | null
   fotos: string[]
   ficha: [string, string][]
-  vendedor: { id: string; nombre: string; ciudad: string | null; foto?: string | null }
+  vendedor: { id: string; nombre: string; ciudad: string | null; foto?: string | null; reputacion?: Reputacion | null }
 }
 export type Mia = Tarjeta & {
   situacion: Situacion
@@ -50,6 +51,7 @@ export type PerfilPublico = {
   foto: string | null
   /** Fecha ISO en que creó la cuenta. */
   desde: string
+  reputacion?: Reputacion
   publicaciones: Tarjeta[]
 }
 /** Una opción de filtro con cuántas publicaciones hay si se elige (contando los demás filtros puestos). */
@@ -409,6 +411,9 @@ export const reportarPublicacion = (id: string, motivo: MotivoReporte, detalle?:
 
 export const reportarUsuario = (id: string, motivo: MotivoReporteUsuario, detalle?: string) =>
   enviarReporte(`/api/v1/vendedores/${encodeURIComponent(id)}/reportes`, motivo, detalle)
+
+export const reportarResena = (id: string, motivo: MotivoReporteUsuario, detalle?: string) =>
+  enviarReporte(`/api/v1/resenas/${encodeURIComponent(id)}/reportes`, motivo, detalle)
 
 export const perfilVendedor = (id: string) => api<PerfilPublico>(`/api/v1/vendedores/${encodeURIComponent(id)}`)
 

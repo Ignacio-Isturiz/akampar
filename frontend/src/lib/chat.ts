@@ -1,6 +1,7 @@
 /** Chat entre comprador y vendedor: mensajes, ofertas, acuerdo de entrega, bloqueo y reporte. */
 import { formatoPrecio } from '../data/mock'
 import type { MotivoReporteUsuario } from './publicaciones'
+import type { ResenaDelChat } from './resenas'
 import { apiConSesion } from './sesionApi'
 
 export type EstadoOferta =
@@ -68,6 +69,8 @@ export type Conversacion = {
   bloqueada: boolean
   puedeEscribir: boolean
   puedeOfertar: boolean
+  /** Vacío si no hay una venta confirmada o ya pasó el plazo para calificarla. */
+  resena?: ResenaDelChat | null
 }
 
 export type AccionOferta = 'aceptar' | 'rechazar' | 'retirar' | 'cancelar'

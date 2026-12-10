@@ -171,6 +171,29 @@ function Chat({ id }: { id: string }) {
   )
 }
 
+const TITULOS: Record<api.Reporte['tipo'], string> = {
+  publicacion: 'Reporte de publicación',
+  usuario: 'Reporte de usuario',
+  resena: 'Reporte de reseña',
+}
+
+/** Las filas que describen lo reportado. */
+function objeto(r: api.Reporte): string[][] {
+  if (r.publicacion) {
+    return [
+      ['Publicación', `${r.publicacion.titulo} (${SITUACIONES[r.publicacion.situacion]})`],
+      ['Vendedor', r.vendedor.nombre],
+    ]
+  }
+  if (!r.resena) return [['Usuario reportado', r.vendedor.nombre]]
+  return [
+    ['Comentario', `${r.resena.texto ?? 'Sin comentario'}${r.resena.oculta ? ' (oculto)' : ''}`],
+    ['Estrellas', `${r.resena.estrellas} de 5`],
+    ['La escribió', r.vendedor.nombre],
+    ['Sobre', r.resena.calificado],
+  ]
+}
+
 type ResolverProps = { reporte: api.Reporte; onCerrar: () => void; onCambio: () => void }
 
 function Resolver({ reporte: r, onCerrar, onCambio }: ResolverProps) {
@@ -186,17 +209,14 @@ function Resolver({ reporte: r, onCerrar, onCambio }: ResolverProps) {
   const datos = [
     ['Motivo', api.MOTIVOS[r.motivo]],
     ['Lo que escribió', r.detalle || 'Sin detalle'],
-    r.publicacion
-      ? ['Publicación', `${r.publicacion.titulo} (${SITUACIONES[r.publicacion.situacion]})`]
-      : ['Usuario reportado', r.vendedor.nombre],
-    ...(r.publicacion ? [['Vendedor', r.vendedor.nombre]] : []),
+    ...objeto(r),
     ['Reportó', r.reportante?.nombre ?? 'Cuenta eliminada'],
     ['Fecha', cuando(r.creadoEn)],
   ]
   if (r.resolucion && r.resueltoEn) datos.push(['Resolución', `${api.RESOLUCIONES[r.resolucion]} · ${cuando(r.resueltoEn)}`])
   return (
     <Dialogo
-      titulo={r.tipo === 'usuario' ? 'Reporte de usuario' : 'Reporte de publicación'}
+      titulo={TITULOS[r.tipo]}
       accion={resuelto ? 'Listo' : 'Resolver'}
       peligro={!resuelto && accion !== 'descartar'}
       onCerrar={onCerrar}

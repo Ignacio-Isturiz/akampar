@@ -47,6 +47,7 @@ class Oferta(Base):
     estado: Mapped[str] = mapped_column(String(15), default="pendiente")
     creada_en: Mapped[datetime] = mapped_column(FechaUTC, default=ahora)
     vence_en: Mapped[datetime] = mapped_column(FechaUTC)
+    completada_en: Mapped[datetime | None] = mapped_column(FechaUTC)  # cuándo se confirmó la entrega
 
 
 class Mensaje(Base):

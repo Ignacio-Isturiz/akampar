@@ -5,7 +5,7 @@ import negociar from '../assets/img/bienvenida-negociar.webp'
 import vender from '../assets/img/bienvenida-vender.webp'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 import { cerrarConAtras } from '../lib/botonAtras'
-import { debeVerBienvenida, marcarBienvenida } from '../lib/instalacion'
+import { debeVerBienvenida, marcarBienvenida, vioBienvenida } from '../lib/instalacion'
 import { PasoOrigen } from './bienvenida/PasoOrigen'
 import { PasoUbicacion } from './bienvenida/PasoUbicacion'
 import { Logo } from './Logo'
@@ -32,11 +32,12 @@ type Paso = 'presentacion' | 'ubicacion' | 'origen'
 const ANTERIOR = { ubicacion: 'presentacion', origen: 'ubicacion' } as const
 
 /**
- * Se ve solo la primera vez que se abre la app instalada: tres pantallas de presentación, la ubicación
- * y de dónde llegó la persona.
+ * Tres pantallas de presentación, la ubicación y de dónde llegó la persona. Cuándo salen lo decide
+ * `debeVerBienvenida`; la pregunta del origen se hace una sola vez por instalación.
  */
-export function Bienvenida({ alTerminar }: { alTerminar?: () => void }) {
-  const [visible, setVisible] = useState(debeVerBienvenida)
+export function Bienvenida({ conSesion = false, alTerminar }: { conSesion?: boolean; alTerminar?: () => void }) {
+  const [visible, setVisible] = useState(() => debeVerBienvenida(conSesion))
+  const [preguntarOrigen] = useState(() => !vioBienvenida())
   const [paso, setPaso] = useState<Paso>('presentacion')
   const dialogo = useRef<HTMLDivElement>(null)
 
@@ -88,7 +89,7 @@ export function Bienvenida({ alTerminar }: { alTerminar?: () => void }) {
         )}
       </div>
       {paso === 'presentacion' && <Presentacion alTerminar={alUbicacion} />}
-      {paso === 'ubicacion' && <PasoUbicacion alSeguir={() => setPaso('origen')} />}
+      {paso === 'ubicacion' && <PasoUbicacion alSeguir={() => (preguntarOrigen ? setPaso('origen') : terminar())} />}
       {paso === 'origen' && <PasoOrigen alSeguir={terminar} />}
     </div>
   )

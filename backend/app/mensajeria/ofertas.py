@@ -187,9 +187,10 @@ def confirmar_entrega(db: Session, usuario: Usuario, c: Conversacion, escrito: s
     if not hmac.compare_digest(_codigo(oferta), escrito):
         raise ErrorApi(422, "Ese código no coincide con el del vendedor.", "codigo_invalido")
     oferta.estado = "completada"
+    oferta.completada_en = ahora()
     p.situacion = "vendida"
     actividad.anotar(db, c.vendedor_id, "marcar_vendida", p)
     vigencia.anotar(db, c.id, f"Venta confirmada por {pesos(oferta.monto)}.", usuario.id)
-    texto = f"{usuario.nombre} confirmó que recibió «{c.titulo}»."
+    texto = f"{usuario.nombre} confirmó que recibió «{c.titulo}». Ya puedes calificar la venta."
     notificar(db, tareas, c.vendedor_id, "oferta", "Venta confirmada", texto, _destino(c))
     db.commit()

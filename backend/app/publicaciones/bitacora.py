@@ -1,12 +1,13 @@
 """Auditoría del panel en términos que se entienden: con el nombre de lo afectado y filtrable por tema."""
 
-from sqlalchemy import func, select
+from sqlalchemy import func, literal, select
 from sqlalchemy.orm import Session
 
 from app.catalogo.modelos import Atributo, Categoria
 from app.identidad.modelos import Auditoria, Usuario
 from app.publicaciones import esquemas
 from app.publicaciones.modelos import Publicacion, Reporte
+from app.resenas.modelos import Resena
 
 _CUENTAS = (
     "crear_soporte",
@@ -28,13 +29,14 @@ _PUBLICACIONES = (
     "eliminar_publicacion",
 )
 _REPORTES = ("reporte_descartado", "reporte_oculta", "reporte_suspendido", "ver_conversacion")
+_RESENAS = ("ocultar_resena",)
 _CATEGORIAS = ("crear_categoria", "editar_categoria", "eliminar_categoria")
 _ATRIBUTOS = ("crear_atributo", "editar_atributo", "eliminar_atributo")
 
 TEMAS: dict[str, tuple[str, ...]] = {
     "cuentas": _CUENTAS,
     "publicaciones": _PUBLICACIONES,
-    "reportes": _REPORTES,
+    "reportes": _REPORTES + _RESENAS,
     "categorias": _CATEGORIAS + _ATRIBUTOS,
     "accesos": ("ingreso",),
 }
@@ -46,11 +48,12 @@ _FUENTES = (
     (
         _REPORTES,
         # Un reporte se nombra por la publicación o, si es contra una persona, por su nombre.
-        select(Reporte.id, func.coalesce(Publicacion.titulo, Usuario.nombre))
+        select(Reporte.id, func.coalesce(Publicacion.titulo, Usuario.nombre, literal("Reseña")))
         .join(Publicacion, Publicacion.id == Reporte.publicacion_id, isouter=True)
         .join(Usuario, Usuario.id == Reporte.reportado_id, isouter=True),
         Reporte.id,
     ),
+    (_RESENAS, select(Resena.id, literal("Reseña")), Resena.id),
     (_CATEGORIAS, select(Categoria.id, Categoria.nombre), Categoria.id),
     (_ATRIBUTOS, select(Atributo.id, Atributo.nombre), Atributo.id),
 )

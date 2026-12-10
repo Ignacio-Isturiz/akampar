@@ -5,12 +5,15 @@ import { IconArrowLeft, IconFlag } from '../components/Icons'
 import { Imagen } from '../components/Imagen'
 import { ListingCard } from '../components/ListingCard'
 import { Reportar } from '../components/Reportar'
+import { Estrellas } from '../components/resenas/Estrellas'
+import { ResenasDe } from '../components/resenas/ResenasDe'
 import portada from '../assets/img/perfil-portada.webp'
 import { nombreCiudad } from '../data/ciudades'
 import { useCarga } from '../hooks/useCarga'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { ApiError } from '../lib/api'
 import { perfilVendedor } from '../lib/publicaciones'
+import { formatoEstrellas } from '../lib/resenas'
 import { useSesion } from '../lib/sesion'
 import { NoEncontrada } from './Pendiente'
 
@@ -42,6 +45,7 @@ export function Vendedor() {
   }
 
   const total = v.publicaciones.length
+  const { promedio = null, total: resenas = 0 } = v.reputacion ?? {}
   return (
     <div className="perfil">
       <div className="perfil__portada">
@@ -58,6 +62,16 @@ export function Vendedor() {
           </span>
           <h1>{v.nombre}</h1>
           {v.ciudad && <p className="perfil__ciudad">{nombreCiudad(v.ciudad)}</p>}
+
+          {promedio !== null && (
+            <p className="perfil__nota">
+              <Estrellas valor={promedio} />
+              <b>{formatoEstrellas(promedio)}</b>
+              <small>
+                ({resenas} {resenas === 1 ? 'reseña' : 'reseñas'})
+              </small>
+            </p>
+          )}
 
           <dl className="perfil__cifras perfil__cifras--dos">
             <div>
@@ -97,6 +111,7 @@ export function Vendedor() {
               </Link>
             </div>
           )}
+          <ResenasDe usuarioId={v.id} total={resenas} />
         </section>
       </div>
     </div>

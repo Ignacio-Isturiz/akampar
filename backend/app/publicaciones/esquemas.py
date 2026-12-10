@@ -10,6 +10,7 @@ from app.identidad.esquemas import Esquema
 # Las fotos se firman igual en publicaciones y en el perfil.
 from app.identidad.esquemas import FirmaFoto as FirmaFoto
 from app.identidad.esquemas import FotoFirmada as FotoFirmada
+from app.resenas.esquemas import Reputacion
 from app.ubicacion.esquemas import UbicacionExacta, Zona
 from app.ubicacion.zona import RADIO_MAXIMO_KM
 
@@ -151,6 +152,7 @@ class Vendedor(Esquema):
     nombre: str
     ciudad: str | None
     foto: str | None = None
+    reputacion: Reputacion | None = None  # solo en el detalle de una publicación
 
 
 class Detalle(Tarjeta):
@@ -177,6 +179,7 @@ class PerfilPublico(Esquema):
     ciudad: str | None
     foto: str | None
     desde: datetime
+    reputacion: Reputacion
     publicaciones: list[Tarjeta]
 
 
@@ -378,10 +381,18 @@ class PublicacionReportada(Esquema):
     situacion: Situacion
 
 
+class ResenaReportada(Esquema):
+    estrellas: float
+    texto: str | None
+    calificado: str  # sobre quién se escribió
+    oculta: bool
+
+
 class ReportePanel(Esquema):
     id: str
-    # «publicacion»: se reportó una publicación (`publicacion` viene llena) · «usuario»: una persona.
-    tipo: Literal["publicacion", "usuario"]
+    # «publicacion»: se reportó una publicación (`publicacion` viene llena) · «usuario»: una persona ·
+    # «resena»: el comentario de una reseña (`resena` viene llena).
+    tipo: Literal["publicacion", "usuario", "resena"]
     motivo: str
     detalle: str | None
     creado_en: datetime
@@ -391,8 +402,9 @@ class ReportePanel(Esquema):
     # Se reportó desde un chat y el equipo puede leerlo.
     con_conversacion: bool = False
     reportante: Persona | None
-    # El dueño de la publicación o la persona reportada.
+    # El dueño de la publicación, la persona reportada o quien escribió la reseña.
     vendedor: Persona
+    resena: ResenaReportada | None = None
 
 
 class MensajeReportado(Esquema):

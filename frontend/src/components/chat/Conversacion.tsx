@@ -15,6 +15,7 @@ import {
 import { mensajeDeError } from '../../lib/publicaciones'
 import { IconArrowLeft, IconDots } from '../Icons'
 import { Reportar } from '../Reportar'
+import { CalificarVenta } from '../resenas/CalificarVenta'
 import { PuntoEncuentro } from '../ubicacion/PuntoEncuentro'
 import { Acuerdo } from './Acuerdo'
 import { Contraoferta, Hilo } from './Hilo'
@@ -83,6 +84,7 @@ function Abierto({ chat, refrescar }: { chat: Chat; refrescar: () => Promise<voi
         {acuerdo && (
           <Acuerdo chat={chat} acuerdo={acuerdo} alCambiar={() => void refrescar()} alCancelar={() => responder(acuerdo, 'cancelar')} />
         )}
+        <CalificarVenta key={`resena-${chat.id}`} chat={chat} alEnviar={() => void refrescar()} />
         <PuntoEncuentro
           key={chat.id}
           chatId={chat.id}

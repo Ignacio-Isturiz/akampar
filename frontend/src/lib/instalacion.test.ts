@@ -56,14 +56,25 @@ describe('instalar la app web', () => {
 })
 
 describe('bienvenida', () => {
-  it('sale solo una vez y solo con la app instalada', () => {
+  it('sale al instalar aunque haya cuenta, y sin sesión en cada apertura', () => {
     conModo(false)
     expect(inst.estaInstalada()).toBe(false)
-    expect(inst.debeVerBienvenida()).toBe(false)
+    expect(inst.debeVerBienvenida(false)).toBe(false)
     conModo(true)
-    expect(inst.debeVerBienvenida()).toBe(true)
+    expect(inst.debeVerBienvenida(true)).toBe(true)
     inst.marcarBienvenida()
-    expect(inst.debeVerBienvenida()).toBe(false)
+    expect(inst.debeVerBienvenida(false)).toBe(false) // en esta apertura no se repite
+    inst._reiniciar() // otra apertura
+    expect(inst.debeVerBienvenida(true)).toBe(false)
+    expect(inst.debeVerBienvenida(false)).toBe(true)
+  })
+
+  it('al volver a instalar desde el navegador empieza de cero', () => {
+    conModo(true)
+    inst.capturarInstalacion()
+    inst.marcarBienvenida()
+    window.dispatchEvent(new Event('appinstalled'))
+    expect(inst.debeVerBienvenida(true)).toBe(true)
   })
 
   it('cuenta la app de las tiendas y la de iPhone como instaladas', () => {
@@ -84,7 +95,7 @@ describe('bienvenida', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('privado')
     })
-    expect(inst.debeVerBienvenida()).toBe(false)
+    expect(inst.debeVerBienvenida(true)).toBe(false)
     expect(() => inst.marcarBienvenida()).not.toThrow()
   })
 })

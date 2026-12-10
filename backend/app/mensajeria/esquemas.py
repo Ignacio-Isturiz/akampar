@@ -7,6 +7,7 @@ from pydantic import Field, StringConstraints, model_validator
 
 from app.identidad.esquemas import Esquema
 from app.publicaciones.esquemas import MAX_PRECIO
+from app.resenas.esquemas import ResenaDelChat
 
 Texto = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 Monto = Annotated[int, Field(ge=1, le=MAX_PRECIO)]
@@ -107,6 +108,7 @@ class Detalle(Esquema):
     bloqueada: bool  # la bloqueé yo
     puede_escribir: bool
     puede_ofertar: bool
+    resena: ResenaDelChat | None = None
 
 
 class SinLeer(Esquema):

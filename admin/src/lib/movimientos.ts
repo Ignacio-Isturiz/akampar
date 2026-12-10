@@ -27,6 +27,7 @@ const ACCIONES: Record<string, [tipo: Tipo, verbo: string, objeto?: Objeto]> = {
   reporte_oculta: ['Reportes', 'atendió un reporte y ocultó'],
   reporte_suspendido: ['Reportes', 'atendió un reporte y suspendió a quien publicó'],
   ver_conversacion: ['Reportes', 'leyó el chat reportado de'],
+  ocultar_resena: ['Reportes', 'ocultó el comentario de una'],
   crear_categoria: ['Categorías', 'creó la categoría'],
   editar_categoria: ['Categorías', 'editó la categoría'],
   eliminar_categoria: ['Categorías', 'eliminó la categoría'],

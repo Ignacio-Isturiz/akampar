@@ -19,6 +19,7 @@ from app.mensajeria import vigencia
 from app.mensajeria.modelos import Oferta
 from app.publicaciones import actividad, busqueda, esquemas
 from app.publicaciones.modelos import Actividad, Foto, Publicacion, Reporte, ValorPublicacion
+from app.resenas import consultas as resenas
 from app.ubicacion import servicio as ubicaciones
 from app.ubicacion.cabecera import Desde
 from app.ubicacion.esquemas import UbicacionExacta
@@ -318,7 +319,7 @@ def detalle_de(db: Session, p: Publicacion, vendedor: Usuario) -> esquemas.Detal
         subcategoria=_referencia(db.get(Categoria, p.subcategoria_id)) if p.subcategoria_id else None,
         fotos=fotos,
         ficha=[*p.atributos.items(), *([("Color", p.color)] if p.color else [])],
-        vendedor=vendedor_de(vendedor),
+        vendedor=vendedor_de(vendedor).model_copy(update={"reputacion": resenas.reputacion(db, vendedor.id)}),
     )
 
 

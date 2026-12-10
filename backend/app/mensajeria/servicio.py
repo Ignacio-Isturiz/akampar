@@ -16,6 +16,7 @@ from app.notificaciones.servicio import empujar
 from app.publicaciones import servicio as publicaciones
 from app.publicaciones.esquemas import NuevoReporteUsuario
 from app.publicaciones.modelos import Foto, Publicacion, Reporte
+from app.resenas import consultas as resenas
 
 # Lo que se muestra de un chat largo y cuántos chats se listan.
 MAX_MENSAJES = 200
@@ -301,6 +302,7 @@ def ver(db: Session, usuario: Usuario, conversacion_id: str) -> esquemas.Detalle
         bloqueada=usuario.id in bloqueos,
         puede_escribir=puede_escribir,
         puede_ofertar=puede_escribir and soy_comprador and a_la_venta and not ofertas.pendiente_de(db, c.id),
+        resena=resenas.del_chat(db, c.id, usuario.id),
     )
 
 
