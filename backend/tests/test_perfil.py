@@ -136,3 +136,14 @@ def test_la_auditoria_muestra_a_quien_se_le_quito_la_foto(cliente, r2, ana, pane
     items = cliente.get(f"{PANEL}/auditoria?tema=cuentas", headers=equipo).json()["items"]
 
     assert {"accion": "quitar_foto_perfil", "titulo": "Ana Pérez"}.items() <= items[0].items()
+
+
+def test_se_puede_crear_la_cuenta_sin_ciudad_y_quitarla_del_perfil(cliente, buzon, db):
+    sesion = crear_cuenta(cliente, buzon, correo="sin@correo.com", ciudad=None)
+    assert sesion["usuario"]["ciudad"] is None
+
+    cambios = {"nombre": "Ana", "telefono": "3001234567", "ciudad": None}
+    respuesta = cliente.patch(CUENTA, json=cambios, headers=autorizacion(sesion))
+
+    assert respuesta.status_code == 200, respuesta.text
+    assert respuesta.json()["ciudad"] is None

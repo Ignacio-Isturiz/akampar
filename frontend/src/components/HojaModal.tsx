@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, type ReactNode, type RefObject } from 'react'
+import { useEffect, useEffectEvent, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { cerrarConAtras } from '../lib/botonAtras'
 
@@ -21,6 +21,11 @@ type Props = {
   paso?: string
   /** A dónde vuelve el foco al cerrar. Sin él, a lo enfocado al abrir (Safari no enfoca un botón al tocarlo). */
   volverA?: RefObject<HTMLElement | null>
+  /** Clase y estilo del fondo, para hojas con otro aspecto (el recorrido guiado). */
+  clase?: string
+  estilo?: CSSProperties
+  /** Se dibuja detrás de la hoja (lo que se ilumina). */
+  fondo?: ReactNode
   children: ReactNode
 }
 
@@ -30,7 +35,7 @@ type Props = {
  * a donde estaba. Se monta solo cuando debe verse.
  */
 export function HojaModal(props: Props) {
-  const { tituloId, descripcionId, alCerrar, alTocarFuera = alCerrar, rol = 'dialog', paso, volverA, children } = props
+  const { tituloId, descripcionId, alCerrar, alTocarFuera = alCerrar, rol = 'dialog', paso, volverA, clase, estilo, fondo, children } = props
   const hoja = useRef<HTMLDivElement>(null)
   const cerrar = useEffectEvent(() => alCerrar())
   const focoPrevio = useEffectEvent(
@@ -74,7 +79,12 @@ export function HojaModal(props: Props) {
   }, [paso])
 
   return createPortal(
-    <div className="reportar-modal" onClick={(e) => e.target === e.currentTarget && alTocarFuera()}>
+    <div
+      className={clase ? `reportar-modal ${clase}` : 'reportar-modal'}
+      style={estilo}
+      onClick={(e) => e.target === e.currentTarget && alTocarFuera()}
+    >
+      {fondo}
       <div
         ref={hoja}
         className="reportar-modal__hoja"

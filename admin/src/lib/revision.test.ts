@@ -17,6 +17,11 @@ describe('revisión de publicaciones', () => {
     expect(ultima().ruta).toBe('/revision?pagina=2')
   })
 
+  it('pide la publicación completa para mirarla', async () => {
+    await revision.verPublicacion('a/b')
+    expect(ultima().ruta).toBe('/publicaciones/a%2Fb/vista')
+  })
+
   it('aprueba la versión que se vio', async () => {
     await revision.aprobar({ id: 'a/b', version: 'v1' })
     expect(ultima()).toEqual({ ruta: '/publicaciones/a%2Fb/aprobacion', method: 'POST', cuerpo: { version: 'v1' } })

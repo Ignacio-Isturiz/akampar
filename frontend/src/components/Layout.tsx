@@ -1,6 +1,7 @@
-import { Suspense } from 'react'
+import { Suspense, useState } from 'react'
 import { Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { esEdicion, faltaCelular } from '../lib/acceso'
+import { debeVerBienvenida } from '../lib/instalacion'
 import { useSesion } from '../lib/sesion'
 import { AppFooter } from './AppFooter'
 import { AppHeader } from './AppHeader'
@@ -9,11 +10,13 @@ import { BottomNav } from './BottomNav'
 import { EsqueletoPagina } from './Esqueletos'
 import { OfertaInstalar } from './OfertaInstalar'
 import { PedirCelular } from './PedirCelular'
+import { GuiaZona } from './ubicacion/GuiaZona'
 
 export function Layout() {
   // En /buscar los paneles tienen su propio scroll: sin pie de página en web.
   const { pathname } = useLocation()
   const { usuario } = useSesion()
+  const [enBienvenida, setEnBienvenida] = useState(debeVerBienvenida)
   const enBusqueda = pathname === '/buscar'
   // Chat: en web los paneles tienen su propio scroll (sin pie de página).
   const enChat = pathname === '/chat' || pathname.startsWith('/chat/')
@@ -39,13 +42,14 @@ export function Layout() {
       <BottomNav />
       <ScrollRestoration />
       <OfertaInstalar />
+      {!enBienvenida && <GuiaZona />}
     </div>
   )
   // La bienvenida va siempre en el mismo sitio del árbol para que no vuelva a empezar a mitad.
   return (
     <>
       {faltaCelular(usuario, pathname) ? <PedirCelular /> : app}
-      <Bienvenida />
+      <Bienvenida alTerminar={() => setEnBienvenida(false)} />
     </>
   )
 }

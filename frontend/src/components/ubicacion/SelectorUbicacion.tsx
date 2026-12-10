@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { enColombia, type Punto } from '../../data/lugares'
 import { comoActivarUbicacion, type Posicion } from '../../lib/posicion'
 import { buscarLugares, nombrarPunto, type Lugar, type UbicacionExacta } from '../../lib/ubicacion'
+import { direccionDe } from '../../lib/zonaGps'
 import { HojaModal } from '../HojaModal'
 import { IconClose, IconPin, IconSearch } from '../Icons'
 import { BotonUbicarme } from './BotonUbicarme'
@@ -15,8 +16,8 @@ export type Marcado = UbicacionExacta & { nombre: string }
 
 type Props = {
   titulo: string
-  /** `articulo`: dónde está lo que se vende; `encuentro`: dónde se van a ver. */
-  para: 'articulo' | 'encuentro'
+  /** `articulo`: dónde está lo que se vende; `encuentro`: dónde se van a ver; `zona`: dónde buscar. */
+  para: 'articulo' | 'encuentro' | 'zona'
   /** Dónde abrir el mapa. `exacto`: es un punto ya marcado, no solo la zona. */
   inicial?: (Punto & { exacto?: boolean; barrio?: string | null; municipio?: string; departamento?: string | null }) | null
   /** Consejos o campos propios de quien lo usa, sobre el botón de confirmar. */
@@ -30,7 +31,9 @@ type Props = {
 
 /** Lo que impide confirmar el punto; vacío si ya se puede. */
 function queFalta(centro: Punto & { zoom: number }, para: Props['para'], municipio: string, nombre: string): string {
-  if (centro.zoom < ZOOM_PRECISO) return 'Acerca el mapa hasta ver las calles.'
+  if (centro.zoom < ZOOM_PRECISO) {
+    return para === 'zona' ? 'Busca tu barrio o acerca el mapa hasta donde estás.' : 'Acerca el mapa hasta ver las calles.'
+  }
   if (!enColombia(centro)) return 'El punto debe estar en Colombia.'
   if (para === 'articulo' && municipio.trim().length < 2) return 'Escribe el municipio.'
   if (para === 'encuentro' && nombre.trim().length < 3) return 'Ponle nombre al lugar.'
@@ -41,12 +44,13 @@ export function SelectorUbicacion(props: Props) {
   const { titulo, para, inicial, children, accion, ocupado, error, alConfirmar, alCerrar } = props
   const ids = useId()
   const [vista, setVista] = useState(() =>
-    inicial ? { lat: inicial.lat, lon: inicial.lon, zoom: inicial.exacto ? 17 : 13 } : COLOMBIA,
+    inicial ? { lat: inicial.lat, lon: inicial.lon, zoom: inicial.exacto ? 17 : para === 'zona' ? 16 : 13 } : COLOMBIA,
   )
   const [centro, setCentro] = useState<Punto & { zoom: number }>(vista)
   const [barrio, setBarrio] = useState(inicial?.barrio ?? '')
   const [municipio, setMunicipio] = useState(inicial?.municipio ?? '')
   const [departamento, setDepartamento] = useState(inicial?.departamento ?? null)
+  const [via, setVia] = useState('')
   const [nombre, setNombre] = useState('')
   const [texto, setTexto] = useState('')
   const [lugares, setLugares] = useState<Lugar[]>([])
@@ -67,6 +71,7 @@ export function SelectorUbicacion(props: Props) {
         (lugar) => {
           if (!vigente || !lugar) return
           nombrado.current = clave
+          setVia(lugar.via ?? '')
           setBarrio(lugar.barrio ?? '')
           setMunicipio(lugar.municipio)
           setDepartamento(lugar.departamento)
@@ -87,6 +92,8 @@ export function SelectorUbicacion(props: Props) {
 
   const buscar = async (e: FormEvent) => {
     e.preventDefault()
+    // Puede abrirse desde dentro del buscador de la cabecera: el envío no es para él.
+    e.stopPropagation()
     if (texto.trim().length < 3) return
     setAviso('Buscando…')
     try {
@@ -103,6 +110,7 @@ export function SelectorUbicacion(props: Props) {
     setTexto('')
     setLugares([])
     nombrado.current = `${lugar.lat.toFixed(4)},${lugar.lon.toFixed(4)}`
+    setVia(lugar.via ?? '')
     setBarrio(lugar.barrio ?? '')
     setMunicipio(lugar.municipio)
     setDepartamento(lugar.departamento)
@@ -145,7 +153,7 @@ export function SelectorUbicacion(props: Props) {
           <input
             id={`${ids}-texto`}
             className="buscar-lugar__campo"
-            placeholder={para === 'articulo' ? 'Busca una dirección o barrio' : 'Busca un parque, centro comercial…'}
+            placeholder={para === 'encuentro' ? 'Busca un parque, centro comercial…' : 'Busca una dirección o barrio'}
             value={texto}
             maxLength={120}
             enterKeyHint="search"
@@ -190,7 +198,12 @@ export function SelectorUbicacion(props: Props) {
           <IconPin className="selector__marcador" />
         </div>
 
-        {para === 'articulo' ? (
+        {para === 'zona' && (
+          <p className="selector__punto" role="status">
+            {direccionDe({ via, barrio, municipio }) || 'Mueve el mapa hasta donde estás'}
+          </p>
+        )}
+        {para === 'articulo' && (
           <>
             <div className="selector__campos">
               <Campo rotulo="Barrio o vereda" value={barrio} maxLength={80} alCambiar={setBarrio} />
@@ -198,7 +211,8 @@ export function SelectorUbicacion(props: Props) {
             </div>
             <p className="selector__privacidad">Solo mostramos la zona. Tu punto exacto no lo ve nadie.</p>
           </>
-        ) : (
+        )}
+        {para === 'encuentro' && (
           <div className="selector__campos">
             <Campo rotulo="Nombre del lugar" value={nombre} maxLength={120} placeholder="Ej.: Parque de Laureles" alCambiar={setNombre} />
           </div>

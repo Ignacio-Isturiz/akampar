@@ -35,7 +35,7 @@ const ANTERIOR = { ubicacion: 'presentacion', origen: 'ubicacion' } as const
  * Se ve solo la primera vez que se abre la app instalada: tres pantallas de presentación, la ubicación
  * y de dónde llegó la persona.
  */
-export function Bienvenida() {
+export function Bienvenida({ alTerminar }: { alTerminar?: () => void }) {
   const [visible, setVisible] = useState(debeVerBienvenida)
   const [paso, setPaso] = useState<Paso>('presentacion')
   const dialogo = useRef<HTMLDivElement>(null)
@@ -65,6 +65,7 @@ export function Bienvenida() {
   const terminar = () => {
     marcarBienvenida()
     setVisible(false)
+    alTerminar?.()
   }
   // «Saltar» y Escape solo se saltan la presentación: el permiso de ubicación siempre se explica.
   const alUbicacion = () => setPaso('ubicacion')

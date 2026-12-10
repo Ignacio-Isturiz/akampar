@@ -23,8 +23,8 @@ import { useZonaActiva } from '../hooks/useZonaActiva'
 import type { Categoria } from '../lib/catalogo'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { listarPublicaciones, type Facetas, type OpcionFaceta, type Orden, type Tarjeta } from '../lib/publicaciones'
-import { elegirRadio, RADIOS, type EstadoZona } from '../lib/zona'
-import { AvisoExplorando, BotonExplorar, ChipZona } from '../components/ubicacion/ChipZona'
+import type { EstadoZona } from '../lib/zona'
+import { ChipZona } from '../components/ubicacion/ChipZona'
 
 // Web: 4 columnas × 8 filas (32); móvil: 8 (2 × 4).
 const POR_PAGINA_WEB = 32
@@ -150,24 +150,24 @@ function ErrorCarga({ onReintentar }: { onReintentar: () => void }) {
 
 /** Sin zona no se muestra nada: lo publicado se ve por cercanía. */
 function NadaQueVer({ desde, filtrado, onLimpiar }: { desde: EstadoZona; filtrado: boolean; onLimpiar: () => void }) {
-  if (desde.zona) return <SinResultados filtrado={filtrado} radio={desde.radio} onLimpiar={onLimpiar} />
+  if (desde.zona) return <SinResultados filtrado={filtrado} onLimpiar={onLimpiar} />
   return (
     <div className="buscar__vacio">
       <h2>Elige tu zona para ver artículos cerca</h2>
-      <p>Mostramos lo que está a máximo 5 km de donde buscas.</p>
+      <p>Te mostramos lo que está cerca de donde buscas.</p>
       <ChipZona className="btn" />
     </div>
   )
 }
 
-function SinResultados({ filtrado, onLimpiar, radio }: { filtrado: boolean; onLimpiar: () => void; radio: number }) {
+function SinResultados({ filtrado, onLimpiar }: { filtrado: boolean; onLimpiar: () => void }) {
   return (
     <div className="buscar__vacio">
       <span aria-hidden>
         <IconSearch />
       </span>
-      <h2>{filtrado ? 'Sin resultados' : `No hay artículos a ${radio} km`}</h2>
-      <p>{filtrado ? `Prueba quitando algún filtro o con otras palabras. Buscamos a ${radio} km.` : 'Sé el primero en publicar tu equipo outdoor o mira en otro lugar.'}</p>
+      <h2>{filtrado ? 'Sin resultados' : 'Aún no hay artículos cerca'}</h2>
+      <p>{filtrado ? 'Prueba quitando algún filtro o con otras palabras.' : 'Sé el primero en publicar tu equipo outdoor.'}</p>
       {filtrado ? (
         <button type="button" className="btn" onClick={onLimpiar}>
           Limpiar filtros
@@ -177,7 +177,6 @@ function SinResultados({ filtrado, onLimpiar, radio }: { filtrado: boolean; onLi
           Vender un artículo
         </Link>
       )}
-      <BotonExplorar />
       <Link to="/" className="buscar__enlace">
         Volver al inicio
       </Link>
@@ -226,7 +225,6 @@ interface PropsPanel {
   categorias: { slug: string; nombre: string }[]
   activos: number
   cantidad: number
-  desde: EstadoZona
   cambiar: (parte: Partial<Opciones>) => void
   onLimpiar: () => void
 }
@@ -251,7 +249,7 @@ function FiltrosDeFicha({ filtros: f, facetas, cambiar }: Pick<PropsPanel, 'filt
   )
 }
 
-function PanelFiltros({ abierto, onCerrar, filtros: f, facetas, categorias, activos, cantidad, desde, cambiar, onLimpiar }: PropsPanel) {
+function PanelFiltros({ abierto, onCerrar, filtros: f, facetas, categorias, activos, cantidad, cambiar, onLimpiar }: PropsPanel) {
   return (
     <aside className={abierto ? 'buscar__filtros buscar__filtros--abierto' : 'buscar__filtros'} aria-label="Filtros">
       <div className="buscar__filtros-cabeza">
@@ -285,15 +283,8 @@ function PanelFiltros({ abierto, onCerrar, filtros: f, facetas, categorias, acti
 
       <FiltrosDeFicha filtros={f} facetas={facetas} cambiar={cambiar} />
 
-      <Grupo titulo="Distancia">
-        <ChipZona conRadio={false} />
-        <div className="filtro__fichas">
-          {RADIOS.map((r) => (
-            <button key={r} type="button" className="ficha" aria-pressed={desde.radio === r} onClick={() => elegirRadio(r)}>
-              {r} km
-            </button>
-          ))}
-        </div>
+      <Grupo titulo="Zona">
+        <ChipZona />
       </Grupo>
 
       <Grupo titulo="Precio (COP)">
@@ -430,10 +421,10 @@ function FiltrosActivos({ filtros, nombres, cambiar }: { filtros: Opciones; nomb
 
 const etiquetaDe = (a: Tarjeta) => (a.reservada ? 'Reservado' : a.negociable ? 'Negociable' : undefined)
 
-function textoDeCantidad(cargando: boolean, cantidad: number, { zona, radio }: EstadoZona) {
+function textoDeCantidad(cargando: boolean, cantidad: number, { zona }: EstadoZona) {
   if (cargando) return 'Buscando…'
   if (!zona) return 'Falta elegir tu zona'
-  return `${cantidad} ${cantidad === 1 ? 'resultado' : 'resultados'} a ${radio} km de ${zona.nombre}`
+  return `${cantidad} ${cantidad === 1 ? 'resultado' : 'resultados'} cerca de ${zona.nombre}`
 }
 
 /** Cajón de filtros móvil: Escape lo cierra y se bloquea el scroll de fondo mientras está abierto. */
@@ -512,7 +503,6 @@ export function Buscar() {
         categorias={categorias}
         activos={activos}
         cantidad={cantidad}
-        desde={desde}
         cambiar={cambiar}
         onLimpiar={limpiar}
       />
@@ -533,7 +523,6 @@ export function Buscar() {
 
         {datos?.correccion && <Correccion escrito={q} corregido={datos.correccion} onUsar={() => ir({ ...busqueda, q: datos.correccion ?? q })} />}
 
-        <AvisoExplorando />
 
         <FiltrosActivos filtros={filtros} nombres={nombres} cambiar={cambiarFiltros} />
 

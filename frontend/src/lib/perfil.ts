@@ -7,8 +7,8 @@ import { subirConFirma } from './subida'
 
 export type DatosPerfil = {
   nombre: string
-  /** Id de la ciudad de la lista o el nombre propio que escribió la persona. */
-  ciudad: string
+  /** Id de la ciudad de la lista o el nombre propio que escribió la persona; `null` si no pone ninguna. */
+  ciudad: string | null
   /** Solo dígitos; vacío para no guardar ninguno. */
   telefono: string
 }

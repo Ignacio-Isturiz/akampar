@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { revisarZona } from './cambioZona'
-import { borrarZona, elegirZona, estadoZona, explorar, posponerAviso } from './zona'
+import { borrarZona, elegirZona, estadoZona, posponerAviso } from './zona'
 
 const { permisoConcedido, ubicarme } = vi.hoisted(() => ({ permisoConcedido: vi.fn(), ubicarme: vi.fn() }))
 vi.mock('./posicion', () => ({ permisoConcedido, ubicarme }))
+vi.mock('./ubicacion', () => ({ nombrarPunto: async () => ({ barrio: 'La Floresta', municipio: 'Medellín' }) }))
 
 const LAURELES = { lat: 6.2447, lon: -75.591, nombre: 'Mi ubicación', origen: 'gps' as const }
 const enBogota = { lat: 4.598, lon: -74.076, precisionM: 30 }
@@ -16,10 +17,7 @@ beforeEach(() => {
 })
 
 describe('revisarZona', () => {
-  it('sin zona guardada o explorando no mira la ubicación', async () => {
-    expect(await revisarZona()).toBeNull()
-    elegirZona(LAURELES)
-    explorar({ lat: 4.6, lon: -74.1, nombre: 'Bogotá' })
+  it('sin zona guardada no mira la ubicación', async () => {
     expect(await revisarZona()).toBeNull()
     expect(permisoConcedido).not.toHaveBeenCalled()
   })
@@ -43,7 +41,7 @@ describe('revisarZona', () => {
     elegirZona(LAURELES)
     ubicarme.mockResolvedValue(aUnKm)
     expect(await revisarZona()).toBeNull()
-    expect(estadoZona().propia).toMatchObject({ lat: aUnKm.lat, nombre: 'Mi ubicación' })
+    expect(estadoZona().propia).toMatchObject({ lat: aUnKm.lat, nombre: 'La Floresta, Medellín' })
   })
 
   it('un lugar elegido a mano no se mueve solo', async () => {

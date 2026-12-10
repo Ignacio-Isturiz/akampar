@@ -6,6 +6,7 @@ público admite una petición por segundo: se espacian y se recuerdan. Con más 
 """
 
 import logging
+import re
 import threading
 import time
 
@@ -67,9 +68,13 @@ def _primero(direccion: dict, *claves: str) -> str | None:
 def _lugar(dato: dict) -> esquemas.Lugar | None:
     direccion = dato.get("address") or {}
     municipio = _primero(direccion, "city", "town", "municipality", "village", "county")
-    if not municipio or len(municipio) < 2:
+    # OpenStreetMap llama así al casco urbano de varias ciudades; la gente dice solo «Medellín».
+    municipio = (municipio or "").removeprefix("Perímetro Urbano ")
+    if len(municipio) < 2:
         return None
     barrio = _primero(direccion, "neighbourhood", "suburb", "quarter", "city_district", "hamlet")
+    # «Comuna 10 - La Candelaria» → «La Candelaria»: el número no le dice nada a nadie.
+    barrio = re.sub(r"^Comuna \d+ - ", "", barrio) if barrio else None
     if barrio and len(barrio) < 2:
         barrio = None
     departamento = _primero(direccion, "state")
@@ -84,6 +89,7 @@ def _lugar(dato: dict) -> esquemas.Lugar | None:
         lon=lon,
         nombre=nombre,
         detalle=", ".join(partes),
+        via=_primero(direccion, "road", "pedestrian"),
         barrio=barrio,
         municipio=municipio,
         departamento=departamento,
@@ -91,13 +97,15 @@ def _lugar(dato: dict) -> esquemas.Lugar | None:
 
 
 def buscar(texto: str) -> list[esquemas.Lugar]:
+    # El mapa casi no conoce números de casa en Colombia: «Calle 10 # 43-20» se busca como «Calle 10».
+    texto = re.sub(r"\s*#[^,]*", "", texto).strip()
     datos = _pedir("search", {"q": texto, "countrycodes": "co", "limit": 6})
     return [lugar for dato in datos if (lugar := _lugar(dato))]
 
 
 def nombrar(lat: float, lon: float) -> esquemas.Lugar | None:
-    """Barrio y municipio de un punto. Se manda redondeado a unos 10 metros."""
-    datos = _pedir("reverse", {"lat": round(lat, 4), "lon": round(lon, 4), "zoom": 16})
+    """Calle, barrio y municipio de un punto. Se manda redondeado a unos 10 metros."""
+    datos = _pedir("reverse", {"lat": round(lat, 4), "lon": round(lon, 4), "zoom": 18})
     lugar = _lugar(datos) if isinstance(datos, dict) else None
     if not lugar:
         return None

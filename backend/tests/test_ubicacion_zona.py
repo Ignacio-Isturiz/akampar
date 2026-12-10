@@ -96,3 +96,35 @@ def test_si_el_proveedor_falla_se_explica_que_hacer(proveedor):
     with pytest.raises(ErrorApi) as error:
         geocodificador.buscar("laureles")
     assert error.value.status == 503
+
+
+def test_el_casco_urbano_se_nombra_como_la_ciudad():
+    dato = {"lat": "6.24", "lon": "-75.59", "address": {"suburb": "Bolivariana", "city": "Perímetro Urbano Medellín"}}
+
+    assert geocodificador._lugar(dato).municipio == "Medellín"
+
+
+def test_el_barrio_va_sin_el_numero_de_comuna():
+    dato = {"lat": "6.24", "lon": "-75.57", "address": {"suburb": "Comuna 10 - La Candelaria", "city": "Medellín"}}
+
+    assert geocodificador._lugar(dato).barrio == "La Candelaria"
+
+
+def test_la_direccion_trae_la_calle_sin_numero_de_casa():
+    direccion = {"road": "Carrera 54", "house_number": "21-30", "city": "Medellín"}
+
+    lugar = geocodificador._lugar({"lat": "6.24", "lon": "-75.57", "address": direccion})
+
+    assert lugar.via == "Carrera 54"
+    assert "21-30" not in lugar.model_dump_json()
+
+
+def test_al_buscar_se_quita_el_numero_de_la_casa(monkeypatch):
+    pedidos = []
+    monkeypatch.setattr(geocodificador, "_pedir", lambda ruta, parametros: pedidos.append(parametros["q"]) or [])
+
+    geocodificador.buscar("Calle 10 # 43-20, Medellín")
+
+    geocodificador.buscar("Calle 10 # 43 A - 20")
+
+    assert pedidos == ["Calle 10, Medellín", "Calle 10"]

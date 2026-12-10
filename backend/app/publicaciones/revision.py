@@ -71,6 +71,14 @@ def _pendiente(db: Session, p: Publicacion, vendedor: Usuario) -> esquemas.Pendi
     )
 
 
+def vista(db: Session, publicacion_id: str) -> esquemas.PendienteRevision:
+    """Todo lo de una publicación, esté como esté, para mirarla desde el panel."""
+    p = db.get(Publicacion, publicacion_id)
+    if not p:
+        raise ErrorApi(404, "No encontramos esa publicación.", "no_existe")
+    return _pendiente(db, p, db.get(Usuario, p.vendedor_id))
+
+
 def _en_revision(db: Session, publicacion_id: str, version: datetime) -> Publicacion:
     p = db.get(Publicacion, publicacion_id, with_for_update=True)
     if not p:

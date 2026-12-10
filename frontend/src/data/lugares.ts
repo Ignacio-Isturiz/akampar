@@ -5,7 +5,7 @@
 import { CIUDADES, normalizar } from './ciudades'
 
 export type Punto = { lat: number; lon: number }
-export type LugarConocido = Punto & { nombre: string }
+export type LugarConocido = Punto & { nombre: string; municipio?: string }
 
 const CENTROS: Record<string, [number, number]> = {
   bogota: [4.6097, -74.0817],
@@ -46,11 +46,8 @@ const CENTROS: Record<string, [number, number]> = {
   'san-gil': [6.5551, -73.1335],
 }
 
-/** Las que se ofrecen primero al elegir zona. */
-const PRINCIPALES = ['bogota', 'medellin', 'cali', 'barranquilla', 'bucaramanga', 'pereira']
-
-/** Destinos de aventura para «Explorar otro lugar». */
-export const DESTINOS: LugarConocido[] = [
+/** Destinos de aventura que se reconocen al escribir. */
+const DESTINOS: LugarConocido[] = [
   { nombre: 'San Gil', lat: 6.5551, lon: -73.1335 },
   { nombre: 'Guatapé', lat: 6.2336, lon: -75.1592 },
   { nombre: 'Salento', lat: 4.6376, lon: -75.5709 },
@@ -59,11 +56,6 @@ export const DESTINOS: LugarConocido[] = [
 
 const conCentro = (id: string, nombre: string): LugarConocido[] =>
   CENTROS[id] ? [{ nombre, lat: CENTROS[id][0], lon: CENTROS[id][1] }] : []
-
-export const CIUDADES_PRINCIPALES: LugarConocido[] = PRINCIPALES.flatMap((id) => {
-  const ciudad = CIUDADES.find((c) => c.id === id)
-  return ciudad ? conCentro(ciudad.id, ciudad.nombre) : []
-})
 
 /** El centro de una ciudad escrita como sea («medellin», «Medellín») o por su id; null si no la conocemos. */
 export function centroDe(ciudad: string | undefined | null): LugarConocido | null {
@@ -77,11 +69,17 @@ export function centroDe(ciudad: string | undefined | null): LugarConocido | nul
 /** Colombia, a grandes rasgos: los mismos límites que usa el servidor. */
 export const enColombia = ({ lat, lon }: Punto) => lat >= -4.3 && lat <= 13.6 && lon >= -81.9 && lon <= -66.8
 
+/** Todas las ciudades y destinos con centro conocido. */
+export function lugaresDelPais(): LugarConocido[] {
+  const todos = [...CIUDADES.flatMap((c) => conCentro(c.id, c.nombre)), ...DESTINOS]
+  return [...new Map(todos.map((l) => [l.nombre, l])).values()]
+}
+
 /** Ciudades y destinos que coinciden con lo escrito, sin salir a internet. */
 export function lugaresConocidos(texto: string, max = 5): LugarConocido[] {
   const q = normalizar(texto)
   if (!q) return []
-  const todos = [...CIUDADES.flatMap((c) => conCentro(c.id, c.nombre)), ...DESTINOS]
-  const unicos = new Map(todos.map((l) => [l.nombre, l]))
-  return [...unicos.values()].filter((l) => normalizar(l.nombre).includes(q)).slice(0, max)
+  return lugaresDelPais()
+    .filter((l) => normalizar(l.nombre).includes(q))
+    .slice(0, max)
 }

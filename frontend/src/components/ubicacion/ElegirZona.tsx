@@ -1,31 +1,30 @@
 import { useId, useState, type FormEvent } from 'react'
-import { CIUDADES_PRINCIPALES, DESTINOS, enColombia, lugaresConocidos, type LugarConocido } from '../../data/lugares'
+import { enColombia, lugaresConocidos, type LugarConocido } from '../../data/lugares'
 import { comoActivarUbicacion, type Motivo } from '../../lib/posicion'
 import { buscarLugares } from '../../lib/ubicacion'
-import { elegirRadio, elegirZona, explorar, RADIOS, useZona } from '../../lib/zona'
+import { elegirZona, estadoZona } from '../../lib/zona'
+import { direccionDe, usarPosicion } from '../../lib/zonaGps'
 import { HojaModal } from '../HojaModal'
-import { IconClose, IconSearch } from '../Icons'
+import { IconClose, IconPin, IconSearch } from '../Icons'
 import { BotonUbicarme } from './BotonUbicarme'
+import { SelectorUbicacion } from './SelectorUbicacion'
 
 type Props = {
-  /** `explorar`: mirar otro lugar sin cambiar la zona propia. */
-  modo: 'zona' | 'explorar'
   alCerrar: () => void
 }
 
-export function ElegirZona({ modo, alCerrar }: Props) {
+export function ElegirZona({ alCerrar }: Props) {
   const ids = useId()
-  const { radio } = useZona()
   const [texto, setTexto] = useState('')
   const [hallados, setHallados] = useState<LugarConocido[] | null>(null)
   const [aviso, setAviso] = useState('')
   const [buscando, setBuscando] = useState(false)
+  const [enMapa, setEnMapa] = useState(false)
   const conocidos = hallados ?? lugaresConocidos(texto)
-  const sugeridos = modo === 'explorar' ? [...DESTINOS, ...CIUDADES_PRINCIPALES.slice(0, 4)] : CIUDADES_PRINCIPALES
 
   const elegir = (lugar: LugarConocido) => {
-    if (modo === 'explorar') explorar(lugar)
-    else elegirZona({ lat: lugar.lat, lon: lugar.lon, nombre: lugar.nombre, origen: 'lugar' })
+    // Las ciudades que se reconocen al escribir se llaman como su municipio.
+    elegirZona({ lat: lugar.lat, lon: lugar.lon, nombre: lugar.nombre, municipio: lugar.municipio ?? lugar.nombre, origen: 'lugar' })
     alCerrar()
   }
 
@@ -38,10 +37,12 @@ export function ElegirZona({ modo, alCerrar }: Props) {
     setAviso('')
     try {
       const lugares = await buscarLugares(texto)
-      setHallados(lugares.map((l) => ({ lat: l.lat, lon: l.lon, nombre: [l.nombre, l.municipio].filter((v, i, a) => a.indexOf(v) === i).join(', ') })))
+      const conNombre = lugares.map((l) => ({ lat: l.lat, lon: l.lon, municipio: l.municipio, nombre: l.via ? direccionDe(l) : direccionDe({ via: l.nombre, municipio: l.municipio }) }))
+      // Una calle larga llega partida en tramos que se llaman igual.
+      setHallados([...new Map(conNombre.map((l) => [l.nombre, l])).values()])
       if (!lugares.length) setAviso('No encontramos ese lugar. Prueba con la ciudad o el barrio.')
     } catch {
-      setAviso('No pudimos buscar. Revisa tu conexión o elige una ciudad.')
+      setAviso('No pudimos buscar. Revisa tu conexión e intenta otra vez.')
     } finally {
       setBuscando(false)
     }
@@ -50,43 +51,56 @@ export function ElegirZona({ modo, alCerrar }: Props) {
   const fallar = (motivo: Motivo) =>
     setAviso(
       motivo === 'negado'
-        ? `Sin problema, elige tu ciudad o barrio. ${comoActivarUbicacion()}`
-        : 'No pudimos ubicarte. Elige tu zona.',
+        ? `Sin problema, escribe tu dirección o márcala en el mapa. ${comoActivarUbicacion()}`
+        : 'No pudimos ubicarte. Escribe tu dirección o márcala en el mapa.',
     )
+
+  if (enMapa) {
+    return (
+      <SelectorUbicacion
+        titulo="Marca dónde estás"
+        para="zona"
+        inicial={estadoZona().propia}
+        accion="Confirmar ubicación"
+        alCerrar={() => setEnMapa(false)}
+        alConfirmar={(punto) => {
+          void usarPosicion(punto, undefined, 'lugar')
+          alCerrar()
+        }}
+      />
+    )
+  }
 
   return (
     <HojaModal tituloId={`${ids}-titulo`} alCerrar={alCerrar}>
       <header className="reportar-modal__cabecera">
-        <h2 id={`${ids}-titulo`}>{modo === 'explorar' ? 'Explorar otro lugar' : '¿Dónde quieres buscar?'}</h2>
+        <h2 id={`${ids}-titulo`}>¿Dónde estás?</h2>
         <button type="button" className="reportar-modal__cerrar" aria-label="Cerrar" data-foco onClick={alCerrar}>
           <IconClose />
         </button>
       </header>
       <div className="elegir-zona">
-        {modo === 'zona' && (
-          <>
-            <p>Con tu ubicación te mostramos artículos cerca. Nadie más la ve.</p>
-            <BotonUbicarme
-              texto="Usar mi ubicación"
-              className="btn"
-              alFallar={fallar}
-              alUbicar={(p) => {
-                if (!enColombia(p)) return setAviso('AKAMPAR funciona en Colombia. Elige un lugar.')
-                elegirZona({ lat: p.lat, lon: p.lon, nombre: 'Mi ubicación', origen: 'gps' })
-                alCerrar()
-              }}
-            />
-          </>
-        )}
+        <p>Con tu ubicación te mostramos artículos cerca. Nadie más la ve.</p>
+        <BotonUbicarme
+          texto="Usar mi ubicación"
+          className="btn"
+          precisa
+          alFallar={fallar}
+          alUbicar={(p) => {
+            if (!enColombia(p)) return setAviso('AKAMPAR funciona en Colombia. Escribe una dirección de aquí.')
+            void usarPosicion(p)
+            alCerrar()
+          }}
+        />
 
         <form className="buscar-lugar" role="search" onSubmit={(e) => void buscar(e)}>
           <label htmlFor={`${ids}-texto`} className="sr-only">
-            Escribe tu ciudad o barrio
+            Escribe tu dirección o barrio
           </label>
           <input
             id={`${ids}-texto`}
             className="buscar-lugar__campo"
-            placeholder="Escribe tu ciudad o barrio"
+            placeholder="Escribe tu dirección o barrio"
             value={texto}
             maxLength={120}
             enterKeyHint="search"
@@ -99,6 +113,10 @@ export function ElegirZona({ modo, alCerrar }: Props) {
             <IconSearch />
           </button>
         </form>
+
+        <button type="button" className="elegir-zona__mapa" onClick={() => setEnMapa(true)}>
+          <IconPin /> Seleccionar en el mapa
+        </button>
 
         <p className="elegir-zona__aviso" role="status">
           {buscando ? 'Buscando…' : aviso}
@@ -115,26 +133,6 @@ export function ElegirZona({ modo, alCerrar }: Props) {
             ))}
           </ul>
         )}
-
-        <ul className="chips-lugar" aria-label={modo === 'explorar' ? 'Destinos sugeridos' : 'Ciudades principales'}>
-          {sugeridos.map((l) => (
-            <li key={l.nombre}>
-              <button type="button" onClick={() => elegir(l)}>
-                {l.nombre}
-              </button>
-            </li>
-          ))}
-        </ul>
-
-        <fieldset className="radios">
-          <legend>Distancia</legend>
-          {RADIOS.map((r) => (
-            <label key={r}>
-              <input type="radio" name={`${ids}-radio`} checked={radio === r} onChange={() => elegirRadio(r)} />
-              <span>{r} km</span>
-            </label>
-          ))}
-        </fieldset>
       </div>
     </HojaModal>
   )

@@ -3,28 +3,28 @@
  * búsqueda (en una cabecera) y no la guarda.
  */
 import { useSyncExternalStore } from 'react'
+import { ciudadExacta } from '../data/ciudades'
 import type { Punto } from '../data/lugares'
 
-export const RADIOS = [1, 3, 5] as const
-export type Radio = (typeof RADIOS)[number]
-export const RADIO_MAXIMO: Radio = 5
+/** Hasta dónde se busca. Es interno: a la persona no se le muestra ni lo elige. */
+export const RADIO_MAXIMO = 5
+export type Radio = typeof RADIO_MAXIMO
 
 /** `gps`: la del teléfono; `lugar`: una ciudad o barrio que eligió la persona. */
-export type ZonaBusqueda = Punto & { nombre: string; origen: 'gps' | 'lugar' }
+export type ZonaBusqueda = Punto & { nombre: string; origen: 'gps' | 'lugar'; municipio?: string }
 
 export type EstadoZona = {
   /** Con la que se busca ahora. */
   zona: ZonaBusqueda | null
-  /** La suya, aunque esté explorando otra. */
+  /** La que eligió en este dispositivo (`zona` puede ser la ciudad del perfil). */
   propia: ZonaBusqueda | null
-  explorando: boolean
   radio: Radio
 }
 
 const CLAVE = 'akampar-zona'
 const UN_DIA = 24 * 60 * 60 * 1000
 
-type Guardado = { zona?: ZonaBusqueda; radio?: Radio; sinAvisoHasta?: number }
+type Guardado = { zona?: ZonaBusqueda; sinAvisoHasta?: number }
 
 const esZona = (z: unknown): z is ZonaBusqueda => {
   const v = z as Partial<ZonaBusqueda> | undefined
@@ -36,7 +36,6 @@ function leer(): Guardado {
     const dato = JSON.parse(localStorage.getItem(CLAVE) ?? '{}') as Guardado
     return {
       zona: esZona(dato.zona) ? dato.zona : undefined,
-      radio: RADIOS.find((r) => r === dato.radio),
       sinAvisoHasta: Number(dato.sinAvisoHasta) || undefined,
     }
   } catch {
@@ -45,14 +44,12 @@ function leer(): Guardado {
 }
 
 let guardado = leer()
-let explorada: ZonaBusqueda | null = null // dura lo que dure la app abierta
 const oyentes = new Set<() => void>()
 
 const calcular = (): EstadoZona => ({
-  zona: explorada ?? guardado.zona ?? null,
+  zona: guardado.zona ?? null,
   propia: guardado.zona ?? null,
-  explorando: explorada !== null,
-  radio: guardado.radio ?? RADIO_MAXIMO,
+  radio: RADIO_MAXIMO,
 })
 let estado = calcular()
 
@@ -76,30 +73,18 @@ function suscribir(oyente: () => void) {
 
 export const useZona = () => useSyncExternalStore(suscribir, estadoZona)
 
-/** Elige la zona propia (y deja de explorar). */
 export function elegirZona(zona: ZonaBusqueda) {
-  explorada = null
   cambiar({ ...guardado, zona })
 }
 
-/** Mira otro lugar sin cambiar la zona propia. */
-export function explorar(lugar: Punto & { nombre: string }) {
-  explorada = { lat: lugar.lat, lon: lugar.lon, nombre: lugar.nombre, origen: 'lugar' }
-  cambiar()
-}
-
-export function dejarDeExplorar() {
-  explorada = null
-  cambiar()
-}
-
-export function elegirRadio(radio: Radio) {
-  cambiar({ ...guardado, radio })
+/** La ciudad que se guarda en una cuenta nueva: la de la dirección puesta (id de la lista o su nombre). */
+export function ciudadDeMiZona(): string | null {
+  const municipio = estado.propia?.municipio
+  return municipio ? (ciudadExacta(municipio)?.id ?? municipio) : null
 }
 
 /** Al cerrar sesión o desde «Ubicación y privacidad». */
 export function borrarZona() {
-  explorada = null
   cambiar({})
 }
 
@@ -112,7 +97,6 @@ export const avisoPospuesto = (ahora = Date.now()) => (guardado.sinAvisoHasta ??
 
 /** Vuelve a leer lo guardado (pruebas y cambios hechos en otra pestaña). */
 export function recargarZona() {
-  explorada = null
   guardado = leer()
   estado = calcular()
   oyentes.forEach((oyente) => oyente())

@@ -55,14 +55,14 @@ describe('Bienvenida', () => {
     expect(otra.container.innerHTML).toBe('')
   })
 
-  it('si niega el permiso elige ciudad, y la pregunta se puede omitir', async () => {
+  it('si niega el permiso puede seguir, y la pregunta se puede omitir', async () => {
     instalada()
     ubicarme.mockRejectedValue(new ErrorPosicion('negado'))
     render(<Bienvenida />)
     fireEvent.click(screen.getByRole('button', { name: 'Saltar' }))
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Continuar' })))
-    expect(screen.getByText('Sin problema: elige tu ciudad.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Medellín' }))
+    expect(screen.getByText('Sin problema. Enseguida puedes escribir tu dirección o marcarla en el mapa.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir' }))
     fireEvent.click(screen.getByRole('button', { name: 'Omitir' }))
     expect(inst.debeVerBienvenida()).toBe(false)
     expect(document.body.style.overflow).toBe('')

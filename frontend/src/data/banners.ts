@@ -3,7 +3,6 @@
 //
 // Las fotos van SIN texto: títulos y botones se escriben aquí para que se vean nítidos en
 // cualquier pantalla y los lean los lectores de pantalla.
-import anchoAgua from '../assets/img/promo-ancho-agua.webp'
 import anchoExplorando from '../assets/img/promo-ancho-explorando.webp'
 import colAcuaticos from '../assets/img/promo-col-acuaticos.webp'
 import colCamping from '../assets/img/promo-col-camping.webp'
@@ -37,26 +36,15 @@ export type TarjetaColeccion = {
   tinta: 'clara' | 'oscura'
 }
 
-/** Banner ancho entre los dos bloques de productos; uno por pestaña. */
-export const BANNER_ANCHO: Record<'zona' | 'explora', Banner> = {
-  zona: {
-    id: 'sigue-explorando',
-    titulo: 'Sigue explorando',
-    texto: 'Equipo confiable para llegar más lejos',
-    accion: 'Descubrir más',
-    a: '/coleccion/senderismo',
-    foto: anchoExplorando,
-    foco: '84% 40%',
-  },
-  explora: {
-    id: 'rutas-de-agua',
-    titulo: 'Rutas de agua',
-    texto: 'Kayaks, remos y chalecos para tu próxima salida',
-    accion: 'Ver colección',
-    a: '/coleccion/kayak',
-    foto: anchoAgua,
-    foco: '82% 60%',
-  },
+/** Banner ancho entre los dos bloques de productos. */
+export const BANNER_ANCHO: Banner = {
+  id: 'sigue-explorando',
+  titulo: 'Sigue explorando',
+  texto: 'Equipo confiable para llegar más lejos',
+  accion: 'Descubrir más',
+  a: '/coleccion/senderismo',
+  foto: anchoExplorando,
+  foco: '84% 40%',
 }
 
 export const TARJETAS: TarjetaColeccion[] = [

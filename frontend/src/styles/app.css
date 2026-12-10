@@ -116,7 +116,7 @@
 .cabecera__fila {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 10px;
   height: var(--cabecera);
 }
 
@@ -135,6 +135,55 @@
 .cabecera__movil {
   display: flex;
   gap: 2px;
+}
+
+/* En móvil la zona va en la cabecera; en escritorio, dentro del buscador. */
+.cabecera__zona {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--blanco);
+  color: var(--noche);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.cabecera__zona svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.cabecera__zona span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Teléfonos angostos: logo y márgenes menores para que quepa «Elige tu zona». */
+@media (max-width: 400px) {
+  .cabecera__fila {
+    gap: 6px;
+  }
+
+  .cabecera__logo .logo__texto {
+    font-size: 22px;
+  }
+
+  .cabecera__zona {
+    gap: 4px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
 }
 
 .cabecera__icono,
@@ -209,7 +258,8 @@
     margin-right: 0;
   }
 
-  .cabecera__movil {
+  .cabecera__movil,
+  .cabecera__zona {
     display: none;
   }
 

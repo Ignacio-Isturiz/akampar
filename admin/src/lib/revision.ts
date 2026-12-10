@@ -24,6 +24,9 @@ export type Pendiente = {
 
 export const listarPendientes = (pagina: number) => conSesion<Pagina<Pendiente>>(`/revision?pagina=${pagina}`)
 
+/** La publicación completa para mirarla, esté en revisión o no. */
+export const verPublicacion = (id: string) => conSesion<Pendiente>(`/publicaciones/${encodeURIComponent(id)}/vista`)
+
 const decidir = (id: string, accion: 'aprobacion' | 'rechazo', cuerpo: object) =>
   conSesion<void>(`/publicaciones/${encodeURIComponent(id)}/${accion}`, { method: 'POST', body: JSON.stringify(cuerpo) })
 

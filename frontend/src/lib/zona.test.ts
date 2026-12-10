@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { CIUDADES_PRINCIPALES, centroDe, lugaresConocidos } from '../data/lugares'
+import { centroDe, lugaresConocidos } from '../data/lugares'
 import * as z from './zona'
 
 const LAURELES: z.ZonaBusqueda = { lat: 6.2447, lon: -75.591, nombre: 'Laureles', origen: 'lugar' }
@@ -12,25 +12,13 @@ beforeEach(() => {
 
 describe('zona de búsqueda', () => {
   it('empieza sin zona y con el radio máximo', () => {
-    expect(z.estadoZona()).toEqual({ zona: null, propia: null, explorando: false, radio: 5 })
+    expect(z.estadoZona()).toEqual({ zona: null, propia: null, radio: 5 })
   })
 
   it('recuerda la zona y el radio en el dispositivo', () => {
     z.elegirZona(LAURELES)
-    z.elegirRadio(3)
     z.recargarZona()
-    expect(z.estadoZona()).toMatchObject({ zona: LAURELES, radio: 3 })
-  })
-
-  it('explorar otro lugar no cambia la zona propia ni se guarda', () => {
-    z.elegirZona(LAURELES)
-    z.explorar(SALENTO)
-    expect(z.estadoZona()).toMatchObject({ zona: { nombre: 'Salento' }, propia: LAURELES, explorando: true })
-    z.recargarZona()
-    expect(z.estadoZona().zona).toEqual(LAURELES)
-    z.explorar(SALENTO)
-    z.dejarDeExplorar()
-    expect(z.estadoZona().explorando).toBe(false)
+    expect(z.estadoZona()).toMatchObject({ zona: LAURELES, radio: 5 })
   })
 
   it('se puede borrar todo', () => {
@@ -105,10 +93,19 @@ describe('lugares conocidos', () => {
     expect(centroDe(undefined)).toBeNull()
   })
 
-  it('ofrece ciudades de un toque y coincidencias al escribir', () => {
-    expect(CIUDADES_PRINCIPALES.map((c) => c.nombre)).toContain('Bogotá')
+  it('ofrece coincidencias al escribir', () => {
     expect(lugaresConocidos('guat').map((l) => l.nombre)).toEqual(['Guatapé'])
     expect(lugaresConocidos('san g').filter((l) => l.nombre === 'San Gil')).toHaveLength(1)
     expect(lugaresConocidos('  ')).toEqual([])
+  })
+})
+
+describe('ciudad para una cuenta nueva', () => {
+  it('sale del municipio de la dirección puesta', () => {
+    expect(z.ciudadDeMiZona()).toBeNull()
+    z.elegirZona({ ...LAURELES, municipio: 'Medellín' })
+    expect(z.ciudadDeMiZona()).toBe('medellin')
+    z.elegirZona({ ...LAURELES, municipio: 'San Antonio de Prado' })
+    expect(z.ciudadDeMiZona()).toBe('San Antonio de Prado')
   })
 })

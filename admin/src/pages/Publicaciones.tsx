@@ -4,8 +4,10 @@ import { EdicionPublicacion } from '../components/EdicionPublicacion'
 import { Encabezado } from '../components/Encabezado'
 import { IconoCapas } from '../components/Iconos'
 import { Paginacion } from '../components/Paginacion'
+import { BotonesDecision, Confirmacion, VistaPublicacion, type Accion } from '../components/VistaPublicacion'
 import { mensajeDe } from '../lib/api'
 import * as api from '../lib/publicaciones'
+import { verPublicacion, type Pendiente } from '../lib/revision'
 
 const FILTROS: [api.Filtro, string][] = [
   ['todas', 'Todas'],
@@ -132,14 +134,31 @@ function Eliminacion({ publicacion: p, onCerrar, onCambio }: Props) {
   )
 }
 
-/** Lo que está en revisión se decide en «Revisión» y lo rechazado no vuelve: aquí no se oculta ni se muestra. */
+/** Lo que está en revisión se aprueba o se rechaza y lo rechazado no vuelve: no se oculta ni se muestra. */
 const SIN_OCULTAR: Partial<Record<api.Situacion, string>> = {
-  revision: 'Nadie la ve todavía. Se aprueba o se rechaza en la sección «Revisión».',
+  revision: 'Nadie la ve todavía. Mírala y apruébala o recházala.',
   rechazada: 'Se rechazó en la revisión: nadie la ve y el vendedor no puede reenviarla.',
 }
 
+function useVista(id: string) {
+  const [vista, setVista] = useState<Pendiente | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let vigente = true
+    verPublicacion(id).then(
+      (respuesta) => vigente && setVista(respuesta),
+      (e) => vigente && setError(mensajeDe(e)),
+    )
+    return () => {
+      vigente = false
+    }
+  }, [id])
+  return { vista, error }
+}
+
 function Moderacion({ publicacion: p, onCerrar, onCambio }: Props) {
-  const [paso, setPaso] = useState<'ver' | 'editar' | 'eliminar'>('ver')
+  const [paso, setPaso] = useState<'menu' | 'ver' | 'editar' | 'eliminar' | Accion>('menu')
+  const { vista, error } = useVista(p.id)
   const [motivo, setMotivo] = useState('')
   const oculta = p.situacion === 'oculta'
   const guardar = async () => {
@@ -148,8 +167,28 @@ function Moderacion({ publicacion: p, onCerrar, onCambio }: Props) {
   }
   if (paso === 'editar') return <EdicionPublicacion id={p.id} onCerrar={onCerrar} onCambio={onCambio} />
   if (paso === 'eliminar') return <Eliminacion publicacion={p} onCerrar={onCerrar} onCambio={onCambio} />
+  const decidir = p.situacion === 'revision' && <BotonesDecision ocupado={!vista} onDecidir={setPaso} />
+  if ((paso === 'aprobar' || paso === 'rechazar') && vista) {
+    const terminar = () => {
+      onCambio()
+      onCerrar()
+    }
+    return <Confirmacion publicacion={vista} accion={paso} onCerrar={terminar} />
+  }
+  if (paso === 'ver') {
+    return (
+      <Consulta titulo={p.titulo} onCerrar={onCerrar}>
+        <Aviso>{error}</Aviso>
+        {vista ? <VistaPublicacion p={vista} /> : !error && <p className="nota">Cargando…</p>}
+        {decidir}
+      </Consulta>
+    )
+  }
   const otras = (
     <>
+      <button type="button" className="enlace" onClick={() => setPaso('ver')}>
+        Ver publicación
+      </button>
       <button type="button" className="enlace" onClick={() => setPaso('editar')}>
         Editar publicación
       </button>
@@ -163,7 +202,9 @@ function Moderacion({ publicacion: p, onCerrar, onCambio }: Props) {
     return (
       <Consulta titulo={p.titulo} onCerrar={onCerrar}>
         <p className="nota">{bloqueo}</p>
+        <Aviso>{error}</Aviso>
         {otras}
+        {decidir}
       </Consulta>
     )
   }

@@ -47,7 +47,7 @@
 
     <!-- Ubicación, solo con la app a la vista (nunca en segundo plano) y solo cuando la persona la pide.
          Se pide la aproximada. La precisa la entrega únicamente el botón de ubicación del sistema, al
-         marcar dónde está un artículo: así lo exige la política de ubicación de Google Play. -->
+         ubicarse o marcar un artículo: así lo exige la política de ubicación de Google Play. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"
         android:usesPermissionFlags="onlyForLocationButton" />
