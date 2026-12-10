@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router/dom'
 import { AvisoSuspension } from './components/AvisoSancion'
 import { FavoritosProvider } from './components/FavoritosProvider'
 import { SesionProvider } from './components/SesionProvider'
+import { alTocarAviso } from './lib/avisos'
 import { registrarBotonAtras } from './lib/botonAtras'
 import { capturarInstalacion, registrarServiceWorker } from './lib/instalacion'
 import { router } from './router'
@@ -21,6 +22,7 @@ import './styles/instalacion.css'
 registrarBotonAtras(router)
 capturarInstalacion()
 registrarServiceWorker()
+alTocarAviso((ruta) => void router.navigate(ruta))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

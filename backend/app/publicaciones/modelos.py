@@ -24,8 +24,9 @@ from app.core.security import ahora
 from app.core.texto import a_slug, plano
 from app.identidad.modelos import nuevo_id
 
-# Situación de una publicación. «oculta» la pone el panel y el dueño no puede revertirla.
-SITUACIONES = ("activa", "pausada", "vendida", "oculta")
+# Situación de una publicación. Nace en «revision»; el panel la aprueba o la rechaza (definitivo).
+# «oculta» también la pone el panel. El dueño no puede revertir ni «rechazada» ni «oculta».
+SITUACIONES = ("revision", "activa", "pausada", "vendida", "oculta", "rechazada")
 
 
 class Publicacion(Base):
@@ -51,9 +52,13 @@ class Publicacion(Base):
     # `busqueda` lleva todo; `titulo_normal` solo título y ficha, que pesan más en la relevancia.
     busqueda: Mapped[str] = mapped_column(Text, default="")
     titulo_normal: Mapped[str] = mapped_column(String(600), default="")
-    situacion: Mapped[str] = mapped_column(String(10), default="activa")
-    # Lo escribe el panel al ocultarla; el vendedor lo ve en la app y le llega por correo.
+    situacion: Mapped[str] = mapped_column(String(10), default="revision")
+    # Lo escribe el panel al ocultarla o rechazarla; el vendedor lo ve en la app y le llega por correo.
     motivo_ocultacion: Mapped[str | None] = mapped_column(String(300))
+    enviada_revision_en: Mapped[datetime | None] = mapped_column(FechaUTC)
+    aprobada_en: Mapped[datetime | None] = mapped_column(FechaUTC)  # vacío: todavía no se ha aprobado nunca
+    # Estaba en pausa cuando la editaron: al aprobar los cambios sigue en pausa.
+    pausar_al_aprobar: Mapped[bool] = mapped_column(default=False, server_default=false())
     creada_en: Mapped[datetime] = mapped_column(FechaUTC, default=ahora)
     actualizada_en: Mapped[datetime] = mapped_column(FechaUTC, default=ahora, onupdate=ahora)
 

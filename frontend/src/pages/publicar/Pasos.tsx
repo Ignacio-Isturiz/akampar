@@ -1,3 +1,4 @@
+import { ActivarAvisos } from '../../components/ActivarAvisos'
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useOutletContext } from 'react-router'
 import { EnlaceExterno } from '../../components/EnlaceExterno'
@@ -514,6 +515,11 @@ export function VistaPrevia() {
             ))}
           </dl>
           <p className="publicar__legal">
+            {editando
+              ? 'Si cambias fotos, título, descripción, categoría o marca, la revisamos antes de mostrarla otra vez.'
+              : 'Revisamos cada artículo antes de mostrarlo.'}
+          </p>
+          <p className="publicar__legal">
             Al {editando ? 'guardar' : 'publicar'} aceptas los <EnlaceExterno href={URL_TERMINOS}>Términos</EnlaceExterno> y la <EnlaceExterno href={URL_PRIVACIDAD}>Política de privacidad</EnlaceExterno>. No se permiten armas, drogas ni productos falsificados.
           </p>
         </div>
@@ -530,30 +536,34 @@ export function VistaPrevia() {
 
 /* -------------------------------- Publicado -------------------------------- */
 
-function TextoExito({ publicado, editando }: { publicado: Resultado; editando: boolean }) {
-  if (!editando) {
-    return (
-      <p>
-        «{publicado.titulo}» ya aparece para quienes buscan equipo en {publicado.ciudad}. Te avisaremos cuando alguien te escriba o haga una oferta.
-      </p>
-    )
+/** Qué contar al terminar según en qué quedó: nueva o con cambios de contenido va a revisión. */
+function exitoDe({ titulo, situacion = 'revision' }: Resultado, editando: boolean) {
+  if (situacion === 'revision') {
+    return {
+      encabezado: editando ? 'Cambios en revisión' : '¡Recibimos tu artículo!',
+      texto: `Estamos revisando «${titulo}». Nadie la ve todavía: te avisaremos cuando se publique o si no se puede.`,
+    }
   }
-  return publicado.pausada ? (
-    <p>Guardamos los cambios de «{publicado.titulo}». Sigue en pausa: reactívala desde tu perfil cuando quieras que se vea.</p>
-  ) : (
-    <p>Guardamos los cambios de «{publicado.titulo}». Los compradores ya ven la versión nueva.</p>
-  )
+  return {
+    encabezado: '¡Cambios guardados!',
+    texto:
+      situacion === 'pausada'
+        ? `Guardamos los cambios de «${titulo}». Sigue en pausa: reactívala desde tu perfil cuando quieras que se vea.`
+        : `Guardamos los cambios de «${titulo}». Los compradores ya ven la versión nueva.`,
+  }
 }
 
 export function Publicado() {
   const { publicado, base, editando } = useCtx()
   if (!publicado) return <Navigate to={base} replace />
+  const { encabezado, texto } = exitoDe(publicado, editando)
   return (
     <section className="publicar__exito" aria-live="polite">
       <IconCheckCircle />
-      <h1>{editando ? '¡Cambios guardados!' : '¡Tu artículo está publicado!'}</h1>
-      <TextoExito publicado={publicado} editando={editando} />
-      {!publicado.pausada && (
+      <h1>{encabezado}</h1>
+      <p>{texto}</p>
+      {(publicado.situacion ?? 'revision') === 'revision' && <ActivarAvisos />}
+      {publicado.situacion === 'activa' && (
         <Link to={`/publicacion/${publicado.id}`} className="btn">
           Ver mi publicación
         </Link>

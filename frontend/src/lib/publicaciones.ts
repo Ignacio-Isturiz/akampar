@@ -5,7 +5,7 @@ import { comprimirFoto, ErrorFoto } from './fotos'
 import { subirConFirma } from './subida'
 
 export type Entrega = 'persona' | 'envio' | 'ambas'
-export type Situacion = 'activa' | 'pausada' | 'vendida' | 'oculta'
+export type Situacion = 'revision' | 'activa' | 'pausada' | 'vendida' | 'oculta' | 'rechazada'
 export type Orden = 'relevantes' | 'recientes' | 'menor' | 'mayor'
 
 export type Tarjeta = {
@@ -35,7 +35,7 @@ export type Detalle = Tarjeta & {
 export type Mia = Tarjeta & {
   situacion: Situacion
   precioMinimo: number
-  /** Solo si el equipo la ocultó: por qué. */
+  /** Solo si el equipo la ocultó o la rechazó: por qué. */
   motivoOcultacion?: string | null
 }
 /** Lo que cualquiera ve de un vendedor: sin correo ni teléfono. */
@@ -313,17 +313,19 @@ export const miPublicacion = (id: string) => apiConSesion<Editable>(rutaMia(id))
 /**
  * Guarda todos los cambios. Sube solo las fotos nuevas; si la principal sigue siendo la misma se conserva su
  * recorte, y si cambió se pide uno nuevo (si falla, la tarjeta usa la foto original).
+ * Devuelve en qué quedó: cambiar el contenido la manda otra vez a revisión.
  */
 export async function guardarPublicacion(
   original: Pick<Editable, 'id' | 'fotos' | 'recorte'>,
   datos: DatosPublicacion,
   fotos: { archivo?: File; clave?: string }[],
   alAvanzar: Avance = () => undefined,
-): Promise<void> {
+): Promise<Situacion> {
   const nuevas = await claves(fotos, alAvanzar)
   const mismaPrincipal = nuevas[0] === original.fotos[0]?.clave
   const recorte = mismaPrincipal ? (original.recorte ?? undefined) : await recortarPrincipal(nuevas[0])
-  await apiConSesion<void>(rutaMia(original.id), { method: 'PUT', body: cuerpo(datos, nuevas, recorte) })
+  const guardada = await apiConSesion<{ situacion: Situacion }>(rutaMia(original.id), { method: 'PUT', body: cuerpo(datos, nuevas, recorte) })
+  return guardada?.situacion ?? 'revision'
 }
 
 /** Mensaje claro para la persona, sea cual sea el fallo. */

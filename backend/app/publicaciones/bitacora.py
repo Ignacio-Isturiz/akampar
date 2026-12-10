@@ -19,7 +19,14 @@ _CUENTAS = (
     "eliminar_usuario",
     "quitar_foto_perfil",
 )
-_PUBLICACIONES = ("ocultar_publicacion", "mostrar_publicacion", "editar_publicacion", "eliminar_publicacion")
+_PUBLICACIONES = (
+    "aprobar_publicacion",
+    "rechazar_publicacion",
+    "ocultar_publicacion",
+    "mostrar_publicacion",
+    "editar_publicacion",
+    "eliminar_publicacion",
+)
 _REPORTES = ("reporte_descartado", "reporte_oculta", "reporte_suspendido")
 _CATEGORIAS = ("crear_categoria", "editar_categoria", "eliminar_categoria")
 _ATRIBUTOS = ("crear_atributo", "editar_atributo", "eliminar_atributo")

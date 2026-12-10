@@ -8,12 +8,14 @@ se borra del almacenamiento después de confirmar el cambio.
 import re
 from uuid import uuid4
 
+from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
 
 from app.core import almacenamiento
 from app.core.errors import ErrorApi
 from app.identidad import auditoria, esquemas, limites
 from app.identidad.modelos import Usuario
+from app.notificaciones.servicio import notificar
 
 CLAVE_FOTO = re.compile(r"^perfiles/(?P<usuario>[0-9a-f-]{36})/[0-9a-f]{32}\.(?:jpg|png|webp)$")
 
@@ -56,9 +58,11 @@ def quitar_foto(db: Session, usuario: Usuario) -> None:
     _reemplazar(db, usuario, None)
 
 
-def quitar_foto_por_moderacion(db: Session, admin: Usuario, usuario: Usuario) -> None:
+def quitar_foto_por_moderacion(db: Session, admin: Usuario, usuario: Usuario, tareas: BackgroundTasks) -> None:
     """El equipo retira una foto de perfil inapropiada; queda en la auditoría."""
     if not usuario.foto:
         raise ErrorApi(404, "Esta persona no tiene foto de perfil.", "sin_foto")
     auditoria.anotar(db, admin.id, "quitar_foto_perfil", usuario.id)
+    texto = "La retiramos porque no cumple las normas. Puedes subir otra."
+    notificar(db, tareas, usuario.id, "moderacion", "Quitamos tu foto de perfil", texto, "/perfil/editar")
     _reemplazar(db, usuario, None)

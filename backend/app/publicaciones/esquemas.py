@@ -13,7 +13,7 @@ from app.identidad.esquemas import FotoFirmada as FotoFirmada
 
 Estado = Literal["Como nuevo", "Buen estado", "Usado", "Para reparar"]
 Entrega = Literal["persona", "envio", "ambas"]
-Situacion = Literal["activa", "pausada", "vendida", "oculta"]
+Situacion = Literal["revision", "activa", "pausada", "vendida", "oculta", "rechazada"]
 # Paleta fija del filtro de color. Mismos valores que `COLORES` en `frontend/src/data/busqueda.ts`.
 Color = Literal[
     "Negro", "Blanco", "Gris", "Azul", "Rojo", "Verde", "Amarillo",
@@ -66,6 +66,12 @@ class PublicacionNueva(Esquema):
     fotos: Annotated[list[str], Field(min_length=1, max_length=MAX_FOTOS)]
     # Producto recortado de la foto principal (WebP transparente, opcional); solo se usa en las tarjetas.
     recorte: str | None = None
+
+
+class CambiosGuardados(Esquema):
+    """En qué quedó la publicación tras editarla: «revision» si cambió el contenido."""
+
+    situacion: Situacion
 
 
 class CambioSituacion(Esquema):
@@ -156,7 +162,7 @@ class Detalle(Tarjeta):
 class Mia(Tarjeta):
     situacion: Situacion
     precio_minimo: int
-    # Solo si el equipo la ocultó: por qué, para mostrárselo al vendedor.
+    # Solo si el equipo la ocultó o la rechazó: por qué, para mostrárselo al vendedor.
     motivo_ocultacion: str | None = None
 
 
@@ -282,7 +288,7 @@ class PaginaActividad(Esquema):
 
 class FiltroPanel(Esquema):
     q: Annotated[str, Field(max_length=100)] = ""
-    situacion: Literal["todas", "activa", "pausada", "vendida", "oculta"] = "todas"
+    situacion: Literal["todas", "revision", "activa", "pausada", "vendida", "oculta", "rechazada"] = "todas"
     pagina: Annotated[int, Field(ge=1, le=100_000)] = 1
     por_pagina: Annotated[int, Field(ge=1, le=100)] = 20
 
@@ -395,6 +401,46 @@ MotivoModeracion = Annotated[str, StringConstraints(strip_whitespace=True, min_l
 
 class Ocultacion(Esquema):
     """Por qué el equipo oculta una publicación. Se le muestra y se le envía al vendedor."""
+
+    motivo: MotivoModeracion
+
+
+class PendienteRevision(Esquema):
+    """Lo que el administrador mira antes de aprobar o rechazar."""
+
+    id: str
+    titulo: str
+    descripcion: str
+    estado: str
+    precio: int
+    ciudad: str
+    categoria: str  # «Ciclismo › Bicicletas»
+    ficha: list[tuple[str, str]]
+    fotos: list[str]
+    vendedor: Vendedor
+    enviada_en: datetime
+    es_edicion: bool  # ya se había aprobado antes
+    version: datetime  # se devuelve al decidir: si cambió, hay que volver a mirarla
+
+
+class PaginaRevision(Esquema):
+    items: list[PendienteRevision]
+    total: int
+    pagina: int
+    por_pagina: int
+
+
+class FiltroRevision(Esquema):
+    pagina: Annotated[int, Field(ge=1, le=100_000)] = 1
+    por_pagina: Annotated[int, Field(ge=1, le=50)] = 10
+
+
+class Aprobacion(Esquema):
+    version: datetime
+
+
+class Rechazo(Aprobacion):
+    """El motivo se le muestra al vendedor y se le envía por correo y push."""
 
     motivo: MotivoModeracion
 

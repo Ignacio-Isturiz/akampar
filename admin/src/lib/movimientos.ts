@@ -17,6 +17,8 @@ const ACCIONES: Record<string, [tipo: Tipo, verbo: string, objeto?: Objeto]> = {
   reactivar_usuario: ['Cuentas', 'reactivó la cuenta de', 'cuenta'],
   eliminar_usuario: ['Cuentas', 'eliminó una cuenta', 'ninguno'],
   quitar_foto_perfil: ['Cuentas', 'quitó la foto de perfil de', 'cuenta'],
+  aprobar_publicacion: ['Publicaciones', 'aprobó la publicación'],
+  rechazar_publicacion: ['Publicaciones', 'rechazó la publicación'],
   ocultar_publicacion: ['Publicaciones', 'ocultó la publicación'],
   mostrar_publicacion: ['Publicaciones', 'volvió a mostrar la publicación'],
   editar_publicacion: ['Publicaciones', 'editó la publicación'],

@@ -4,7 +4,7 @@ import { Encabezado } from '../components/Encabezado'
 import { IconoBandera } from '../components/Iconos'
 import { Paginacion } from '../components/Paginacion'
 import { mensajeDe } from '../lib/api'
-import { cuando, detallePublicacion, totalPaginas, type Detalle, type Pagina } from '../lib/publicaciones'
+import { cuando, detallePublicacion, SITUACIONES, totalPaginas, type Detalle, type Pagina } from '../lib/publicaciones'
 import * as api from '../lib/reportes'
 
 const FILTROS: [api.EstadoReporte, string][] = [
@@ -149,7 +149,7 @@ function Resolver({ reporte: r, onCerrar, onCambio }: ResolverProps) {
     ['Motivo', api.MOTIVOS[r.motivo]],
     ['Lo que escribió', r.detalle || 'Sin detalle'],
     r.publicacion
-      ? ['Publicación', `${r.publicacion.titulo} (${r.publicacion.situacion})`]
+      ? ['Publicación', `${r.publicacion.titulo} (${SITUACIONES[r.publicacion.situacion]})`]
       : ['Usuario reportado', r.vendedor.nombre],
     ...(r.publicacion ? [['Vendedor', r.vendedor.nombre]] : []),
     ['Reportó', r.reportante?.nombre ?? 'Cuenta eliminada'],

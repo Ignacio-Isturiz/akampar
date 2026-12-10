@@ -120,6 +120,24 @@ describe('MisPublicaciones con una oculta', () => {
     expect(screen.getByText(/ocultó «Bicicleta»/)).toBeTruthy()
   })
 
+  it('rechazada: explica el motivo y solo deja eliminarla', () => {
+    montar([tarjeta({ situacion: 'rechazada', motivoOcultacion: 'Fotos de otro artículo' })])
+    expect(screen.queryByRole('link', { name: /Editar/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '¿Por qué se rechazó?' }))
+    expect(screen.getByRole('alertdialog', { name: 'Rechazamos esta publicación' })).toBeTruthy()
+    expect(screen.getByText('Fotos de otro artículo')).toBeTruthy()
+  })
+
+  it('en revisión: lo dice y solo deja editar o eliminar', () => {
+    montar([tarjeta({ situacion: 'revision' })])
+    expect(screen.getByText('En revisión')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Editar «Bicicleta»' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Pausar' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Marcar vendida' })).toBeNull()
+    fireEvent.click(screen.getByRole('link', { name: /Sin foto/ }))
+    expect(screen.queryByText('Detalle público')).toBeNull()
+  })
+
   it('una publicación activa sigue llevando a su página', () => {
     montar([tarjeta({})])
     expect(screen.queryByRole('button', { name: '¿Por qué se ocultó?' })).toBeNull()

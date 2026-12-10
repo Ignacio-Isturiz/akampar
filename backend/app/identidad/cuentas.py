@@ -11,6 +11,7 @@ from app.core import security as seg
 from app.core.errors import ErrorApi
 from app.identidad import correo, esquemas, limites, sesiones, social
 from app.identidad.modelos import Identidad, Recuperacion, RegistroPendiente, Usuario, nuevo_id
+from app.notificaciones.servicio import dar_bienvenida, notificar
 from app.publicaciones.modelos import Foto, Publicacion
 
 DURACION_CODIGO = timedelta(minutes=10)
@@ -97,7 +98,14 @@ def verificar_correo(db: Session, datos: esquemas.VerificarCorreo, ip: str) -> s
     db.add(usuario)
     db.execute(delete(RegistroPendiente).where(RegistroPendiente.correo == pendiente.correo))
     db.flush()
+    dar_bienvenida(db, usuario.id)
     return sesiones.abrir(db, usuario)
+
+
+def _avisar_cambio_de_clave(db: Session, tareas: BackgroundTasks, usuario_id: str) -> None:
+    """Se llama antes de cerrar las demás sesiones: así el aviso llega también a esos navegadores."""
+    texto = "Si no fuiste tú, usa «¿Olvidaste tu contraseña?» y escríbenos."
+    notificar(db, tareas, usuario_id, "cuenta", "Cambiaste tu contraseña", texto, "/perfil/ajustes")
 
 
 def _pendiente_con_clave(db: Session, direccion: str, contrasena: str) -> RegistroPendiente | None:
@@ -165,7 +173,7 @@ def verificar_recuperacion(db: Session, datos: esquemas.CodigoRecuperacion, ip: 
     return token
 
 
-def restablecer(db: Session, datos: esquemas.NuevaContrasena, ip: str) -> None:
+def restablecer(db: Session, datos: esquemas.NuevaContrasena, ip: str, tareas: BackgroundTasks) -> None:
     limites.consumir(db, (limites.PETICION_IP, ip))
     consulta = select(Recuperacion).where(Recuperacion.hash_token == seg.hash_token(datos.token)).with_for_update()
     fila = db.scalar(consulta)
@@ -173,6 +181,7 @@ def restablecer(db: Session, datos: esquemas.NuevaContrasena, ip: str) -> None:
         raise ErrorApi(400, "La recuperación venció. Pide un código nuevo.", "token_invalido")
     usuario = db.get(Usuario, fila.usuario_id)
     usuario.hash_contrasena = seg.hash_contrasena(datos.contrasena)
+    _avisar_cambio_de_clave(db, tareas, usuario.id)
     sesiones.revocar_todas(db, usuario.id)
     db.delete(fila)
     db.commit()
@@ -187,9 +196,12 @@ def _exigir_contrasena(db: Session, usuario: Usuario, contrasena: str, mensaje: 
     limites.olvidar(db, regla)
 
 
-def cambiar_contrasena(db: Session, usuario: Usuario, sesion_id: str, datos: esquemas.CambioContrasena) -> None:
+def cambiar_contrasena(
+    db: Session, usuario: Usuario, sesion_id: str, datos: esquemas.CambioContrasena, tareas: BackgroundTasks
+) -> None:
     _exigir_contrasena(db, usuario, datos.actual, "La contraseña actual no es correcta.")
     usuario.hash_contrasena = seg.hash_contrasena(datos.nueva)
+    _avisar_cambio_de_clave(db, tareas, usuario.id)
     sesiones.revocar_todas(db, usuario.id, excepto=sesion_id)
     db.commit()
 

@@ -16,6 +16,7 @@ import {
   miPublicacion,
   type DatosPublicacion,
   type Editable,
+  type Situacion,
 } from '../../lib/publicaciones'
 import { useSesion } from '../../lib/sesion'
 import { destinoSeguro } from '../../lib/validacion'
@@ -45,7 +46,7 @@ export type Borrador = {
 }
 
 /** Lo que se muestra al terminar: la publicación creada o la editada. */
-export type Resultado = { id: string; titulo: string; ciudad: string; pausada?: boolean }
+export type Resultado = { id: string; titulo: string; ciudad: string; situacion?: Situacion }
 
 export type ContextoPublicar = {
   borrador: Borrador
@@ -216,11 +217,11 @@ function Flujo({ original }: { original?: Editable }) {
     }
     const avance = (hechas: number, total: number) => setProgreso(total ? { hechas, total } : null)
     const envio: Promise<Resultado> = original
-      ? guardarPublicacion(original, datos, borrador.fotos, avance).then(() => ({
+      ? guardarPublicacion(original, datos, borrador.fotos, avance).then((situacion) => ({
           id: original.id,
           titulo: datos.titulo,
           ciudad,
-          pausada: original.situacion === 'pausada',
+          situacion,
         }))
       : crearPublicacion(
           datos,

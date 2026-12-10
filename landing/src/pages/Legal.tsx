@@ -6,7 +6,7 @@ import { SimplePage } from './SimplePage'
 // IMPORTANTE: deben revisarse con asesoría legal y completarse con la razón social y el NIT
 // antes del lanzamiento, y actualizarse cada vez que la app recoja un dato nuevo.
 
-export const ACTUALIZADO = '7 de diciembre de 2026'
+export const ACTUALIZADO = '9 de diciembre de 2026'
 
 const Correo = () => <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
 
@@ -48,6 +48,11 @@ export function Privacidad() {
           tu ubicación exacta a otros usuarios.
         </li>
         <li>
+          <strong>Notificaciones:</strong> los avisos que te enviamos sobre tus publicaciones y tu cuenta y si los leíste.
+          Si activas las notificaciones en tu navegador, guardamos además la dirección de envío y las claves que él genera
+          para ese dispositivo; se borran al desactivarlas, cerrar sesión o eliminar tu cuenta.
+        </li>
+        <li>
           <strong>Datos técnicos:</strong> tipo de dispositivo, sistema operativo y registros de errores necesarios para
           que el servicio funcione y sea seguro.
         </li>
@@ -58,7 +63,11 @@ export function Privacidad() {
       <ul>
         <li>Crear y verificar tu cuenta y mostrar tu perfil público (nombre, reseñas, ventas y compras).</li>
         <li>Publicar tus artículos, mostrarte artículos cerca y permitirte negociar por chat.</li>
-        <li>Enviarte notificaciones de mensajes y ofertas, si las activas.</li>
+        <li>Revisar cada publicación antes de mostrarla y retirar lo que incumpla los Términos.</li>
+        <li>
+          Avisarte, dentro de la app y por correo, sobre la revisión de tus publicaciones y los cambios de tu cuenta; y
+          con notificaciones en tu dispositivo (también de mensajes y ofertas), solo si las activas.
+        </li>
         <li>Prevenir fraudes, moderar contenido reportado y cumplir obligaciones legales.</li>
       </ul>
       <p>No vendemos tus datos personales ni los usamos para publicidad de terceros.</p>
@@ -67,7 +76,7 @@ export function Privacidad() {
       <p>
         Con otros usuarios, solo lo necesario para la compra-venta (tu perfil público y tus publicaciones), y con
         proveedores que nos prestan servicios de alojamiento, envío de correos y notificaciones, bajo contratos que los
-        obligan a proteger tus datos. Las fotos de tus publicaciones se guardan en Cloudflare y la foto principal se envía a poof.bg para recortar su fondo (no la conservan para otros fines). Si aceptas «Autocompletar con inteligencia artificial» al publicar, la foto principal de cada publicación se envía a Groq, que la analiza solo para proponerte el título, la descripción y la categoría; no se envía nada si no lo aceptas, puedes desactivarlo cuando quieras y puedes editar todo lo que se proponga. Los correos de verificación se envían a través de Google (Gmail), cuyos
+        obligan a proteger tus datos. Las fotos de tus publicaciones se guardan en Cloudflare y la foto principal se envía a poof.bg para recortar su fondo (no la conservan para otros fines). Si aceptas «Autocompletar con inteligencia artificial» al publicar, la foto principal de cada publicación se envía a Groq, que la analiza solo para proponerte el título, la descripción y la categoría; no se envía nada si no lo aceptas, puedes desactivarlo cuando quieras y puedes editar todo lo que se proponga. Si activas las notificaciones en tu navegador, viajan cifradas por el servicio de notificaciones de ese navegador (Google, Apple, Mozilla o Microsoft). Los correos de verificación se envían a través de Google (Gmail), cuyos
         servidores pueden estar fuera de Colombia. Podemos entregar datos a autoridades cuando la ley lo exija.
       </p>
 
@@ -129,6 +138,11 @@ export function Terminos() {
       <ul>
         <li>Publica solo artículos propios, usados o nuevos, que existan y puedas entregar.</li>
         <li>Describe con honestidad el estado del artículo y usa fotos reales del mismo artículo.</li>
+        <li>
+          Revisamos cada publicación antes de mostrarla, y otra vez si cambias sus fotos o su texto. Te avisamos el
+          resultado. Si la rechazamos te decimos por qué, no se publica ni se puede reenviar; puedes crear una nueva que
+          cumpla estas reglas o escribirnos si crees que fue un error.
+        </li>
         <li>
           Está prohibido publicar armas, municiones, drogas, medicamentos, productos robados, falsificados o ilegales,
           animales y cualquier artículo cuya venta prohíba la ley colombiana.
@@ -196,7 +210,8 @@ export function TratamientoDatos() {
       <ul>
         <li>Crear, verificar y administrar las cuentas de usuario.</li>
         <li>Permitir la publicación, búsqueda y negociación de artículos entre usuarios.</li>
-        <li>Enviar notificaciones de la actividad de la cuenta (mensajes, ofertas, ventas).</li>
+        <li>Revisar las publicaciones antes de mostrarlas.</li>
+        <li>Enviar notificaciones de la actividad de la cuenta (revisión de publicaciones, mensajes, ofertas, ventas).</li>
         <li>Atender solicitudes de soporte, reportes de contenido y prevenir fraudes.</li>
         <li>Cumplir obligaciones legales y requerimientos de autoridades.</li>
       </ul>

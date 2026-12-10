@@ -1,15 +1,32 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { AvisoSancion } from './AvisoSancion'
 import { cambiarSituacion, eliminarPublicacion, mensajeDeError, type Mia } from '../lib/publicaciones'
 import { ListingCard } from './ListingCard'
 
 const ETIQUETA: Record<Mia['situacion'], string> = {
+  revision: 'En revisión',
   activa: 'Publicada',
   pausada: 'En pausa',
   vendida: 'Vendida',
   oculta: 'Oculta por Akampar',
+  rechazada: 'Rechazada',
 }
+
+/** Lo que el equipo bloqueó: se explica por qué y solo se puede eliminar. */
+const SANCIONES = {
+  oculta: {
+    pregunta: '¿Por qué se ocultó?',
+    titulo: 'Ocultamos esta publicación',
+    texto: (titulo: string) => `El equipo de Akampar ocultó «${titulo}». Ya nadie la ve y no puedes editarla ni reactivarla.`,
+  },
+  rechazada: {
+    pregunta: '¿Por qué se rechazó?',
+    titulo: 'Rechazamos esta publicación',
+    texto: (titulo: string) => `El equipo de Akampar rechazó «${titulo}». No se publicará y no se puede corregir ni reenviar.`,
+  },
+}
+const sancionDe = (p: Mia) => (p.situacion === 'oculta' || p.situacion === 'rechazada' ? SANCIONES[p.situacion] : null)
 
 /** Mis publicaciones con sus acciones: editar, pausar, reactivar, marcar vendida y eliminar. */
 export function MisPublicaciones({ filas, alCambiar }: { filas: Mia[]; alCambiar: () => void }) {
@@ -17,6 +34,7 @@ export function MisPublicaciones({ filas, alCambiar }: { filas: Mia[]; alCambiar
   const [confirmar, setConfirmar] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [explicar, setExplicar] = useState<Mia | null>(null)
+  const navigate = useNavigate()
 
   const ejecutar = async (id: string, accion: () => Promise<void>) => {
     setOcupada(id)
@@ -40,45 +58,35 @@ export function MisPublicaciones({ filas, alCambiar }: { filas: Mia[]; alCambiar
         </p>
       )}
       <ul className="perfil__lista">
-        {filas.map((p) => (
-          <li key={p.id}>
-            {p.situacion === 'oculta' ? (
-              // Oculta ya no tiene página pública: tocarla explica por qué se ocultó.
-              <div
-                onClickCapture={(e) => {
-                  e.preventDefault()
-                  setExplicar(p)
-                }}
-              >
-                <ListingCard p={p} sinFavorito />
-              </div>
-            ) : (
-              <ListingCard p={p} />
-            )}
-            <span className={`perfil__situacion perfil__situacion--${p.situacion}`}>{ETIQUETA[p.situacion]}</span>
-            {p.situacion === 'oculta' && (
-              <button type="button" className="reportar-enlace perfil__por-que" onClick={() => setExplicar(p)}>
-                ¿Por qué se ocultó?
-              </button>
-            )}
-            {p.situacion !== 'oculta' && p.situacion !== 'vendida' && (
-              <div className="perfil__gestion">
-                <Link to={`/publicacion/${p.id}/editar`} className="btn" aria-label={`Editar «${p.titulo}»`}>
-                  Editar
-                </Link>
-                <button
-                  type="button"
-                  className="btn btn--contorno"
-                  disabled={ocupada === p.id}
-                  onClick={() => void ejecutar(p.id, () => cambiarSituacion(p.id, p.situacion === 'activa' ? 'pausada' : 'activa'))}
+        {filas.map((p) => {
+          const sancion = sancionDe(p)
+          // Solo lo visible tiene página pública: al tocar lo demás se explica o se abre para editar.
+          const alTocar = sancion ? () => setExplicar(p) : () => void navigate(`/publicacion/${p.id}/editar`)
+          const sinPagina = sancion !== null || p.situacion === 'revision'
+          return (
+            <li key={p.id}>
+              {sinPagina ? (
+                <div
+                  onClickCapture={(e) => {
+                    e.preventDefault()
+                    alTocar()
+                  }}
                 >
-                  {p.situacion === 'activa' ? 'Pausar' : 'Reactivar'}
+                  <ListingCard p={p} sinFavorito />
+                </div>
+              ) : (
+                <ListingCard p={p} />
+              )}
+              <span className={`perfil__situacion perfil__situacion--${p.situacion}`}>{ETIQUETA[p.situacion]}</span>
+              {p.situacion === 'revision' && <p className="perfil__nota">Nadie la ve hasta que la aprobemos.</p>}
+              {sancion && (
+                <button type="button" className="reportar-enlace perfil__por-que" onClick={() => setExplicar(p)}>
+                  {sancion.pregunta}
                 </button>
-                <button type="button" className="btn btn--contorno" disabled={ocupada === p.id} onClick={() => void ejecutar(p.id, () => cambiarSituacion(p.id, 'vendida'))}>
-                  Marcar vendida
-                </button>
-              </div>
-            )}
+              )}
+              {!sancion && p.situacion !== 'vendida' && (
+                <Gestion p={p} ocupada={ocupada === p.id} ejecutar={ejecutar} />
+              )}
             {confirmar === p.id ? (
               <div className="perfil__gestion" role="group" aria-label="Confirmar eliminación">
                 <button type="button" className="btn btn--fogata" disabled={ocupada === p.id} onClick={() => void ejecutar(p.id, () => eliminarPublicacion(p.id))}>
@@ -93,17 +101,42 @@ export function MisPublicaciones({ filas, alCambiar }: { filas: Mia[]; alCambiar
                 Eliminar publicación
               </button>
             )}
-          </li>
-        ))}
+            </li>
+          )
+        })}
       </ul>
       {explicar && (
         <AvisoSancion
-          titulo="Ocultamos esta publicación"
-          texto={`El equipo de Akampar ocultó «${explicar.titulo}». Ya nadie la ve y no puedes editarla ni reactivarla.`}
+          titulo={sancionDe(explicar)!.titulo}
+          texto={sancionDe(explicar)!.texto(explicar.titulo)}
           motivo={explicar.motivoOcultacion ?? null}
           alCerrar={() => setExplicar(null)}
         />
       )}
     </>
+  )
+}
+
+type PropsGestion = { p: Mia; ocupada: boolean; ejecutar: (id: string, accion: () => Promise<void>) => Promise<void> }
+
+/** En revisión solo se puede editar; pausar o vender es para lo ya aprobado. */
+function Gestion({ p, ocupada, ejecutar }: PropsGestion) {
+  const cambiar = (situacion: 'activa' | 'pausada' | 'vendida') => void ejecutar(p.id, () => cambiarSituacion(p.id, situacion))
+  return (
+    <div className="perfil__gestion">
+      <Link to={`/publicacion/${p.id}/editar`} className="btn" aria-label={`Editar «${p.titulo}»`}>
+        Editar
+      </Link>
+      {p.situacion !== 'revision' && (
+        <>
+          <button type="button" className="btn btn--contorno" disabled={ocupada} onClick={() => cambiar(p.situacion === 'activa' ? 'pausada' : 'activa')}>
+            {p.situacion === 'activa' ? 'Pausar' : 'Reactivar'}
+          </button>
+          <button type="button" className="btn btn--contorno" disabled={ocupada} onClick={() => cambiar('vendida')}>
+            Marcar vendida
+          </button>
+        </>
+      )}
+    </div>
   )
 }

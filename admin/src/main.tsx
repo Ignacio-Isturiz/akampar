@@ -8,6 +8,7 @@ import { Categorias } from './pages/Categorias'
 import { Ingresar } from './pages/Ingresar'
 import { Publicaciones } from './pages/Publicaciones'
 import { Reportes } from './pages/Reportes'
+import { Revision } from './pages/Revision'
 import { Usuarios } from './pages/Usuarios'
 import './styles/admin.css'
 
@@ -47,6 +48,7 @@ function Secciones() {
       <span className="lateral__pronto" aria-disabled="true" title="Aún no disponible">
         Panel general
       </span>
+      <NavLink to="/revision">Revisión</NavLink>
       <NavLink to="/usuarios">Usuarios</NavLink>
       <NavLink to="/publicaciones">Publicaciones</NavLink>
       <NavLink to="/reportes">Reportes</NavLink>
@@ -87,6 +89,7 @@ function Panel() {
       </header>
       <main className="contenido">
         <Routes>
+          <Route path="/revision" element={<Revision />} />
           <Route path="/usuarios" element={<Usuarios />} />
           <Route path="/publicaciones" element={<Publicaciones />} />
           <Route path="/reportes" element={<Reportes />} />

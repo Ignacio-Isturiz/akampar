@@ -123,6 +123,19 @@ el permiso explícito (aviso con enlaces a privacidad y términos); solo se env�
 4. La llave nunca va en el frontend: solo el backend llama a Groq. Límite propio: 20 autorrellenos por usuario y hora.
 5. Las fotos se mandan en base64 (ya comprimidas a ≤1600 px). El proveedor está citado en la política de privacidad.
 
+## 8. Notificaciones push del navegador y revisión de publicaciones
+
+Cada publicación nueva (o con cambios de contenido) queda **en revisión** hasta que un administrador la aprueba o
+rechaza en el panel («Revisión»). Define `PANEL_URL` para que el correo a los administradores lleve el enlace.
+
+Para las push (escritorio, Android y iPhone con la web instalada; la app de las tiendas aún no):
+
+1. Genera el par de claves **una sola vez**, en tu PC: `docker compose exec backend python -m app.notificaciones.claves`
+2. En Render → `akampar-api` → **Environment** añade `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY`. Usa un par distinto
+   al de desarrollo. La privada nunca va a git.
+3. Sin ellas todo funciona igual: los avisos siguen en la app y por correo.
+4. Cada envío a revisión y cada decisión mandan correos que cuentan para `MAIL_DAILY_LIMIT`.
+
 ## Notas
 
 - El API del panel (`/api/v1/admin/*`) también existe en el dominio de Render; está protegido

@@ -142,8 +142,8 @@ def recuperar_verificar(datos: esquemas.CodigoRecuperacion, db: Db, ip: Ip) -> e
 
 
 @auth.post("/recuperar/nueva", status_code=204)
-def recuperar_nueva(datos: esquemas.NuevaContrasena, db: Db, ip: Ip) -> None:
-    cuentas.restablecer(db, datos, ip)
+def recuperar_nueva(datos: esquemas.NuevaContrasena, db: Db, ip: Ip, tareas: BackgroundTasks) -> None:
+    cuentas.restablecer(db, datos, ip, tareas)
 
 
 @cuenta.get("")
@@ -175,8 +175,8 @@ def quitar_foto_perfil(db: Db, actual: Actual) -> esquemas.UsuarioPublico:
 
 
 @cuenta.post("/contrasena", status_code=204)
-def cambiar_contrasena(datos: esquemas.CambioContrasena, db: Db, actual: Actual) -> None:
-    cuentas.cambiar_contrasena(db, actual[0], actual[1], datos)
+def cambiar_contrasena(datos: esquemas.CambioContrasena, db: Db, actual: Actual, tareas: BackgroundTasks) -> None:
+    cuentas.cambiar_contrasena(db, actual[0], actual[1], datos, tareas)
 
 
 @cuenta.delete("", status_code=204)

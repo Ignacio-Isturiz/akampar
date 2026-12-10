@@ -1,4 +1,5 @@
-"""Correos de moderación: a los administradores por cada reporte y a quien recibe una sanción.
+"""Correos de moderación: a los administradores por cada reporte o publicación por revisar, y al vendedor
+sobre la revisión y las sanciones.
 
 Se programan para después de responder y cuentan contra el tope diario de correos: si se agotó,
 el aviso no sale pero la acción (reportar, ocultar, suspender) sí se completa.
@@ -58,6 +59,40 @@ def nuevo_reporte(db: Session, tareas: BackgroundTasks, que: str, motivo: str, d
     )
     for destino in _correos_admins(db):
         _programar(db, tareas, destino, mensaje)
+
+
+def publicacion_en_revision(db: Session, tareas: BackgroundTasks, vendedor: Usuario, titulo: str) -> None:
+    """Al vendedor y a cada administrador activo."""
+    cfg = ajustes()
+    recibida = correo.Mensaje(
+        "Tu publicación está en revisión",
+        f"Recibimos tu publicación «{titulo}». La revisamos antes de mostrarla y te avisamos "
+        "cuando esté aprobada o si no se puede publicar.",
+    )
+    _programar(db, tareas, vendedor.correo, recibida)
+    enlace = f"Revísala en el panel: {cfg.url_panel}/revision" if cfg.url_panel else "Revísala en «Revisión» del panel."
+    por_revisar = correo.Mensaje(
+        "Hay una publicación por revisar en Akampar",
+        f"{vendedor.nombre} envió «{titulo}». Nadie la verá hasta que la apruebes.\n\n{enlace}",
+    )
+    for destino in _correos_admins(db):
+        _programar(db, tareas, destino, por_revisar)
+
+
+def publicacion_aprobada(db: Session, tareas: BackgroundTasks, destino: str, titulo: str, estado: str) -> None:
+    mensaje = correo.Mensaje(
+        "Aprobamos tu publicación en Akampar",
+        f"Revisamos tu publicación «{titulo}» y cumple las normas: {estado}.",
+    )
+    _programar(db, tareas, destino, mensaje)
+
+
+def publicacion_rechazada(db: Session, tareas: BackgroundTasks, destino: str, titulo: str, motivo: str) -> None:
+    mensaje = correo.Mensaje(
+        "Rechazamos tu publicación en Akampar",
+        f"No publicaremos «{titulo}».\n\nMotivo: {motivo}" + _pie(),
+    )
+    _programar(db, tareas, destino, mensaje)
 
 
 def _pie() -> str:

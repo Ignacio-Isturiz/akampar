@@ -55,9 +55,11 @@ def autorrellenar(datos: esquemas.PedidoAutorrelleno, db: Db, actual: Actual) ->
 
 
 @publico.post("", status_code=201)
-def publicar(datos: esquemas.PublicacionNueva, db: Db, actual: Actual) -> esquemas.Detalle:
-    publicacion = servicio.crear(db, actual[0], datos)
-    return servicio.detalle(db, publicacion.id)
+def publicar(
+    datos: esquemas.PublicacionNueva, db: Db, actual: Actual, tareas: BackgroundTasks
+) -> esquemas.Detalle:
+    publicacion = servicio.crear(db, actual[0], datos, tareas)
+    return servicio.detalle_de(db, publicacion, actual[0])
 
 
 @publico.post("/{publicacion_id}/reportes", status_code=204)
@@ -89,9 +91,12 @@ def mi_publicacion(publicacion_id: str, db: Db, actual: Actual) -> esquemas.Edit
     return servicio.editable(db, actual[0], publicacion_id)
 
 
-@propias.put("/publicaciones/{publicacion_id}", status_code=204)
-def editar(publicacion_id: str, datos: esquemas.PublicacionNueva, db: Db, actual: Actual) -> None:
-    servicio.editar(db, actual[0], publicacion_id, datos)
+@propias.put("/publicaciones/{publicacion_id}")
+def editar(
+    publicacion_id: str, datos: esquemas.PublicacionNueva, db: Db, actual: Actual, tareas: BackgroundTasks
+) -> esquemas.CambiosGuardados:
+    situacion = servicio.editar(db, actual[0], publicacion_id, datos, tareas)
+    return esquemas.CambiosGuardados(situacion=situacion)
 
 
 @propias.patch("/publicaciones/{publicacion_id}", status_code=204)

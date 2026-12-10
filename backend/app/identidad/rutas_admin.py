@@ -134,9 +134,9 @@ def reactivar(usuario_id: str, db: Db, admin: Admin) -> esquemas_admin.UsuarioAd
 
 
 @usuarios.delete("/{usuario_id}/foto")
-def quitar_foto(usuario_id: str, db: Db, admin: Admin) -> esquemas_admin.UsuarioAdmin:
+def quitar_foto(usuario_id: str, db: Db, admin: Admin, tareas: BackgroundTasks) -> esquemas_admin.UsuarioAdmin:
     usuario = usuarios_admin.obtener(db, usuario_id)
-    perfil.quitar_foto_por_moderacion(db, admin, usuario)
+    perfil.quitar_foto_por_moderacion(db, admin, usuario, tareas)
     return _vista(db, usuario)
 
 

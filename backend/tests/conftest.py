@@ -14,8 +14,10 @@ from app.catalogo.modelos import Atributo, Categoria
 from app.core import almacenamiento
 from app.core.config import ajustes
 from app.core.database import Base, obtener_db
+from app.core.security import ahora
 from app.identidad import correo, limites, modelos  # noqa: F401
 from app.main import app
+from app.notificaciones import modelos as notificaciones  # noqa: F401
 from app.publicaciones import busqueda
 from app.publicaciones import modelos as publicaciones  # noqa: F401
 
@@ -230,6 +232,17 @@ def datos(catalogo, fotos, **cambios) -> dict:
     return base | cambios
 
 
-def publicar(cliente, r2, sesion, catalogo, n_fotos=1, **cambios):
+def aprobar(publicacion_id: str) -> None:
+    """Lo que hace el panel al aprobar, sin pasar por él: casi todas las pruebas parten de algo ya visible."""
+    for db in app.dependency_overrides[obtener_db]():
+        p = db.get(publicaciones.Publicacion, publicacion_id)
+        p.situacion, p.aprobada_en = "activa", ahora()
+        db.commit()
+
+
+def publicar(cliente, r2, sesion, catalogo, n_fotos=1, aprobada=True, **cambios):
     fotos = [subir_foto(cliente, r2, sesion) for _ in range(n_fotos)]
-    return cliente.post(BASE, json=datos(catalogo, fotos, **cambios), headers=cabecera_de(sesion))
+    respuesta = cliente.post(BASE, json=datos(catalogo, fotos, **cambios), headers=cabecera_de(sesion))
+    if aprobada and respuesta.status_code == 201:
+        aprobar(respuesta.json()["id"])
+    return respuesta

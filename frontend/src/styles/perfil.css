@@ -636,9 +636,21 @@
   color: var(--fogata-oscuro);
 }
 
-.perfil__situacion--oculta {
+.perfil__situacion--oculta,
+.perfil__situacion--rechazada {
   background: #fde8e6;
   color: var(--error);
+}
+
+.perfil__situacion--revision {
+  background: var(--arena);
+  color: var(--fogata-oscuro);
+}
+
+.perfil__nota {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--liquen);
 }
 
 .perfil__por-que {

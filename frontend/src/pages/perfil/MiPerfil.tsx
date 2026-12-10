@@ -72,7 +72,8 @@ export function MiPerfil() {
           <dl className="perfil__cifras">
             <div>
               <dt>Publicadas</dt>
-              <dd>{publicadas.length}</dd>
+              {/* Lo que está en revisión, rechazado u oculto aún no cuenta como publicado. */}
+              <dd>{publicadas.filter((p) => p.situacion === 'activa' || p.situacion === 'pausada').length}</dd>
             </div>
             <div>
               <dt>Ventas</dt>
