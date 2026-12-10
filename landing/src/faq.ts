@@ -11,8 +11,8 @@ export const FAQ = [
     r: 'Cada perfil confirma su teléfono y su correo antes de publicar, y muestra sus reseñas, ventas y compras. Lee las calificaciones antes de cerrar el trato.',
   },
   {
-    p: '¿Puedo recibir el artículo en otra ciudad?',
-    r: 'Sí, si el vendedor ofrece envío. En cada publicación verás si entrega en persona, por envío o ambas, y solo la zona aproximada del vendedor.',
+    p: '¿Cómo se entrega lo que compro?',
+    r: 'Siempre en persona: acuerdas el encuentro por el chat, revisas el artículo y confirmas escaneando el código del vendedor. En cada publicación solo ves la zona aproximada.',
   },
   {
     p: '¿Qué pasa con las fotos que subo?',

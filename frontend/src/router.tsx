@@ -22,6 +22,7 @@ const MiPerfil = cargar(() => import('./pages/perfil/MiPerfil'), 'MiPerfil')
 const Operaciones = cargar(() => import('./pages/perfil/Operaciones'), 'Operaciones')
 const EditarPerfil = cargar(() => import('./pages/perfil/EditarPerfil'), 'EditarPerfil')
 const MiCuenta = cargar(() => import('./pages/cuenta/MiCuenta'), 'MiCuenta')
+const Ubicacion = cargar(() => import('./pages/cuenta/Ubicacion'), 'Ubicacion')
 const CambiarContrasena = cargar(() => import('./pages/cuenta/CambiarContrasena'), 'CambiarContrasena')
 const EliminarCuenta = cargar(() => import('./pages/cuenta/EliminarCuenta'), 'EliminarCuenta')
 const Ingresar = cargar(() => import('./pages/cuenta/Ingresar'), 'Ingresar')
@@ -78,6 +79,9 @@ export const router = createBrowserRouter([
       // Inicio de perfil y ajustes muestran la invitación a entrar (y los enlaces legales) sin sesión.
       { path: 'perfil', element: <MiPerfil /> },
       { path: 'perfil/ajustes', element: <MiCuenta /> },
+      { path: 'perfil/ubicacion', element: <Ubicacion /> },
+      // Fuera del guardián: al borrar la cuenta se cierra la sesión y debe verse la confirmación.
+      { path: 'perfil/eliminar-cuenta', element: <EliminarCuenta /> },
       // Lo personal y las acciones exigen sesión (lista en `lib/acceso.ts`).
       {
         element: <RequiereSesion />,
@@ -85,12 +89,12 @@ export const router = createBrowserRouter([
           { path: 'publicacion/:id/oferta', element: <Oferta /> },
           { path: 'chat', element: <Chat /> },
           { path: 'chat/:id', element: <Chat /> },
+          { path: 'chat/nuevo/:publicacion', element: <Chat /> },
           { path: 'favoritos', element: <Favoritos /> },
           { path: 'notificaciones', element: <Notificaciones /> },
           { path: 'perfil/operaciones', element: <Operaciones /> },
           { path: 'perfil/editar', element: <EditarPerfil /> },
           { path: 'perfil/contrasena', element: <CambiarContrasena /> },
-          { path: 'perfil/eliminar-cuenta', element: <EliminarCuenta /> },
           // Publicar y editar comparten los mismos pasos; editar parte de la publicación ya guardada.
           { path: 'publicar', element: <PublicarLayout />, children: PASOS_PUBLICAR },
           { path: 'publicacion/:id/editar', element: <PublicarLayout />, children: PASOS_PUBLICAR },

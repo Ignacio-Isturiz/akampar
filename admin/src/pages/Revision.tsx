@@ -56,6 +56,16 @@ export function Revision() {
   )
 }
 
+function Miniatura({ url, alt }: { url: string; alt: string }) {
+  return (
+    <li className="fotos-edicion__foto">
+      <a href={url} target="_blank" rel="noopener noreferrer" title="Ver en tamaño completo">
+        <img src={url} alt={alt} loading="lazy" />
+      </a>
+    </li>
+  )
+}
+
 function Tarjeta({ p, onDecidir }: { p: api.Pendiente; onDecidir: (accion: Decision['accion']) => void }) {
   const datos: [string, string][] = [
     ['Vendedor', p.vendedor.nombre],
@@ -75,13 +85,17 @@ function Tarjeta({ p, onDecidir }: { p: api.Pendiente; onDecidir: (accion: Decis
       <div className="reporte__publicacion">
         <ul className="fotos-edicion__lista" aria-label="Fotos de la publicación">
           {p.fotos.map((foto, n) => (
-            <li key={foto} className="fotos-edicion__foto">
-              <a href={foto} target="_blank" rel="noopener noreferrer" title="Ver en tamaño completo">
-                <img src={foto} alt={`Foto ${n + 1} de ${p.fotos.length}`} loading="lazy" />
-              </a>
-            </li>
+            <Miniatura key={foto} url={foto} alt={`Foto ${n + 1} de ${p.fotos.length}`} />
           ))}
         </ul>
+        {p.recorte && (
+          <>
+            <p className="nota">Imagen de las tarjetas (inicio y búsqueda): revísala también.</p>
+            <ul className="fotos-edicion__lista" aria-label="Imagen de las tarjetas">
+              <Miniatura url={p.recorte} alt="Imagen de las tarjetas" />
+            </ul>
+          </>
+        )}
         <p className="reporte__descripcion">{p.descripcion}</p>
       </div>
       <dl className="datos">

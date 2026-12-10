@@ -3,6 +3,8 @@
 Cada acción queda en la auditoría. Las fotos borradas se quitan del almacenamiento después de confirmar.
 """
 
+from datetime import timedelta, timezone
+
 from fastapi import BackgroundTasks
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session, aliased
@@ -13,9 +15,11 @@ from app.core.errors import ErrorApi
 from app.core.security import ahora
 from app.identidad import auditoria, avisos, usuarios_admin
 from app.identidad.modelos import Usuario
+from app.mensajeria.modelos import Mensaje, Oferta
 from app.notificaciones.servicio import notificar
 from app.publicaciones import esquemas, servicio
 from app.publicaciones.modelos import Foto, Publicacion, Reporte
+from app.ubicacion.modelos import Encuentro
 
 
 def publicacion(db: Session, publicacion_id: str) -> Publicacion:
@@ -77,6 +81,11 @@ def _quitar_fotos(db: Session, p: Publicacion, ids: list[str]) -> list[str]:
         if foto.orden != orden:
             foto.orden = orden
             db.flush()
+    # El recorte de las tarjetas pudo salir de una foto retirada: se quita y se usa la principal.
+    recorte = db.scalar(select(Foto).where(Foto.publicacion_id == p.id, Foto.orden == 0))
+    if recorte:
+        db.delete(recorte)
+        quitar.append(recorte)
     return [f.clave for f in quitar]
 
 
@@ -143,6 +152,7 @@ def listar_reportes(db: Session, filtro: esquemas.FiltroReportes) -> esquemas.Pa
             resuelto_en=r.resuelto_en,
             resolucion=r.resolucion,
             publicacion=esquemas.PublicacionReportada(id=p.id, titulo=p.titulo, situacion=p.situacion) if p else None,
+            con_conversacion=bool(r.conversacion_id),
             reportante=esquemas.Persona(id=quien.id, nombre=quien.nombre) if quien else None,
             vendedor=esquemas.Persona(id=v.id, nombre=v.nombre),
         )
@@ -151,11 +161,60 @@ def listar_reportes(db: Session, filtro: esquemas.FiltroReportes) -> esquemas.Pa
     return esquemas.PaginaReportes(items=items, total=total, pagina=filtro.pagina, por_pagina=filtro.por_pagina)
 
 
+COLOMBIA = timezone(timedelta(hours=-5))
+
+
+def _encuentros_propuestos(db: Session, conversacion_id: str) -> list[esquemas.MensajeReportado]:
+    """Los lugares propuestos, para revisar reportes como «me pidió ir a un lugar inseguro»."""
+    consulta = (
+        select(Encuentro, Usuario.nombre)
+        .join(Usuario, Usuario.id == Encuentro.autor_id)
+        .where(Encuentro.conversacion_id == conversacion_id)
+    )
+    return [
+        esquemas.MensajeReportado(
+            autor=autor,
+            texto=f"Propuso encontrarse en «{e.nombre}» ({e.lat:.5f}, {e.lon:.5f}) "
+            f"el {e.cuando.astimezone(COLOMBIA):%d/%m %H:%M}",
+            creado_en=e.creado_en,
+        )
+        for e, autor in db.execute(consulta).all()
+    ]
+
+
+def conversacion_reportada(db: Session, admin: Usuario, reporte_id: str) -> list[esquemas.MensajeReportado]:
+    """El chat de un reporte. Es contenido privado: cada lectura queda en la auditoría."""
+    reporte = db.get(Reporte, reporte_id)
+    if not reporte or not reporte.conversacion_id:
+        raise ErrorApi(404, "Ese reporte no tiene una conversación.", "no_existe")
+    consulta = (
+        select(Mensaje, Oferta, Usuario.nombre)
+        .join(Oferta, Oferta.id == Mensaje.oferta_id, isouter=True)
+        .join(Usuario, Usuario.id == Mensaje.autor_id, isouter=True)
+        .where(Mensaje.conversacion_id == reporte.conversacion_id)
+        .order_by(Mensaje.id.desc())
+        .limit(200)
+    )
+    mensajes = [
+        esquemas.MensajeReportado(
+            autor=None if m.tipo == "sistema" else autor,
+            texto=f"Oferta de ${o.monto:,} ({o.estado})".replace(",", ".") if o else m.texto,
+            creado_en=m.creado_en,
+        )
+        for m, o, autor in reversed(db.execute(consulta).all())
+    ]
+    mensajes = sorted(mensajes + _encuentros_propuestos(db, reporte.conversacion_id), key=lambda m: m.creado_en)
+    auditoria.anotar(db, admin.id, "ver_conversacion", reporte.id)
+    db.commit()
+    return mensajes
+
+
 def ocultar(
     db: Session, admin: Usuario, p: Publicacion, motivo: str, tareas: BackgroundTasks, avisar: bool = True
 ) -> None:
     """Deja de mostrarse y el dueño no puede revertirlo. Se le muestra el motivo; si `avisar`, también por correo."""
-    if p.situacion == "oculta" and p.motivo_ocultacion == motivo:
+    # Lo rechazado ya no se ve y el rechazo es definitivo: ocultarlo permitiría «volver a mostrarlo».
+    if p.situacion == "rechazada" or (p.situacion == "oculta" and p.motivo_ocultacion == motivo):
         return
     p.situacion = "oculta"
     p.motivo_ocultacion = motivo
@@ -168,11 +227,17 @@ def ocultar(
 
 
 def mostrar(db: Session, admin: Usuario, p: Publicacion, tareas: BackgroundTasks) -> None:
-    if p.situacion == "oculta":
-        p.situacion = "activa"
-        p.motivo_ocultacion = None
-        p.aprobada_en = p.aprobada_en or ahora()  # el equipo la deja visible: cuenta como aprobada
-        auditoria.anotar(db, admin.id, "mostrar_publicacion", p.id)
+    if p.situacion != "oculta":
+        return
+    # Si se ocultó mientras esperaba revisión, vuelve a la cola: nada se ve sin aprobarlo.
+    sin_revisar = not p.aprobada_en or bool(p.enviada_revision_en and p.enviada_revision_en > p.aprobada_en)
+    p.situacion = "revision" if sin_revisar else "activa"
+    p.motivo_ocultacion = None
+    auditoria.anotar(db, admin.id, "mostrar_publicacion", p.id)
+    if sin_revisar:
+        texto = f"Quitamos la ocultación de «{p.titulo}»; falta revisarla antes de publicarla."
+        notificar(db, tareas, p.vendedor_id, "moderacion", "Tu publicación está en revisión", texto, "/perfil")
+    else:
         texto = f"«{p.titulo}» vuelve a estar publicada."
         destino = f"/publicacion/{p.id}"
         notificar(db, tareas, p.vendedor_id, "aprobada", "Tu publicación vuelve a verse", texto, destino)

@@ -4,6 +4,7 @@ import { mantenerAlDia } from '../lib/actualizacion'
 import { sincronizarPush, soltarPush } from '../lib/push'
 import { SesionContexto } from '../lib/sesion'
 import { cerrarSesion, comprobarSesion, escucharExpiracion, renovarSesion } from '../lib/sesionApi'
+import { borrarZona } from '../lib/zona'
 
 // Solo se guarda el perfil, para pintar la app al abrirla (también sin conexión). Los tokens
 // no pasan por localStorage: ver `lib/sesionApi.ts`.
@@ -54,6 +55,8 @@ export function SesionProvider({ children }: { children: ReactNode }) {
 
   const cerrar = useCallback(() => {
     olvidar()
+    // La zona dice por dónde se mueve la persona: no se le deja a quien use el teléfono después.
+    borrarZona()
     // Sin conexión no se puede avisar al servidor; la sesión local ya quedó cerrada.
     cerrarSesion().catch(() => {})
   }, [olvidar])

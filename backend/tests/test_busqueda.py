@@ -6,7 +6,7 @@ from app.catalogo.modelos import Atributo, Categoria
 from app.core.texto import a_slug, plano, raiz, terminos
 from app.publicaciones import busqueda
 from app.publicaciones.modelos import Publicacion, ValorPublicacion
-from tests.conftest import PANEL, aprobar, autorizacion, cabecera_de, crear_cuenta, publicar
+from tests.conftest import PANEL, UBICACION, aprobar, autorizacion, cabecera_de, crear_cuenta, publicar
 
 BASE = "/api/v1/publicaciones"
 CUENTA = "/api/v1/cuenta"
@@ -49,7 +49,11 @@ def tienda(cliente, r2, ana, catalogo, db, buzon):
     beto = crear_cuenta(cliente, buzon, correo="beto@correo.com", ciudad="Medellín", telefono="3007654321")
     beto = autorizacion(beto) | {"id": beto["usuario"]["id"]}
 
+    medellin = UBICACION | {"lat": 6.2442, "lon": -75.5812, "municipio": "Medellín"}
+
     def nueva(sesion, titulo, marca, talla, color=None, **cambios):
+        if sesion is beto:
+            cambios["ubicacion"] = medellin
         atributos = {a["Marca"]: marca}
         if talla:  # solo las bicicletas piden talla y rodado
             atributos |= {a["Talla"]: talla, a["Rodado"]: cambios.pop("rodado", "29")}
@@ -228,7 +232,6 @@ def test_editar_actualiza_texto_y_valores_filtrables(cliente, r2, tienda, catalo
         "atributos": {a["Marca"]: "POC", a["Talla"]: "L"},
         "precio": original["precio"],
         "aceptaOfertas": False,
-        "entrega": "persona",
         "color": "Azul",
         "fotos": [f["clave"] for f in original["fotos"]],
     }

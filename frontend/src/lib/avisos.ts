@@ -1,7 +1,7 @@
 /** Notificaciones de la persona: leerlas, marcarlas y enterarse de que llegó una nueva. */
 import { apiConSesion } from './sesionApi'
 
-export type TipoAviso = 'aprobada' | 'rechazada' | 'moderacion' | 'reporte' | 'cuenta'
+export type TipoAviso = 'aprobada' | 'rechazada' | 'moderacion' | 'reporte' | 'cuenta' | 'oferta'
 
 export type Aviso = {
   id: string

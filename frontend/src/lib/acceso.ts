@@ -4,6 +4,7 @@ import { destinoSeguro } from './validacion'
  * Pantallas que solo ve quien inició sesión: lo personal (chat, favoritos, avisos, operaciones,
  * cuenta) y las acciones (publicar, editar, ofertar). Inicio, buscar, categorías y el detalle de una
  * publicación son públicos: Apple exige dejar ver el contenido sin registrarse (5.1.1).
+ * Eliminar la cuenta no está aquí: esa pantalla pide la sesión ella misma, para poder confirmar el borrado.
  */
 export const RUTAS_PRIVADAS = [
   '/chat',
@@ -13,7 +14,6 @@ export const RUTAS_PRIVADAS = [
   '/perfil/operaciones',
   '/perfil/editar',
   '/perfil/contrasena',
-  '/perfil/eliminar-cuenta',
 ] as const
 
 const OFERTA = /^\/publicacion\/[^/]+\/oferta\/?$/
@@ -28,14 +28,12 @@ export function esPrivada(ruta: string): boolean {
   return OFERTA.test(ruta) || esEdicion(ruta) || RUTAS_PRIVADAS.some((p) => ruta === p || ruta.startsWith(`${p}/`))
 }
 
-/** Acciones de compra y venta: piden tener el celular guardado (Google y Apple no lo entregan). */
-export function pideCelular(ruta: string): boolean {
-  return OFERTA.test(ruta) || esEdicion(ruta) || ['/publicar', '/chat'].some((p) => ruta === p || ruta.startsWith(`${p}/`))
-}
-
-/** Completar el perfil y, al guardar, volver adonde iba. */
-export function rutaCompletarPerfil(ruta: string, busqueda = ''): string {
-  return `/perfil/editar?volver=${encodeURIComponent(destinoSeguro(ruta + busqueda))}`
+/**
+ * Al entrar sin celular guardado se pide antes de seguir (Google y Apple no lo entregan). Eliminar la
+ * cuenta queda siempre disponible.
+ */
+export function faltaCelular(usuario: { telefono?: string } | null, ruta: string): boolean {
+  return usuario !== null && !usuario.telefono && ruta !== '/perfil/eliminar-cuenta'
 }
 
 /** A dónde mandar a quien llega sin sesión: ingresar y, al terminar, volver adonde iba. */

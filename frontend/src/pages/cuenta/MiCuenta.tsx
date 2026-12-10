@@ -1,5 +1,5 @@
 import { Link, Navigate, useLocation } from 'react-router'
-import { IconArrowLeft, IconChevronRight, IconKey, IconLogout, IconTrash, IconUserLine } from '../../components/Icons'
+import { IconArrowLeft, IconChevronRight, IconKey, IconLogout, IconPin, IconTrash, IconUserLine } from '../../components/Icons'
 import { nombreCiudad } from '../../data/ciudades'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { CORREO_SOPORTE, URL_PRIVACIDAD, URL_TERMINOS } from '../../lib/legal'
@@ -8,6 +8,12 @@ import { EnlaceExterno } from '../../components/EnlaceExterno'
 import { Avatar } from '../../components/Avatar'
 
 const PROVEEDOR = { google: 'Google', apple: 'Apple' } as const
+
+const ENLACE_UBICACION = (
+  <Link to="/perfil/ubicacion" className="cuenta__item">
+    <IconPin /> <span>Ubicación y privacidad</span> <IconChevronRight className="cuenta__flecha" />
+  </Link>
+)
 
 /** Redirige a iniciar sesión y, al terminar, regresa aquí. */
 export function IrAIngresar() {
@@ -36,6 +42,7 @@ export function MiCuenta() {
               Crear cuenta
             </Link>
           </div>
+          {ENLACE_UBICACION}
         </div>
       </section>
     )
@@ -97,6 +104,7 @@ export function MiCuenta() {
       <div className="cuenta__tarjeta">
         <h2 className="cuenta__seccion">Legal y ayuda</h2>
         <ul className="cuenta__lista">
+          <li>{ENLACE_UBICACION}</li>
           <li>
             <EnlaceExterno href={URL_PRIVACIDAD} className="cuenta__item">
               <span>Política de privacidad</span> <IconChevronRight className="cuenta__flecha" />

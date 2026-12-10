@@ -44,6 +44,23 @@ function useUsuarios(q: string, estado: api.Estado, pagina: number, rol: api.Fil
   return { datos, error, recargar }
 }
 
+/** Lo que contestó la gente al abrir la app por primera vez. Sin respuestas (o sin conexión) no sale. */
+function Origenes() {
+  const [texto, setTexto] = useState('')
+  useEffect(() => {
+    api.contarOrigenes().then(
+      (conteo) => setTexto(api.resumenOrigenes(conteo)),
+      () => undefined,
+    )
+  }, [])
+  if (!texto) return null
+  return (
+    <p className="nota">
+      <strong>¿Dónde escucharon de Akampar?</strong> {texto}
+    </p>
+  )
+}
+
 export function Usuarios() {
   const [q, setQ] = useState('')
   const [estado, setEstado] = useState<api.Estado>('todos')
@@ -66,6 +83,7 @@ export function Usuarios() {
         titulo="Usuarios"
         nota={datos ? `${datos.total} en total con este filtro` : 'Cargando…'}
       />
+      <Origenes />
 
       <div className="filtros">
         <label className="campo campo--buscar">

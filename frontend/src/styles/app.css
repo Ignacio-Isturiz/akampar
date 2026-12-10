@@ -804,38 +804,6 @@
   box-shadow: 0 1px 0 rgb(255 255 255), 0 18px 40px -26px rgb(20 32 26 / 0.25);
 }
 
-.zona__pestanas {
-  display: inline-flex;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--fondo);
-  box-shadow: var(--neo-hundido);
-}
-
-.zona__pestana {
-  min-height: 40px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--liquen);
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  cursor: pointer;
-  transition:
-    background-color 0.2s,
-    color 0.2s,
-    box-shadow 0.2s;
-}
-
-.zona__pestana[aria-selected='true'] {
-  background: var(--blanco);
-  color: var(--noche);
-  box-shadow: 0 4px 10px -4px rgb(20 32 26 / 0.25);
-}
-
 /* Paginación */
 .paginacion {
   position: sticky;
@@ -942,19 +910,16 @@
 }
 
 
-.zona__titulo p {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 8px;
-  font-size: 13px;
-  color: var(--liquen);
+.zona__titulo {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
 }
 
-.zona__titulo p svg {
-  width: 13px;
-  height: 13px;
-  color: var(--bosque);
+.zona__titulo h2 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.01em;
 }
 
 .zona__lista {
@@ -975,14 +940,8 @@
     gap: 16px;
   }
 
-  .zona__titulo p {
-    margin-top: 0;
-  }
-
-  .zona__pestana {
-    min-height: 44px;
-    padding: 0 20px;
-    font-size: 18px;
+  .zona__titulo h2 {
+    font-size: 22px;
   }
 
   .zona__lista {

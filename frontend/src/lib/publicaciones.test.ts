@@ -17,7 +17,6 @@ const datos: pub.DatosPublicacion = {
   precio: 100000,
   aceptaOfertas: false,
   precioMinimo: 0,
-  entrega: 'persona',
 }
 const foto = () => new File(['x'], 'f.jpg')
 
@@ -32,10 +31,10 @@ describe('aParametros', () => {
     expect(pub.aParametros({ q: '  ', orden: 'recientes', pagina: 1 })).toBe('')
   })
   it('envía solo lo elegido', () => {
-    const t = pub.aParametros({ q: ' carpa ', categoria: 'camping', min: 0, max: 5, estados: ['a', 'b'], envio: true, ofertas: true, ciudad: 'Cali', ids: ['1', '2'], orden: 'menor', pagina: 2, porPagina: 12 })
+    const t = pub.aParametros({ q: ' carpa ', categoria: 'camping', min: 0, max: 5, estados: ['a', 'b'], ofertas: true, ciudad: 'Cali', ids: ['1', '2'], orden: 'menor', pagina: 2, porPagina: 12 })
     const p = new URLSearchParams(t)
     expect(Object.fromEntries(p)).toEqual({
-      q: 'carpa', categoria: 'camping', min: '0', max: '5', estados: 'a,b', envio: 'true', ofertas: 'true', ciudad: 'Cali', ids: '1,2', orden: 'menor', pagina: '2', porPagina: '12',
+      q: 'carpa', categoria: 'camping', min: '0', max: '5', estados: 'a,b', ofertas: 'true', ciudad: 'Cali', ids: '1,2', orden: 'menor', pagina: '2', porPagina: '12',
     })
   })
 })
@@ -243,7 +242,6 @@ describe('editar una publicación', () => {
     precio: 100000,
     aceptaOfertas: false,
     precioMinimo: 50000,
-    entrega: 'persona',
     color: null,
     ciudad: 'Cali',
     fotos: [

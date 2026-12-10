@@ -495,7 +495,10 @@
   display: none;
 }
 
-.chat__atajos button {
+.chat__atajos button,
+.chat__atajos a {
+  display: inline-flex;
+  align-items: center;
   flex: none;
   min-height: 44px;
   padding: 0 16px;
@@ -510,7 +513,7 @@
 }
 
 /* El primer atajo es la acción de negociar: va en naranja de acción */
-.chat__atajos button:first-child {
+.chat__atajos a {
   border-color: var(--fogata);
   color: var(--fogata);
   font-weight: 700;
@@ -599,6 +602,223 @@
   color: var(--fogata);
   font-size: 13px;
   font-weight: 800;
+}
+
+/* ---------- Estados, acuerdo de entrega y código ---------- */
+.chat__renglon {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chat__renglon .chat__sistema {
+  max-width: 100%;
+  text-align: center;
+  font-size: 14px;
+}
+
+.chat__quien a {
+  color: var(--noche);
+}
+
+.chat__vacio {
+  padding: 0 10px;
+  color: var(--liquen);
+}
+
+.chat-fila__titulo {
+  overflow: hidden;
+  color: var(--bosque);
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat__disponible--reservado {
+  background: var(--arena);
+  color: var(--fogata-oscuro);
+}
+
+.chat__disponible--vendido,
+.chat__disponible--no_disponible {
+  background: var(--chat-fondo);
+  color: var(--liquen);
+}
+
+.chat__aside .chat__disponible {
+  align-self: flex-start;
+}
+
+.chat__conv--aviso {
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 32px 20px;
+  text-align: center;
+}
+
+.chat__conv--aviso a {
+  display: block;
+  margin-top: 12px;
+}
+
+.burbuja__acciones {
+  flex-wrap: wrap;
+}
+
+.chat-acuerdo {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  /* En pantallas bajas (o con el teclado abierto) se desplaza él y el hilo no desaparece. */
+  max-height: 45dvh;
+  min-height: 0;
+  overflow-y: auto;
+  align-items: stretch;
+  gap: 8px;
+  margin: 8px 16px 0;
+  padding: 12px 14px;
+  border: 2px solid var(--bosque);
+  border-radius: 20px;
+  background: var(--blanco);
+}
+
+.chat-acuerdo > * {
+  flex: none;
+}
+
+@media (max-width: 899px) {
+  /* Con el teclado abierto para escribir un mensaje, el acuerdo y el encuentro dejan sitio al hilo. */
+  .chat__conv:has(.chat__form input:focus) .chat-acuerdo,
+  .chat__conv:has(.chat__form input:focus) .encuentro {
+    display: none;
+  }
+}
+
+.chat-visor {
+  width: 100%;
+  min-height: 220px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #000;
+}
+
+@media (max-width: 899px) and (max-height: 700px) {
+  .chat__conv:has(.chat-acuerdo) .chat__producto {
+    display: none;
+  }
+}
+
+.chat-acuerdo p {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.chat-acuerdo p span,
+.chat-acuerdo__nota {
+  color: var(--liquen);
+  font-size: 13px;
+}
+
+.chat-acuerdo__recibir {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat-acuerdo__form,
+.chat-acuerdo__confirmar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.chat-acuerdo__form label {
+  flex-basis: 100%;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.chat-acuerdo__form input,
+.chat-hoja input {
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--linea);
+  border-radius: 14px;
+  background: var(--blanco);
+  color: var(--noche);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.chat-acuerdo__form input {
+  flex: 1;
+}
+
+.chat-acuerdo__enlace {
+  align-self: center;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--liquen);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.chat-hoja {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.chat-hoja h2,
+.chat-hoja p {
+  margin: 0;
+}
+
+.chat-qr {
+  align-self: center;
+  width: min(100%, 260px);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.chat-hoja__codigo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--liquen);
+  font-size: 14px;
+}
+
+.chat-hoja__codigo b {
+  color: var(--noche);
+  font-size: 32px;
+}
+
+.chat-hoja__error {
+  margin: 0;
+  color: var(--error);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.detalle__reservada {
+  margin: 8px 0 0;
+  color: var(--fogata-oscuro);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 /* ---------- Móvil: conversación en pantalla completa ---------- */
@@ -694,8 +914,9 @@
     border-top: 0;
   }
 
-  .chat__atajos button {
-    min-height: 40px;
+  .chat__atajos button,
+  .chat__atajos a {
+    min-height: 44px;
     border-color: var(--fogata);
     color: var(--fogata);
     font-weight: 700;

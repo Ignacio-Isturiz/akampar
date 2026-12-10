@@ -44,7 +44,6 @@ class Publicacion(Base):
     precio: Mapped[int] = mapped_column(BigInteger)
     acepta_ofertas: Mapped[bool] = mapped_column(default=True, server_default=false())
     precio_minimo: Mapped[int] = mapped_column(BigInteger, default=0)
-    entrega: Mapped[str] = mapped_column(String(10))
     ciudad: Mapped[str] = mapped_column(String(80), index=True)
     atributos: Mapped[dict[str, str]] = mapped_column(JSON, default=dict)
     color: Mapped[str | None] = mapped_column(String(20), index=True)
@@ -142,6 +141,8 @@ class Reporte(Base):
     usuario_id: Mapped[str] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
     motivo: Mapped[str] = mapped_column(String(20))
     detalle: Mapped[str | None] = mapped_column(String(300))
+    # El chat desde el que se reportó a la persona: el equipo puede leerlo para decidir.
+    conversacion_id: Mapped[str | None] = mapped_column(ForeignKey("conversaciones.id", ondelete="SET NULL"))
     creado_en: Mapped[datetime] = mapped_column(FechaUTC, default=ahora)
     # Lo llena el panel al revisarlo: «descartado», «oculta» o «suspendido».
     resuelto_en: Mapped[datetime | None] = mapped_column(FechaUTC)

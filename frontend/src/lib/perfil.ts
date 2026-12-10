@@ -20,6 +20,11 @@ export async function editarPerfil({ nombre, ciudad, telefono }: DatosPerfil): P
   return aUsuario(await apiConSesion<UsuarioApi>(CUENTA, { method: 'PATCH', body: JSON.stringify(cuerpo) }))
 }
 
+/** El celular es obligatorio: lo piden las cuentas que llegaron sin él (Google, Apple). */
+export async function guardarCelular(telefono: string): Promise<Usuario> {
+  return aUsuario(await apiConSesion<UsuarioApi>(`${CUENTA}/celular`, { method: 'PUT', body: JSON.stringify({ telefono }) }))
+}
+
 /** Recorta la foto en cuadrado, la sube y la deja como foto de perfil. La anterior se borra en el servidor. */
 export async function cambiarFotoPerfil(archivo: File): Promise<Usuario> {
   const clave = await subirConFirma(`${CUENTA}/foto/firma`, await fotoDePerfil(archivo))

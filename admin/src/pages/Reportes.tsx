@@ -133,6 +133,44 @@ function Publicacion({ id }: { id: string }) {
   )
 }
 
+/** El chat de donde salió el reporte. Se pide solo al tocar el botón: cada lectura queda anotada. */
+function Chat({ id }: { id: string }) {
+  const [mensajes, setMensajes] = useState<api.MensajeReportado[] | null>(null)
+  const [error, setError] = useState('')
+  const [cargando, setCargando] = useState(false)
+  const abrir = () => {
+    setCargando(true)
+    setError('')
+    api
+      .verConversacion(id)
+      .then(setMensajes, (e) => setError(mensajeDe(e)))
+      .finally(() => setCargando(false))
+  }
+  if (!mensajes) {
+    return (
+      <div>
+        <button type="button" className="btn btn--contorno" disabled={cargando} onClick={abrir}>
+          {cargando ? 'Abriendo…' : 'Ver conversación'}
+        </button>
+        <p className="nota">Es un chat privado: queda registrado que lo leíste.</p>
+        <Aviso>{error}</Aviso>
+      </div>
+    )
+  }
+  return (
+    <ol className="reporte__chat" aria-label="Conversación reportada">
+      {mensajes.map((m, i) => (
+        <li key={`${m.creadoEn}-${i}`}>
+          <span className="nota">
+            {m.autor ?? 'Akampar'} · {cuando(m.creadoEn)}
+          </span>
+          {m.texto}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 type ResolverProps = { reporte: api.Reporte; onCerrar: () => void; onCambio: () => void }
 
 function Resolver({ reporte: r, onCerrar, onCambio }: ResolverProps) {
@@ -173,6 +211,7 @@ function Resolver({ reporte: r, onCerrar, onCambio }: ResolverProps) {
         ))}
       </dl>
       {r.publicacion && <Publicacion id={r.publicacion.id} />}
+      {r.conConversacion && <Chat id={r.id} />}
       {!resuelto && (
         <fieldset className="campo fotos-edicion">
           <legend>¿Qué hacemos?</legend>

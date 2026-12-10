@@ -11,6 +11,7 @@ from app.publicaciones.modelos import Actividad, Foto, Publicacion
 from tests.conftest import (
     CLAVE,
     PANEL,
+    UBICACION,
     aprobar,
     autorizacion,
     cabecera_de,
@@ -95,7 +96,9 @@ def test_publicar_exige_sesion(cliente, catalogo):
         ({"subcategoria": None}, "categoria_invalida"),
         ({"subcategoria": "otra"}, "categoria_invalida"),
         ({"titulo": "Pistola de fuego"}, "contenido_prohibido"),
-        ({"ciudad": "Vendo pistola en Cali"}, "contenido_prohibido"),
+        ({"ubicacion": UBICACION | {"barrio": "Vendo pistola"}}, "contenido_prohibido"),
+        ({"ubicacion": UBICACION | {"lat": 40.4, "lon": -3.7}}, "fuera_de_colombia"),
+        ({"ubicacion": None}, "falta_ubicacion"),
         ({"descripcion": "Vendo marihuana para todos"}, "contenido_prohibido"),
         ({"aceptaOfertas": True, "precioMinimo": 2_000_000}, "precio_invalido"),
     ],
@@ -143,15 +146,10 @@ def test_una_categoria_inactiva_no_admite_publicaciones(cliente, r2, ana, catalo
     assert publicar(cliente, r2, ana, catalogo).json()["codigo"] == "categoria_invalida"
 
 
-def test_la_ciudad_enviada_gana_sobre_la_del_perfil(cliente, r2, ana, catalogo):
-    assert publicar(cliente, r2, ana, catalogo, ciudad="Medellín").json()["ciudad"] == "Medellín"
+def test_la_ciudad_es_el_municipio_donde_esta_el_articulo(cliente, r2, ana, catalogo):
+    medellin = UBICACION | {"lat": 6.2442, "lon": -75.5812, "municipio": "Medellín"}
 
-
-def test_sin_ciudad_en_el_perfil_ni_en_la_peticion_queda_colombia(cliente, r2, ana, catalogo, db):
-    db.query(Usuario).update({"ciudad": None})
-    db.commit()
-
-    assert publicar(cliente, r2, ana, catalogo).json()["ciudad"] == "Colombia"
+    assert publicar(cliente, r2, ana, catalogo, ubicacion=medellin).json()["ciudad"] == "Medellín"
 
 
 def test_sin_ofertas_el_precio_minimo_se_descarta(cliente, r2, ana, catalogo, db):
@@ -201,10 +199,8 @@ def test_limite_diario_de_publicaciones(cliente, r2, ana, catalogo, monkeypatch)
 
 @pytest.fixture
 def surtido(cliente, r2, ana, catalogo, db):
-    """Tres publicaciones activas con precios, estados y entregas distintos."""
-    publicar(
-        cliente, r2, ana, catalogo, titulo="Bicicleta MTB", precio=1_200_000, estado="Buen estado", entrega="envio"
-    )
+    """Tres publicaciones activas con precios y estados distintos."""
+    publicar(cliente, r2, ana, catalogo, titulo="Bicicleta MTB", precio=1_200_000, estado="Buen estado")
     publicar(
         cliente,
         r2,
@@ -215,7 +211,6 @@ def surtido(cliente, r2, ana, catalogo, db):
         estado="Como nuevo",
         aceptaOfertas=False,
         precioMinimo=0,
-        entrega="persona",
     )
     r = publicar(
         cliente,
@@ -226,7 +221,6 @@ def surtido(cliente, r2, ana, catalogo, db):
         precio=980_000,
         precioMinimo=900_000,
         estado="Usado",
-        entrega="ambas",
     )
     assert r.status_code == 201, r.text
     return {p.titulo: p.id for p in db.query(Publicacion)}
@@ -256,7 +250,6 @@ def test_listado_publico_sin_sesion_con_mas_recientes_primero(cliente, surtido):
         ("min=900000", {"Bicicleta MTB", "Bicicleta rígida"}),
         ("max=200000", {"Casco de ruta"}),
         ("estados=Usado,Como nuevo", {"Casco de ruta", "Bicicleta rígida"}),
-        ("envio=true", {"Bicicleta MTB", "Bicicleta rígida"}),
         ("ofertas=true", {"Bicicleta MTB", "Bicicleta rígida"}),
         ("ciudad=bogotá", {"Bicicleta MTB", "Casco de ruta", "Bicicleta rígida"}),
         ("ciudad=Cali", set()),
@@ -514,6 +507,19 @@ def test_panel_cambia_la_categoria_y_conserva_solo_la_ficha_que_aplica(cliente, 
     p = db.get(Publicacion, pid)
     db.refresh(p)
     assert p.atributos == {}
+
+
+def test_al_retirar_una_foto_el_panel_quita_tambien_la_imagen_de_las_tarjetas(cliente, r2, ana, catalogo, panel, db):
+    recorte = subir_foto(cliente, r2, ana)
+    pid = publicar(cliente, r2, ana, catalogo, n_fotos=2, recorte=recorte).json()["id"]
+    ruta = f"{PANEL}/publicaciones/{pid}"
+    cabecera = autorizacion(panel)
+    foto = cliente.get(ruta, headers=cabecera).json()["fotos"][0]["id"]
+
+    assert cliente.patch(ruta, json={"quitarFotos": [foto]}, headers=cabecera).status_code == 200
+
+    assert [f.orden for f in db.query(Foto).filter_by(publicacion_id=pid)] == [1]
+    assert recorte in r2.borradas
 
 
 def test_panel_no_deja_una_publicacion_sin_fotos(cliente, r2, ana, catalogo, panel):

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { esEdicion, esPrivada, pideCelular, rutaCompletarPerfil, rutaIngreso } from './acceso'
+import { esEdicion, esPrivada, faltaCelular, rutaIngreso } from './acceso'
 
 describe('acceso', () => {
-  it.each(['/chat', '/chat/abc', '/favoritos', '/notificaciones', '/publicar', '/publicar/precio', '/perfil/operaciones', '/perfil/eliminar-cuenta', '/perfil/editar', '/publicacion/x1/oferta', '/publicacion/x1/editar', '/publicacion/x1/editar/precio'])(
+  it.each(['/chat', '/chat/abc', '/favoritos', '/notificaciones', '/publicar', '/publicar/precio', '/perfil/operaciones', '/perfil/editar', '/publicacion/x1/oferta', '/publicacion/x1/editar', '/publicacion/x1/editar/precio'])(
     '%s exige sesión',
     (ruta) => expect(esPrivada(ruta)).toBe(true),
   )
@@ -16,11 +16,11 @@ describe('acceso', () => {
     expect(esEdicion('/publicacion/x1')).toBe(false)
     expect(esEdicion('/publicacion/x1/oferta')).toBe(false)
   })
-  it('pide el celular solo para comprar, vender y chatear', () => {
-    for (const ruta of ['/publicar', '/publicar/precio', '/chat/a', '/publicacion/x1/oferta', '/publicacion/x1/editar']) expect(pideCelular(ruta)).toBe(true)
-    // Nunca bloquea la cuenta: completarla, ver avisos o borrarla.
-    for (const ruta of ['/perfil/editar', '/perfil/eliminar-cuenta', '/favoritos', '/publicacion/x1', '/']) expect(pideCelular(ruta)).toBe(false)
-    expect(rutaCompletarPerfil('/publicar')).toBe('/perfil/editar?volver=%2Fpublicar')
+  it('pide el celular al entrar sin él, salvo para eliminar la cuenta', () => {
+    expect(faltaCelular({}, '/')).toBe(true)
+    expect(faltaCelular({}, '/perfil/eliminar-cuenta')).toBe(false)
+    expect(faltaCelular({ telefono: '3001234567' }, '/')).toBe(false)
+    expect(faltaCelular(null, '/publicar')).toBe(false)
   })
   it('vuelve a la pantalla de origen con su búsqueda', () => {
     expect(rutaIngreso('/chat/a', '?b=1')).toBe('/ingresar?volver=%2Fchat%2Fa%3Fb%3D1')

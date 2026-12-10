@@ -17,13 +17,14 @@ import {
   type Busqueda,
   type Opciones,
 } from '../data/busqueda'
-import { nombreCiudad } from '../data/ciudades'
 import { useCarga } from '../hooks/useCarga'
 import { useCatalogo } from '../hooks/useCatalogo'
+import { useZonaActiva } from '../hooks/useZonaActiva'
 import type { Categoria } from '../lib/catalogo'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { listarPublicaciones, type Facetas, type OpcionFaceta, type Orden, type Tarjeta } from '../lib/publicaciones'
-import { useSesion } from '../lib/sesion'
+import { elegirRadio, RADIOS, type EstadoZona } from '../lib/zona'
+import { AvisoExplorando, BotonExplorar, ChipZona } from '../components/ubicacion/ChipZona'
 
 // Web: 4 columnas × 8 filas (32); móvil: 8 (2 × 4).
 const POR_PAGINA_WEB = 32
@@ -135,26 +136,6 @@ function Interruptor({ texto, activo, onCambio }: { texto: string; activo: boole
   )
 }
 
-function SelectorCiudad({ opciones, valor, propia, onCambio }: { opciones: OpcionFaceta[]; valor: string; propia?: string; onCambio: (v: string) => void }) {
-  const id = useId()
-  // La ciudad de la persona primero; la elegida siempre aparece aunque ya no tenga resultados.
-  const ordenadas = [...opciones].sort((a, b) => Number(b.valor === propia) - Number(a.valor === propia))
-  if (valor && !ordenadas.some((o) => o.valor === valor)) ordenadas.unshift({ valor, texto: valor, cantidad: 0 })
-  return (
-    <label className="filtro__ciudad" htmlFor={id}>
-      <span className="sr-only">Ciudad</span>
-      <select id={id} value={valor} onChange={(e) => onCambio(e.target.value)}>
-        <option value="">Toda Colombia</option>
-        {ordenadas.map((o) => (
-          <option key={o.valor} value={o.valor}>
-            {o.texto} ({o.cantidad})
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-}
-
 function ErrorCarga({ onReintentar }: { onReintentar: () => void }) {
   return (
     <div className="buscar__vacio" role="alert">
@@ -167,14 +148,26 @@ function ErrorCarga({ onReintentar }: { onReintentar: () => void }) {
   )
 }
 
-function SinResultados({ filtrado, onLimpiar }: { filtrado: boolean; onLimpiar: () => void }) {
+/** Sin zona no se muestra nada: lo publicado se ve por cercanía. */
+function NadaQueVer({ desde, filtrado, onLimpiar }: { desde: EstadoZona; filtrado: boolean; onLimpiar: () => void }) {
+  if (desde.zona) return <SinResultados filtrado={filtrado} radio={desde.radio} onLimpiar={onLimpiar} />
+  return (
+    <div className="buscar__vacio">
+      <h2>Elige tu zona para ver artículos cerca</h2>
+      <p>Mostramos lo que está a máximo 5 km de donde buscas.</p>
+      <ChipZona className="btn" />
+    </div>
+  )
+}
+
+function SinResultados({ filtrado, onLimpiar, radio }: { filtrado: boolean; onLimpiar: () => void; radio: number }) {
   return (
     <div className="buscar__vacio">
       <span aria-hidden>
         <IconSearch />
       </span>
-      <h2>{filtrado ? 'Sin resultados' : 'Aún no hay publicaciones'}</h2>
-      <p>{filtrado ? 'Prueba quitando algún filtro o buscando con otras palabras.' : 'Sé el primero en publicar tu equipo outdoor.'}</p>
+      <h2>{filtrado ? 'Sin resultados' : `No hay artículos a ${radio} km`}</h2>
+      <p>{filtrado ? `Prueba quitando algún filtro o con otras palabras. Buscamos a ${radio} km.` : 'Sé el primero en publicar tu equipo outdoor o mira en otro lugar.'}</p>
       {filtrado ? (
         <button type="button" className="btn" onClick={onLimpiar}>
           Limpiar filtros
@@ -184,6 +177,7 @@ function SinResultados({ filtrado, onLimpiar }: { filtrado: boolean; onLimpiar: 
           Vender un artículo
         </Link>
       )}
+      <BotonExplorar />
       <Link to="/" className="buscar__enlace">
         Volver al inicio
       </Link>
@@ -232,7 +226,7 @@ interface PropsPanel {
   categorias: { slug: string; nombre: string }[]
   activos: number
   cantidad: number
-  ciudadPropia: string | undefined
+  desde: EstadoZona
   cambiar: (parte: Partial<Opciones>) => void
   onLimpiar: () => void
 }
@@ -257,7 +251,7 @@ function FiltrosDeFicha({ filtros: f, facetas, cambiar }: Pick<PropsPanel, 'filt
   )
 }
 
-function PanelFiltros({ abierto, onCerrar, filtros: f, facetas, categorias, activos, cantidad, ciudadPropia, cambiar, onLimpiar }: PropsPanel) {
+function PanelFiltros({ abierto, onCerrar, filtros: f, facetas, categorias, activos, cantidad, desde, cambiar, onLimpiar }: PropsPanel) {
   return (
     <aside className={abierto ? 'buscar__filtros buscar__filtros--abierto' : 'buscar__filtros'} aria-label="Filtros">
       <div className="buscar__filtros-cabeza">
@@ -291,8 +285,15 @@ function PanelFiltros({ abierto, onCerrar, filtros: f, facetas, categorias, acti
 
       <FiltrosDeFicha filtros={f} facetas={facetas} cambiar={cambiar} />
 
-      <Grupo titulo="Ciudad">
-        <SelectorCiudad opciones={facetas?.ciudades ?? []} valor={f.ciudad} propia={ciudadPropia} onCambio={(ciudad) => cambiar({ ciudad })} />
+      <Grupo titulo="Distancia">
+        <ChipZona conRadio={false} />
+        <div className="filtro__fichas">
+          {RADIOS.map((r) => (
+            <button key={r} type="button" className="ficha" aria-pressed={desde.radio === r} onClick={() => elegirRadio(r)}>
+              {r} km
+            </button>
+          ))}
+        </div>
       </Grupo>
 
       <Grupo titulo="Precio (COP)">
@@ -319,7 +320,6 @@ function PanelFiltros({ abierto, onCerrar, filtros: f, facetas, categorias, acti
 
       <div className="filtro filtro--interruptores">
         <Interruptor texto="Acepta ofertas" activo={f.ofertas} onCambio={(v) => cambiar({ ofertas: v })} />
-        <Interruptor texto="Con envío" activo={f.envio} onCambio={(v) => cambiar({ envio: v })} />
       </div>
 
       <div className="buscar__ver">
@@ -332,13 +332,20 @@ function PanelFiltros({ abierto, onCerrar, filtros: f, facetas, categorias, acti
 }
 
 /** Resultados del API paginados; vuelve a la página 1 cuando cambia la búsqueda, un filtro o el orden. */
-function useResultados(busqueda: Busqueda) {
+function useResultados(busqueda: Busqueda, { zona, radio }: EstadoZona) {
   const esWeb = useSyncExternalStore(suscribirWeb, () => window.matchMedia(consultaWeb).matches, () => false)
   const porPagina = esWeb ? POR_PAGINA_WEB : POR_PAGINA_MOVIL
-  const clave = JSON.stringify([busqueda, porPagina])
+  const clave = JSON.stringify([busqueda, porPagina, zona?.lat, zona?.lon, radio])
   const [actual, setActual] = useState({ clave: '', pagina: 0 })
   const pagina = actual.clave === clave ? actual.pagina : 0
-  const carga = useCarga(() => listarPublicaciones({ ...consultaDe(busqueda), pagina: pagina + 1, porPagina }), `${clave}|${pagina}`)
+  const carga = useCarga(
+    // Sin zona no se pide nada.
+    () =>
+      zona
+        ? listarPublicaciones({ ...consultaDe(busqueda), desde: zona, radio, pagina: pagina + 1, porPagina })
+        : Promise.resolve({ items: [], total: 0, pagina: 1, porPagina, facetas: null, correccion: null }),
+    `${clave}|${pagina}`,
+  )
   const total = Math.max(1, Math.ceil((carga.datos?.total ?? 0) / porPagina))
   const panel = useRef<HTMLElement>(null)
   const irAPagina = (n: number) => {
@@ -421,11 +428,12 @@ function FiltrosActivos({ filtros, nombres, cambiar }: { filtros: Opciones; nomb
   )
 }
 
-const etiquetaDe = (a: Tarjeta) => (a.envio ? 'Envío' : a.negociable ? 'Negociable' : undefined)
+const etiquetaDe = (a: Tarjeta) => (a.reservada ? 'Reservado' : a.negociable ? 'Negociable' : undefined)
 
-function textoDeCantidad(cargando: boolean, cantidad: number, ciudad: string) {
+function textoDeCantidad(cargando: boolean, cantidad: number, { zona, radio }: EstadoZona) {
   if (cargando) return 'Buscando…'
-  return `${cantidad} ${cantidad === 1 ? 'resultado' : 'resultados'}${ciudad ? ` en ${ciudad}` : ''}`
+  if (!zona) return 'Falta elegir tu zona'
+  return `${cantidad} ${cantidad === 1 ? 'resultado' : 'resultados'} a ${radio} km de ${zona.nombre}`
 }
 
 /** Cajón de filtros móvil: Escape lo cierra y se bloquea el scroll de fondo mientras está abierto. */
@@ -450,15 +458,13 @@ function useCajon() {
  */
 function useBusqueda() {
   const [params, setParams] = useSearchParams()
-  const { usuario } = useSesion()
-  const ciudadPropia = nombreCiudad(usuario?.ciudad)
   const arbol = useCatalogo().categorias
   const categorias = arbol ?? CATEGORIAS_EJEMPLO
-  const leida = leerBusqueda(params, ciudadPropia)
+  const leida = leerBusqueda(params)
   const valida = categorias.some((c) => c.slug === leida.filtros.categoria)
   const busqueda: Busqueda = valida ? leida : { ...leida, filtros: { ...leida.filtros, categoria: '', subcategoria: '' } }
   const ir = (nueva: Busqueda) => setParams(escribirBusqueda(nueva), { replace: true })
-  return { busqueda, ir, categorias, arbol, ciudadPropia }
+  return { busqueda, ir, categorias, arbol }
 }
 
 /** Cómo se llama lo elegido (para el título y las fichas de filtros puestos). */
@@ -477,10 +483,11 @@ function nombresDe(f: Opciones, categorias: { slug: string; nombre: string }[], 
 
 /** Buscar: filtros a la izquierda (panel con scroll propio) y resultados a la derecha (otro scroll). En móvil, los filtros van en un cajón. */
 export function Buscar() {
-  const { busqueda, ir, categorias, arbol, ciudadPropia } = useBusqueda()
+  const { busqueda, ir, categorias, arbol } = useBusqueda()
+  const desde = useZonaActiva()
   const { q, orden, filtros } = busqueda
   const [cajon, setCajon] = useCajon()
-  const { datos, cargando, fallo, reintentar, porPagina, pagina, total, clave, irAPagina, panel } = useResultados(busqueda)
+  const { datos, cargando, fallo, reintentar, porPagina, pagina, total, clave, irAPagina, panel } = useResultados(busqueda, desde)
   const facetas = useUltimasFacetas(datos?.facetas)
   const resultados = datos?.items ?? []
   const cantidad = datos?.total ?? 0
@@ -505,7 +512,7 @@ export function Buscar() {
         categorias={categorias}
         activos={activos}
         cantidad={cantidad}
-        ciudadPropia={ciudadPropia}
+        desde={desde}
         cambiar={cambiar}
         onLimpiar={limpiar}
       />
@@ -516,7 +523,7 @@ export function Buscar() {
 
         <CabezaResultados
           titulo={q || nombreSub || nombreCategoria || 'Todo el equipo'}
-          texto={textoDeCantidad(cargando, cantidad, filtros.ciudad)}
+          texto={textoDeCantidad(cargando, cantidad, desde)}
           q={q}
           activos={activos}
           orden={orden}
@@ -525,6 +532,8 @@ export function Buscar() {
         />
 
         {datos?.correccion && <Correccion escrito={q} corregido={datos.correccion} onUsar={() => ir({ ...busqueda, q: datos.correccion ?? q })} />}
+
+        <AvisoExplorando />
 
         <FiltrosActivos filtros={filtros} nombres={nombres} cambiar={cambiarFiltros} />
 
@@ -549,7 +558,9 @@ export function Buscar() {
           </>
         )}
 
-        {datos && resultados.length === 0 && <SinResultados filtrado={Boolean(activos || q)} onLimpiar={limpiar} />}
+        {datos && resultados.length === 0 && (
+          <NadaQueVer desde={desde} filtrado={Boolean(activos || q)} onLimpiar={limpiar} />
+        )}
       </section>
     </div>
   )

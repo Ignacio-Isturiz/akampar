@@ -53,6 +53,7 @@ export const categoriaDeSlug = (slug = '') => (Object.hasOwn(ALIAS, slug) ? ALIA
 export const ORDENES: { valor: Orden; texto: string }[] = [
   { valor: 'relevantes', texto: 'Más relevantes' },
   { valor: 'recientes', texto: 'Más recientes' },
+  { valor: 'cercanos', texto: 'Más cercanos' },
   { valor: 'menor', texto: 'Menor precio' },
   { valor: 'mayor', texto: 'Mayor precio' },
 ]
@@ -68,13 +69,10 @@ export type Opciones = {
   categoria: string
   /** Slug de la subcategoría (solo con categoría) */
   subcategoria: string
-  /** Nombre de la ciudad tal como está en las publicaciones; vacío = toda Colombia */
-  ciudad: string
   colores: string[]
   /** Datos de la ficha por clave (marca, talla…), con los valores que da la faceta */
   atributos: Record<string, string[]>
   ofertas: boolean
-  envio: boolean
 }
 
 export const FILTROS_VACIOS: Opciones = {
@@ -83,11 +81,9 @@ export const FILTROS_VACIOS: Opciones = {
   estados: [],
   categoria: '',
   subcategoria: '',
-  ciudad: '',
   colores: [],
   atributos: {},
   ofertas: false,
-  envio: false,
 }
 
 /** Cuántos grupos de filtros están activos (para el botón «Filtros» del móvil). */
@@ -97,11 +93,9 @@ export function contarActivos(f: Opciones): number {
     (f.estados.length ? 1 : 0) +
     (f.categoria ? 1 : 0) +
     (f.subcategoria ? 1 : 0) +
-    (f.ciudad ? 1 : 0) +
     (f.colores.length ? 1 : 0) +
     Object.values(f.atributos).filter((v) => v.length).length +
-    (f.ofertas ? 1 : 0) +
-    (f.envio ? 1 : 0)
+    (f.ofertas ? 1 : 0)
   )
 }
 
@@ -129,12 +123,13 @@ function atributosDe(params: URLSearchParams): Record<string, string[]> {
 export type Busqueda = { q: string; orden: Orden; filtros: Opciones }
 
 /**
- * Lee la búsqueda de la dirección. `ciudadPropia` atiende los enlaces viejos `?cerca=1` («Cerca de ti»).
- * Sin orden elegido: «relevantes» si hay texto, «recientes» si no.
+ * Lee la búsqueda de la dirección. Sin orden elegido: «relevantes» si hay texto, «recientes» si no.
+ * El lugar no va en la dirección (es de cada persona); los enlaces viejos con `?ciudad=` se ignoran y
+ * `?cerca=1` pide los más cercanos primero.
  */
-export function leerBusqueda(params: URLSearchParams, ciudadPropia?: string): Busqueda {
+export function leerBusqueda(params: URLSearchParams): Busqueda {
   const q = (params.get('q') ?? '').slice(0, 80)
-  const pedido = params.get('orden')
+  const pedido = params.get('cerca') === '1' ? 'cercanos' : params.get('orden')
   const orden = ordenesPara(q).find((o) => o.valor === pedido)?.valor ?? (q.trim() ? 'relevantes' : 'recientes')
   const categoria = categoriaDeSlug(params.get('categoria') ?? '')
   const filtros: Opciones = {
@@ -143,11 +138,9 @@ export function leerBusqueda(params: URLSearchParams, ciudadPropia?: string): Bu
     estados: lista(params.get('estados')).filter((e) => (ESTADOS as readonly string[]).includes(e)),
     categoria,
     subcategoria: categoria ? (params.get('subcategoria') ?? '') : '',
-    ciudad: params.get('ciudad') ?? (params.get('cerca') === '1' && ciudadPropia ? ciudadPropia : ''),
     colores: lista(params.get('colores')).filter((c) => COLORES.some((p) => p.nombre === c)),
     atributos: atributosDe(params),
     ofertas: params.get('ofertas') === '1',
-    envio: params.get('envio') === '1',
   }
   return { q, orden, filtros }
 }
@@ -161,11 +154,9 @@ export function escribirBusqueda({ q, orden, filtros: f }: Busqueda): URLSearchP
   if (f.min !== null) p.set('min', String(f.min))
   if (f.max !== null) p.set('max', String(f.max))
   if (f.estados.length) p.set('estados', f.estados.join(','))
-  if (f.ciudad) p.set('ciudad', f.ciudad)
   if (f.colores.length) p.set('colores', f.colores.join(','))
   for (const [clave, valores] of Object.entries(f.atributos)) if (valores.length) p.append('atr', `${clave}:${valores.join('|')}`)
   if (f.ofertas) p.set('ofertas', '1')
-  if (f.envio) p.set('envio', '1')
   const porDefecto = q.trim() ? 'relevantes' : 'recientes'
   if (orden !== porDefecto) p.set('orden', orden)
   return p
@@ -180,9 +171,7 @@ export function consultaDe({ q, orden, filtros: f }: Busqueda): Consulta {
     min: f.min,
     max: f.max,
     estados: f.estados,
-    envio: f.envio,
     ofertas: f.ofertas,
-    ciudad: f.ciudad,
     colores: f.colores,
     atributos: f.atributos,
     orden,
@@ -222,10 +211,8 @@ export function fichasActivas(f: Opciones, nombres: (grupo: string, valor: strin
       })),
     ),
     ...f.colores.map((c) => ({ id: `color:${c}`, texto: c, quitar: (o: Opciones) => ({ ...o, colores: sin(o.colores, c) }) })),
-    ...(f.ciudad ? [{ id: 'ciudad', texto: f.ciudad, quitar: (o: Opciones) => ({ ...o, ciudad: '' }) }] : []),
     ...fichasDePrecio(f),
     ...f.estados.map((e) => ({ id: `estado:${e}`, texto: e, quitar: (o: Opciones) => ({ ...o, estados: sin(o.estados, e) }) })),
     ...(f.ofertas ? [{ id: 'ofertas', texto: 'Acepta ofertas', quitar: (o: Opciones) => ({ ...o, ofertas: false }) }] : []),
-    ...(f.envio ? [{ id: 'envio', texto: 'Con envío', quitar: (o: Opciones) => ({ ...o, envio: false }) }] : []),
   ]
 }

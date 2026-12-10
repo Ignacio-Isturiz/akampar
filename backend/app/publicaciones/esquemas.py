@@ -10,9 +10,10 @@ from app.identidad.esquemas import Esquema
 # Las fotos se firman igual en publicaciones y en el perfil.
 from app.identidad.esquemas import FirmaFoto as FirmaFoto
 from app.identidad.esquemas import FotoFirmada as FotoFirmada
+from app.ubicacion.esquemas import UbicacionExacta, Zona
+from app.ubicacion.zona import RADIO_MAXIMO_KM
 
 Estado = Literal["Como nuevo", "Buen estado", "Usado", "Para reparar"]
-Entrega = Literal["persona", "envio", "ambas"]
 Situacion = Literal["revision", "activa", "pausada", "vendida", "oculta", "rechazada"]
 # Paleta fija del filtro de color. Mismos valores que `COLORES` en `frontend/src/data/busqueda.ts`.
 Color = Literal[
@@ -59,10 +60,9 @@ class PublicacionNueva(Esquema):
     precio: Annotated[int, Field(ge=1, le=MAX_PRECIO)]
     acepta_ofertas: bool
     precio_minimo: Annotated[int, Field(ge=0, le=MAX_PRECIO)] = 0
-    entrega: Entrega
     color: Color | None = None
-    # Nombre de la ciudad tal como la muestra la app; sin él se usa la del perfil.
-    ciudad: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)] | None = None
+    # Dónde está el artículo. Obligatoria al publicar; al editar, sin ella se conserva la que tenía.
+    ubicacion: UbicacionExacta | None = None
     fotos: Annotated[list[str], Field(min_length=1, max_length=MAX_FOTOS)]
     # Producto recortado de la foto principal (WebP transparente, opcional); solo se usa en las tarjetas.
     recorte: str | None = None
@@ -79,10 +79,10 @@ class CambioSituacion(Esquema):
 
 
 # Mismos valores que `MOTIVOS_REPORTE` en `frontend/src/lib/publicaciones.ts` (caben en String(20)).
-MotivoReporte = Literal["fraude", "prohibido", "falsificado", "enganoso", "ofensivo", "spam", "otro"]
+MotivoReporte = Literal["fraude", "prohibido", "falsificado", "enganoso", "ubicacion", "ofensivo", "spam", "otro"]
 
 
-MotivoReporteUsuario = Literal["acoso", "estafa", "suplantacion", "ofensivo", "spam", "otro"]
+MotivoReporteUsuario = Literal["acoso", "estafa", "suplantacion", "lugar_inseguro", "ofensivo", "spam", "otro"]
 
 # Texto libre opcional de quien reporta. Vacío cuenta como «sin detalle».
 DetalleReporte = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
@@ -98,7 +98,9 @@ class NuevoReporteUsuario(Esquema):
     detalle: DetalleReporte = None
 
 
-Orden = Literal["relevantes", "recientes", "menor", "mayor"]
+Orden = Literal["relevantes", "recientes", "cercanos", "menor", "mayor"]
+# Kilómetros alrededor de la zona de quien busca (que viaja en una cabecera, no en la URL).
+Radio = Annotated[int, Field(ge=1, le=RADIO_MAXIMO_KM)]
 
 
 class FiltroPublicaciones(Esquema):
@@ -108,15 +110,15 @@ class FiltroPublicaciones(Esquema):
     min: Annotated[int, Field(ge=0, le=MAX_PRECIO)] | None = None
     max: Annotated[int, Field(ge=0, le=MAX_PRECIO)] | None = None
     estados: Annotated[str, Field(max_length=80)] = ""  # separados por comas
-    envio: bool = False
     ofertas: bool = False
     ciudad: Annotated[str, Field(max_length=80)] = ""
     colores: Annotated[str, Field(max_length=200)] = ""  # separados por comas
     # Datos de la ficha: «clave:valor1,valor2» (valores en forma normal, como los da la faceta).
     atr: Annotated[list[Annotated[str, Field(max_length=300)]], Field(max_length=10)] = []
     ids: Annotated[str, Field(max_length=2000)] = ""  # separados por comas (favoritos)
-    # «relevantes» sin texto buscado equivale a «recientes».
+    # «relevantes» sin texto buscado equivale a «recientes»; «cercanos» sin zona, también.
     orden: Orden = "recientes"
+    radio: Radio = RADIO_MAXIMO_KM
     pagina: Annotated[int, Field(ge=1, le=100_000)] = 1
     por_pagina: Annotated[int, Field(ge=1, le=48)] = 24
     # Pide además los conteos de cada filtro (la pantalla Buscar); el Inicio y Favoritos no los necesitan.
@@ -129,11 +131,13 @@ class Tarjeta(Esquema):
     precio: int
     estado: str
     ciudad: str
+    barrio: str | None = None
+    zona: Zona | None = None  # aproximada: nunca el punto exacto
     foto: str | None
     recorte: str | None = None
     tono: Literal["verde", "naranja"] = "verde"
     negociable: bool
-    envio: bool
+    reservada: bool = False  # tiene un acuerdo en plazo: no recibe ofertas
     creada_en: datetime
 
 
@@ -155,7 +159,6 @@ class Detalle(Tarjeta):
     subcategoria: Referencia | None
     fotos: list[str]
     ficha: list[tuple[str, str]]
-    entrega: Entrega
     vendedor: Vendedor
 
 
@@ -196,9 +199,9 @@ class Editable(Esquema):
     precio: int
     acepta_ofertas: bool
     precio_minimo: int
-    entrega: Entrega
     color: str | None
     ciudad: str
+    ubicacion: UbicacionExacta | None
     fotos: list[FotoEditable]
     recorte: str | None
 
@@ -237,6 +240,7 @@ class PaginaPublicaciones(Esquema):
 
 class PedidoSugerencias(Esquema):
     q: Annotated[str, Field(max_length=80)] = ""
+    radio: Radio = RADIO_MAXIMO_KM
 
 
 class CategoriaSugerida(Esquema):
@@ -384,9 +388,19 @@ class ReportePanel(Esquema):
     resuelto_en: datetime | None
     resolucion: str | None
     publicacion: PublicacionReportada | None
+    # Se reportó desde un chat y el equipo puede leerlo.
+    con_conversacion: bool = False
     reportante: Persona | None
     # El dueño de la publicación o la persona reportada.
     vendedor: Persona
+
+
+class MensajeReportado(Esquema):
+    """Un renglón del chat que acompaña a un reporte. Sin autor: es un aviso del sistema."""
+
+    autor: str | None
+    texto: str
+    creado_en: datetime
 
 
 class PaginaReportes(Esquema):
@@ -417,6 +431,7 @@ class PendienteRevision(Esquema):
     categoria: str  # «Ciclismo › Bicicletas»
     ficha: list[tuple[str, str]]
     fotos: list[str]
+    recorte: str | None = None  # la imagen que sale en las tarjetas; si falta, es la primera foto
     vendedor: Vendedor
     enviada_en: datetime
     es_edicion: bool  # ya se había aprobado antes

@@ -5,7 +5,7 @@ import { cambiarSituacion, eliminarPublicacion, mensajeDeError } from '../lib/pu
 import { useAlternarFavorito } from '../hooks/useAlternarFavorito'
 import { IconChat, IconDots, IconHeart, IconPause, IconShare } from './Icons'
 
-type Props = { id: string; titulo: string }
+type Props = { id: string; titulo: string; negociable: boolean; reservada: boolean }
 
 const AVISO_COMPARTIR = { copiado: 'Enlace copiado', fallo: 'No pudimos compartir el enlace' } as const
 
@@ -13,7 +13,7 @@ const AVISO_COMPARTIR = { copiado: 'Enlace copiado', fallo: 'No pudimos comparti
  * Lo que puede hacer quien mira una publicación ajena. En el teléfono los dos botones principales
  * quedan fijos abajo; Guardar y Compartir siguen en la tarjeta.
  */
-export function AccionesComprador({ id, titulo }: Props) {
+export function AccionesComprador({ id, titulo, negociable, reservada }: Props) {
   const favorito = useAlternarFavorito(id)
   const [aviso, setAviso] = useState('')
 
@@ -32,14 +32,17 @@ export function AccionesComprador({ id, titulo }: Props) {
   return (
     <section className="detalle__tarjeta detalle__gestion" aria-label="Acciones">
       <div className="detalle__botones">
-        <Link to="/chat" className="btn">
+        <Link to={`/chat/nuevo/${id}`} className="btn">
           <IconChat />
           Contactar vendedor
         </Link>
-        <Link to={`/publicacion/${id}/oferta`} className="btn btn--contorno">
-          Hacer una oferta
-        </Link>
+        {negociable && !reservada && (
+          <Link to={`/publicacion/${id}/oferta`} className="btn btn--contorno">
+            Hacer una oferta
+          </Link>
+        )}
       </div>
+      {reservada && <p className="detalle__reservada">Reservado: hay un acuerdo en curso. Puedes escribir, pero no ofertar.</p>}
       <div className="detalle__secundarias">
         <button type="button" className="detalle__enlace" aria-pressed={favorito.activo} onClick={favorito.onClick}>
           <IconHeart />

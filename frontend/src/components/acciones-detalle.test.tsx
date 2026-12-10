@@ -39,27 +39,36 @@ afterEach(cleanup)
 
 describe('AccionesComprador', () => {
   it('lleva al chat y a la oferta', () => {
-    montar(<AccionesComprador id="p1" titulo="Mouse" />)
-    expect(screen.getByRole('link', { name: 'Contactar vendedor' }).getAttribute('href')).toBe('/chat')
+    montar(<AccionesComprador id="p1" titulo="Mouse" negociable reservada={false} />)
+    expect(screen.getByRole('link', { name: 'Contactar vendedor' }).getAttribute('href')).toBe('/chat/nuevo/p1')
     expect(screen.getByRole('link', { name: 'Hacer una oferta' }).getAttribute('href')).toBe('/publicacion/p1/oferta')
+  })
+
+  it('sin ofertas si está reservada o el precio es fijo', () => {
+    montar(<AccionesComprador id="p1" titulo="Mouse" negociable reservada />)
+    expect(screen.queryByRole('link', { name: 'Hacer una oferta' })).toBeNull()
+    expect(screen.getByText(/Reservado: hay un acuerdo en curso/)).toBeTruthy()
+    cleanup()
+    montar(<AccionesComprador id="p1" titulo="Mouse" negociable={false} reservada={false} />)
+    expect(screen.queryByRole('link', { name: 'Hacer una oferta' })).toBeNull()
   })
 
   it('guarda en favoritos y, sin sesión, manda a ingresar', () => {
     alternar.mockReturnValue(false)
-    montar(<AccionesComprador id="p1" titulo="Mouse" />)
+    montar(<AccionesComprador id="p1" titulo="Mouse" negociable reservada={false} />)
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(alternar).toHaveBeenCalledWith('p1')
     expect(screen.getByText('Pantalla de ingreso')).toBeTruthy()
   })
 
   it('muestra «Guardado» si ya está en favoritos', () => {
-    montar(<AccionesComprador id="p1" titulo="Mouse" />, true)
+    montar(<AccionesComprador id="p1" titulo="Mouse" negociable reservada={false} />, true)
     expect(screen.getByRole('button', { name: 'Guardado' }).getAttribute('aria-pressed')).toBe('true')
   })
 
   it('comparte el enlace público y avisa cuando lo copia', async () => {
     compartir.mockResolvedValue('copiado')
-    montar(<AccionesComprador id="p1" titulo="Mouse" />)
+    montar(<AccionesComprador id="p1" titulo="Mouse" negociable reservada={false} />)
     fireEvent.click(screen.getByRole('button', { name: 'Compartir' }))
     expect(await screen.findByText('Enlace copiado')).toBeTruthy()
     expect(compartir).toHaveBeenCalledWith('Mouse', 'https://app/publicacion/p1')
@@ -69,7 +78,7 @@ describe('AccionesComprador', () => {
 
   it('no avisa nada si se compartió con la hoja nativa', async () => {
     compartir.mockResolvedValue('compartido')
-    montar(<AccionesComprador id="p1" titulo="Mouse" />)
+    montar(<AccionesComprador id="p1" titulo="Mouse" negociable reservada={false} />)
     fireEvent.click(screen.getByRole('button', { name: 'Compartir' }))
     await waitFor(() => expect(compartir).toHaveBeenCalled())
     expect(screen.getByRole('status').textContent).toBe('')

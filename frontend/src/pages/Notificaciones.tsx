@@ -16,6 +16,7 @@ const ICONOS: Record<TipoAviso, typeof IconBell> = {
   moderacion: IconShield,
   reporte: IconTag,
   cuenta: IconUser,
+  oferta: IconTag,
 }
 
 /** Notificaciones: revisión de publicaciones, avisos del equipo y de la cuenta, agrupadas por fecha. */

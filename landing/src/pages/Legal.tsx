@@ -6,7 +6,7 @@ import { SimplePage } from './SimplePage'
 // IMPORTANTE: deben revisarse con asesoría legal y completarse con la razón social y el NIT
 // antes del lanzamiento, y actualizarse cada vez que la app recoja un dato nuevo.
 
-export const ACTUALIZADO = '9 de diciembre de 2026'
+export const ACTUALIZADO = '10 de diciembre de 2026'
 
 const Correo = () => <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
 
@@ -38,14 +38,35 @@ export function Privacidad() {
           frenar intentos de acceso abusivos; estas últimas se borran en pocos días.
         </li>
         <li>
-          <strong>Publicaciones:</strong> fotos, descripción, precio, estado del artículo y la zona aproximada de entrega.
+          <strong>Publicaciones:</strong> fotos, descripción, precio, estado del artículo y dónde está (ver «Ubicación»).
         </li>
         <li>
-          <strong>Mensajes y ofertas:</strong> el contenido del chat con otros usuarios, ofertas y contraofertas.
+          <strong>Mensajes y ofertas:</strong> el contenido del chat con otros usuarios, ofertas y contraofertas, los
+          acuerdos de entrega y a quién bloqueaste. El chat lo ven solo sus dos participantes; si alguno lo reporta, el
+          equipo de Akampar puede leerlo para resolver el reporte, y cada lectura queda registrada.
         </li>
         <li>
-          <strong>Ubicación aproximada:</strong> solo si la autorizas, para mostrarte artículos cerca. Nunca mostramos
-          tu ubicación exacta a otros usuarios.
+          <strong>Cámara:</strong> solo cuando tocas «Tomar foto» o «Recibir: escanear código». Al escanear el código
+          de entrega no se toma ni se guarda ninguna imagen; si prefieres no dar el permiso, puedes escribir el código.
+        </li>
+        <li>
+          <strong>Ubicación para buscar:</strong> si la autorizas, o si eliges una ciudad o barrio, la usamos para
+          mostrarte lo que está a máximo 5 km. Tu zona se guarda en tu dispositivo y viaja con cada búsqueda; no la
+          guardamos en nuestros servidores ni armamos un historial. Solo se consulta con la app abierta, nunca en segundo
+          plano, y la app funciona sin el permiso.
+        </li>
+        <li>
+          <strong>Ubicación de lo que publicas:</strong> el punto exacto que marcas en el mapa y su barrio, municipio y
+          departamento. El punto exacto lo ves solo tú; las demás personas ven el barrio, una zona aproximada (un círculo
+          de cerca de 700 metros en ciudad y 2 kilómetros fuera de ella) y la distancia aproximada.
+        </li>
+        <li>
+          <strong>Puntos de encuentro:</strong> el lugar y la hora que propones o aceptas en un chat. Los ven solo sus
+          dos participantes.
+        </li>
+        <li>
+          <strong>Cómo nos conociste:</strong> si respondes la pregunta al abrir la app por primera vez, guardamos la
+          opción elegida y el tipo de dispositivo, sin vincularlos a tu cuenta ni a tu persona. Responder es opcional.
         </li>
         <li>
           <strong>Notificaciones:</strong> los avisos que te enviamos sobre tus publicaciones y tu cuenta y si los leíste.
@@ -79,10 +100,21 @@ export function Privacidad() {
         obligan a proteger tus datos. Las fotos de tus publicaciones se guardan en Cloudflare y la foto principal se envía a poof.bg para recortar su fondo (no la conservan para otros fines). Si aceptas «Autocompletar con inteligencia artificial» al publicar, la foto principal de cada publicación se envía a Groq, que la analiza solo para proponerte el título, la descripción y la categoría; no se envía nada si no lo aceptas, puedes desactivarlo cuando quieras y puedes editar todo lo que se proponga. Si activas las notificaciones en tu navegador, viajan cifradas por el servicio de notificaciones de ese navegador (Google, Apple, Mozilla o Microsoft). Los correos de verificación se envían a través de Google (Gmail), cuyos
         servidores pueden estar fuera de Colombia. Podemos entregar datos a autoridades cuando la ley lo exija.
       </p>
+      <p>
+        <strong>Mapas:</strong> las imágenes del mapa las descarga tu dispositivo de OpenStreetMap, que recibe tu
+        dirección IP y la zona que estás viendo. Para buscar una dirección o saber el nombre de un lugar, nuestro servidor
+        consulta el servicio Nominatim de OpenStreetMap con el texto o el punto, sin decirle quién eres. Si tocas «Cómo
+        llegar», se abre Google Maps o Apple Maps con el lugar del encuentro, bajo sus propias políticas.
+      </p>
 
       <h2>5. Cuánto tiempo los guardamos</h2>
       <p>
-        Mientras tengas tu cuenta activa. Si la eliminas, borramos tu perfil, publicaciones, fotos, mensajes y reseñas en
+        El punto exacto de un artículo se reemplaza por su zona aproximada en cuanto lo marcas como vendido, y se borra
+        si eliminas la publicación. Tu zona de búsqueda la borras desde <strong>Ajustes → Ubicación y privacidad</strong>{' '}
+        o al cerrar sesión.
+      </p>
+      <p>
+        Lo demás, mientras tengas tu cuenta activa. Si la eliminas, borramos tu perfil, publicaciones, fotos, mensajes y reseñas en
         un plazo máximo de 30 días, salvo los datos que debamos conservar por obligación legal (por ejemplo, contable),
         que se guardan bloqueados solo por el tiempo exigido.
       </p>
@@ -151,9 +183,22 @@ export function Terminos() {
 
       <h2>4. Negociación, pago y entrega</h2>
       <p>
-        Compradores y vendedores acuerdan el precio, la forma de pago y la entrega (en persona o por envío) dentro del
-        chat. Para encuentros en persona, elige lugares públicos y concurridos y revisa el artículo antes de pagar.
+        Compradores y vendedores acuerdan el precio, la forma de pago y la entrega (siempre en persona) dentro del
+        chat. Akampar no recibe ni retiene el dinero. Para encuentros en persona, elige lugares públicos y concurridos y
+        revisa el artículo antes de pagar.
       </p>
+      <ul>
+        <li>Una oferta sin respuesta vence a las 48 horas. No puede superar el precio publicado.</li>
+        <li>
+          Al aceptarse una oferta, el artículo queda reservado 24 horas para esa persona. Si en ese plazo no se confirma
+          la entrega, el acuerdo se cancela y habrá que ofertar de nuevo. Cualquiera de las dos partes puede cancelarlo.
+        </li>
+        <li>
+          La entrega se confirma en persona: quien vende muestra un código QR y quien compra lo escanea (o escribe su
+          número) después de revisar el artículo. Al confirmarla, la publicación queda como vendida. No muestres ni
+          pidas el código antes de verse.
+        </li>
+      </ul>
 
       <h2>5. Convivencia: tolerancia cero</h2>
       <p>

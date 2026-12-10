@@ -19,6 +19,8 @@ from app.core.texto import VACIAS, a_slug, plano, raiz, terminos
 from app.identidad.modelos import Usuario
 from app.publicaciones import esquemas
 from app.publicaciones.modelos import Foto, Publicacion, ValorPublicacion
+from app.ubicacion import servicio as ubicaciones
+from app.ubicacion.cabecera import Desde
 
 COLORES: tuple[str, ...] = esquemas.Color.__args__
 MAX_OPCIONES = 30
@@ -147,8 +149,6 @@ def _condiciones_de_oferta(f: esquemas.FiltroPublicaciones) -> list:
         condiciones.append(Publicacion.precio <= f.max)
     if estados := _lista(f.estados):
         condiciones.append(Publicacion.estado.in_(estados))
-    if f.envio:
-        condiciones.append(Publicacion.entrega.in_(("envio", "ambas")))
     if f.ofertas:
         condiciones.append(Publicacion.acepta_ofertas)
     if ids := _lista(f.ids):
@@ -171,11 +171,14 @@ def grupos_de_condiciones(
     buscados: list[str],
     categorias: list[tuple[str, str]],
     ciudades: list[str] | None = None,
+    desde: Desde = None,
 ) -> dict[str, list]:
     """Condiciones por filtro. Cada conteo deja fuera las de su propio filtro (así se ven las alternativas)."""
     grupos = {
         "texto": [_condicion_termino(t, categorias) for t in buscados],
         "oferta": _condiciones_de_oferta(f),
+        # Los favoritos (por id) se ven estén donde estén.
+        "zona": [ubicaciones.a_menos_de(*desde, f.radio)] if desde and not f.ids else [],
         "categoria": [_por_slug(Publicacion.categoria_id, f.categoria)] if f.categoria else [],
         "subcategoria": [_por_slug(Publicacion.subcategoria_id, f.subcategoria)] if f.subcategoria else [],
         "ciudad": [Publicacion.ciudad.in_(ciudades or [])] if f.ciudad else [],
@@ -201,7 +204,9 @@ def _puntos(termino: str, categorias: list[tuple[str, str]]):
     return case(*casos, else_=1)
 
 
-def _orden(orden: str, buscados: list[str], categorias: list[tuple[str, str]]) -> list:
+def _orden(orden: str, buscados: list[str], categorias: list[tuple[str, str]], desde: Desde = None) -> list:
+    if orden == "cercanos" and desde:
+        return [ubicaciones.orden_por_cercania(*desde).asc().nulls_last(), Publicacion.creada_en.desc()]
     if orden == "menor":
         return [Publicacion.precio.asc()]
     if orden == "mayor":
@@ -225,21 +230,21 @@ def _contar(db: Session, grupos: dict[str, list]) -> int:
     return db.scalar(select(func.count()).select_from(consulta.subquery()))
 
 
-def buscar(db: Session, f: esquemas.FiltroPublicaciones) -> Resultado:
+def buscar(db: Session, f: esquemas.FiltroPublicaciones, desde: Desde = None) -> Resultado:
     buscados = terminos(f.q)
     categorias = _nombres_de_categorias(db) if buscados else []
     ciudades = ciudades_iguales(db, f.ciudad) if f.ciudad else []
-    grupos = grupos_de_condiciones(f, buscados, categorias, ciudades)
+    grupos = grupos_de_condiciones(f, buscados, categorias, ciudades, desde)
     total, correccion = _contar(db, grupos), None
     # Sin resultados por un error de tecleo: se busca lo más parecido y se avisa.
     if not total and buscados and (correccion := corregir(db, f.q)):
         buscados = terminos(correccion)
-        grupos = grupos_de_condiciones(f, buscados, categorias, ciudades)
+        grupos = grupos_de_condiciones(f, buscados, categorias, ciudades, desde)
         total = _contar(db, grupos)
     consulta = (
         _visibles(select(Publicacion))
         .where(*_todas(grupos))
-        .order_by(*_orden(f.orden, buscados, categorias), Publicacion.id)
+        .order_by(*_orden(f.orden, buscados, categorias, desde), Publicacion.id)
         .offset((f.pagina - 1) * f.por_pagina)
         .limit(f.por_pagina)
     )
@@ -387,9 +392,11 @@ def _categorias_sugeridas(db: Session, buscados: list[str]) -> list[esquemas.Cat
     return halladas[:MAX_PUBLICACIONES_SUGERIDAS]
 
 
-def _publicaciones_sugeridas(db: Session, buscados: list[str]) -> list[esquemas.PublicacionSugerida]:
+def _publicaciones_sugeridas(
+    db: Session, buscados: list[str], radio: int, desde: Desde
+) -> list[esquemas.PublicacionSugerida]:
     categorias = _nombres_de_categorias(db)
-    grupos = grupos_de_condiciones(esquemas.FiltroPublicaciones(), buscados, categorias)
+    grupos = grupos_de_condiciones(esquemas.FiltroPublicaciones(radio=radio), buscados, categorias, desde=desde)
     filas = list(
         db.scalars(
             _visibles(select(Publicacion))
@@ -413,17 +420,17 @@ def _publicaciones_sugeridas(db: Session, buscados: list[str]) -> list[esquemas.
     ]
 
 
-def sugerencias(db: Session, q: str) -> esquemas.Sugerencias:
-    texto = plano(q)
+def sugerencias(db: Session, pedido: esquemas.PedidoSugerencias, desde: Desde = None) -> esquemas.Sugerencias:
+    texto = plano(pedido.q)
     if len(texto) < 2:
         return esquemas.Sugerencias(busquedas=[], categorias=[], publicaciones=[])
     vocab = vocabulario(db)
     buscados = terminos(texto)
-    publicaciones = _publicaciones_sugeridas(db, buscados)
+    publicaciones = _publicaciones_sugeridas(db, buscados, pedido.radio, desde)
     correccion = None
     if not publicaciones and (correccion := corregir(db, texto)):
         buscados = terminos(correccion)
-        publicaciones = _publicaciones_sugeridas(db, buscados)
+        publicaciones = _publicaciones_sugeridas(db, buscados, pedido.radio, desde)
     return esquemas.Sugerencias(
         busquedas=[b for b in _completar(vocab, correccion or texto) if b != texto],
         categorias=_categorias_sugeridas(db, buscados),

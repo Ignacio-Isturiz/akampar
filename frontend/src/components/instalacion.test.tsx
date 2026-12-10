@@ -4,6 +4,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as inst from '../lib/instalacion'
 import { Bienvenida } from './Bienvenida'
 import { OfertaInstalar } from './OfertaInstalar'
+import { ErrorPosicion } from '../lib/posicion'
+
+const { ubicarme, nombrarPunto, enviarOrigen } = vi.hoisted(() => ({
+  ubicarme: vi.fn(),
+  nombrarPunto: vi.fn(),
+  enviarOrigen: vi.fn(),
+}))
+vi.mock('../lib/posicion', async (real) => ({ ...(await real<typeof import('../lib/posicion')>()), ubicarme }))
+vi.mock('../lib/ubicacion', () => ({ nombrarPunto }))
+vi.mock('../lib/origen', async (real) => ({ ...(await real<typeof import('../lib/origen')>()), enviarOrigen }))
 
 beforeEach(() => {
   inst._reiniciar()
@@ -22,33 +32,51 @@ describe('Bienvenida', () => {
     expect(container.innerHTML).toBe('')
   })
 
-  it('recorre las tres pantallas y no vuelve a salir', () => {
+  it('presenta la app, pide la ubicación, pregunta de dónde llegó y no vuelve a salir', async () => {
     instalada()
     Element.prototype.scrollTo = vi.fn()
+    ubicarme.mockResolvedValue({ lat: 6.245, lon: -75.59, precisionM: 100 })
+    nombrarPunto.mockResolvedValue({ barrio: 'Laureles', municipio: 'Medellín' })
+    enviarOrigen.mockResolvedValue(undefined)
     const { unmount } = render(<Bienvenida />)
-    expect(screen.getByRole('heading', { name: 'Encuentra equipo cerca de ti' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
     fireEvent.click(screen.getByRole('button', { name: 'Empezar' }))
+    expect(ubicarme).not.toHaveBeenCalled() // el permiso solo se pide al tocar «Continuar»
+    expect(screen.queryByRole('button', { name: /Saltar|Omitir|Ahora no/ })).toBeNull()
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Continuar' })))
+    expect(screen.getByText('Estás cerca de: Laureles, Medellín')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir' }))
+    fireEvent.click(screen.getByRole('button', { name: 'TikTok' }))
+    expect(enviarOrigen).toHaveBeenCalledWith('tiktok')
     expect(screen.queryByRole('dialog')).toBeNull()
     unmount()
     const otra = render(<Bienvenida />)
     expect(otra.container.innerHTML).toBe('')
   })
 
-  it('se puede saltar con el botón o con Escape, y lleva el foco al diálogo', () => {
+  it('si niega el permiso elige ciudad, y la pregunta se puede omitir', async () => {
+    instalada()
+    ubicarme.mockRejectedValue(new ErrorPosicion('negado'))
+    render(<Bienvenida />)
+    fireEvent.click(screen.getByRole('button', { name: 'Saltar' }))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Continuar' })))
+    expect(screen.getByText('Sin problema: elige tu ciudad.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Medellín' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Omitir' }))
+    expect(inst.debeVerBienvenida()).toBe(false)
+    expect(document.body.style.overflow).toBe('')
+  })
+
+  it('Escape salta la presentación pero no la ubicación, y el foco queda en el diálogo', () => {
     instalada()
     const { unmount } = render(<Bienvenida />)
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Siguiente' }))
     expect(document.body.style.overflow).toBe('hidden')
-    fireEvent.click(screen.getByRole('button', { name: 'Saltar' }))
-    expect(inst.debeVerBienvenida()).toBe(false)
-    expect(document.body.style.overflow).toBe('')
-    unmount()
-    localStorage.clear()
-    render(<Bienvenida />)
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
-    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeTruthy()
+    unmount()
   })
 })
 

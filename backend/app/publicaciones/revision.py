@@ -23,18 +23,23 @@ from app.publicaciones.modelos import Foto, Publicacion
 
 def pendientes(db: Session, pagina: int, por_pagina: int) -> esquemas.PaginaRevision:
     """La cola, de la que más lleva esperando a la más reciente."""
-    donde = Publicacion.situacion == "revision"
+    donde = (Publicacion.situacion == "revision", Usuario.suspendido_en.is_(None))
     consulta = (
         select(Publicacion, Usuario)
         .join(Usuario, Usuario.id == Publicacion.vendedor_id)
-        .where(donde)
+        .where(*donde)
         .order_by(Publicacion.enviada_revision_en, Publicacion.id)
         .offset((pagina - 1) * por_pagina)
         .limit(por_pagina)
     )
     return esquemas.PaginaRevision(
         items=[_pendiente(db, p, u) for p, u in db.execute(consulta)],
-        total=db.scalar(select(func.count()).select_from(Publicacion).where(donde)),
+        total=db.scalar(
+            select(func.count())
+            .select_from(Publicacion)
+            .join(Usuario, Usuario.id == Publicacion.vendedor_id)
+            .where(*donde)
+        ),
         pagina=pagina,
         por_pagina=por_pagina,
     )
@@ -46,7 +51,8 @@ def _nombre_categoria(db: Session, p: Publicacion) -> str:
 
 
 def _pendiente(db: Session, p: Publicacion, vendedor: Usuario) -> esquemas.PendienteRevision:
-    claves = db.scalars(select(Foto.clave).where(Foto.publicacion_id == p.id, Foto.orden >= 1).order_by(Foto.orden))
+    filas = db.execute(select(Foto.orden, Foto.clave).where(Foto.publicacion_id == p.id).order_by(Foto.orden))
+    urls = [(orden, almacenamiento.url_publica(clave)) for orden, clave in filas]
     return esquemas.PendienteRevision(
         id=p.id,
         titulo=p.titulo,
@@ -56,7 +62,8 @@ def _pendiente(db: Session, p: Publicacion, vendedor: Usuario) -> esquemas.Pendi
         ciudad=p.ciudad,
         categoria=_nombre_categoria(db, p),
         ficha=[*p.atributos.items(), *([("Color", p.color)] if p.color else [])],
-        fotos=[almacenamiento.url_publica(c) for c in claves],
+        fotos=[url for orden, url in urls if orden],
+        recorte=next((url for orden, url in urls if not orden), None),
         vendedor=servicio.vendedor_de(vendedor),
         enviada_en=p.enviada_revision_en or p.creada_en,
         es_edicion=p.aprobada_en is not None,

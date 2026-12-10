@@ -1,21 +1,22 @@
 import { Link, NavLink, useLocation } from 'react-router'
-import { nombreCiudad } from '../data/ciudades'
+import { useChatsSinLeer } from '../hooks/useChatsSinLeer'
 import { useSinLeer } from '../hooks/useSinLeer'
 import { useSesion } from '../lib/sesion'
 import { Avatar } from './Avatar'
 import { Buscador } from './Buscador'
 import { destinoSeguro } from '../lib/validacion'
-import { IconBell, IconHeart, IconLogin, IconMessage, IconPin, IconSearch, IconUser } from './Icons'
+import { IconBell, IconHeart, IconLogin, IconMessage, IconSearch, IconUser } from './Icons'
 import { Logo } from './Logo'
+import { ChipZona } from './ubicacion/ChipZona'
 
 /** Cabecera de vidrio fija. Web: buscador y accesos (con sesión, el perfil; sin ella, iniciar sesión). Móvil: logo y buscar. */
 export function AppHeader() {
   const { pathname, search } = useLocation()
   const { usuario } = useSesion()
-  const ciudad = nombreCiudad(usuario?.ciudad)
   const sinLeer = useSinLeer()
+  const chats = useChatsSinLeer()
+  const etiquetaChats = chats ? `Mensajes, ${chats} con algo nuevo` : 'Mensajes'
   const etiquetaCampana = sinLeer ? `Notificaciones, ${sinLeer} sin leer` : 'Notificaciones'
-  const zona = ciudad ?? 'Colombia'
   // En Buscar, el campo muestra lo que se está buscando (y se reinicia si cambia desde otro lado).
   const buscado = pathname === '/buscar' ? (new URLSearchParams(search).get('q') ?? '') : ''
   // Tras entrar, regresa a la pantalla donde estaba.
@@ -37,19 +38,13 @@ export function AppHeader() {
           placeholder="¿Qué equipo buscas hoy?"
           inicial={buscado}
         >
-          <Link
-            to={ciudad ? `/buscar?ciudad=${encodeURIComponent(ciudad)}` : '/buscar'}
-            className="buscador__zona"
-            aria-label={ciudad ? `Ver lo publicado en ${ciudad}` : 'Ver lo publicado en toda Colombia'}
-          >
-            <IconPin /> {zona}
-          </Link>
+          <ChipZona className="buscador__zona" conRadio={false} />
         </Buscador>
 
         <nav className="cabecera__accesos" aria-label="Tu cuenta">
-          <NavLink to="/chat" className="cabecera__icono" aria-label="Mensajes, tienes mensajes nuevos">
+          <NavLink to="/chat" className="cabecera__icono" aria-label={etiquetaChats}>
             <IconMessage />
-            <span className="punto" aria-hidden />
+            {chats > 0 && <span className="punto" aria-hidden />}
           </NavLink>
           <NavLink to="/notificaciones" className="cabecera__icono" aria-label={etiquetaCampana}>
             <IconBell />

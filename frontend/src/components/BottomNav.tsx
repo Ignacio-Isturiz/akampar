@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router'
+import { useChatsSinLeer } from '../hooks/useChatsSinLeer'
 import { IconHeart, IconHome, IconMessage, IconPlus, IconUserLine } from './Icons'
 
 const ITEMS = [
@@ -10,6 +11,7 @@ const ITEMS = [
 
 /** Barra inferior flotante de vidrio (solo móvil). El activo se expande con su nombre. */
 export function BottomNav() {
+  const nuevos = useChatsSinLeer()
   return (
     <nav className="barra-inferior" aria-label="Principal">
       <ul className="barra-inferior__pildora">
@@ -18,7 +20,12 @@ export function BottomNav() {
             <NavLink to={to} end={end} className="barra-inferior__item">
               <span className="barra-inferior__icono">
                 <Icono />
-                {punto && <span className="punto" aria-hidden />}
+                {punto && nuevos > 0 && (
+                  <>
+                    <span className="punto" aria-hidden />
+                    <span className="sr-only">, tienes mensajes nuevos</span>
+                  </>
+                )}
               </span>
               <span className="barra-inferior__texto">{label}</span>
             </NavLink>

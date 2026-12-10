@@ -48,7 +48,12 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>AKAMPAR usa tu ubicación para mostrarte artículos cerca y marcar dónde está lo que vendes. Otras personas solo ven una zona aproximada.</string>
+	<!-- La app no pide ubicación en segundo plano; Apple exige el texto porque la librería del plugin lo menciona. -->
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>AKAMPAR usa tu ubicación para mostrarte artículos cerca y marcar dónde está lo que vendes. Otras personas solo ven una zona aproximada.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Akampar usa la cámara solo cuando tocas «Tomar foto», para fotografiar el artículo que vas a publicar o tomarte tu foto de perfil.</string>
+	<string>Akampar usa la cámara cuando tocas «Tomar foto», para fotografiar el artículo que publicas o tu foto de perfil, y cuando tocas «Recibir: escanear código», para confirmar que recibiste una compra.</string>
 </dict>
 </plist>

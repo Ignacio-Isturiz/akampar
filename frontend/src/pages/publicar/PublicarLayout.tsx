@@ -19,13 +19,13 @@ import {
   type Situacion,
 } from '../../lib/publicaciones'
 import { useSesion } from '../../lib/sesion'
+import { miUltimoLugar, type UbicacionExacta } from '../../lib/ubicacion'
 import { destinoSeguro } from '../../lib/validacion'
 
 export const MAX_FOTOS = 10
 
 /** Una foto del borrador: nueva (con archivo, aún sin subir) o ya guardada en la publicación (con clave). */
 export type Foto = { id: string; url: string; archivo?: File; clave?: string }
-export type Entrega = 'persona' | 'envio' | 'ambas'
 
 export type Borrador = {
   fotos: Foto[]
@@ -40,13 +40,21 @@ export type Borrador = {
   precio: number
   aceptaOfertas: boolean
   precioMinimo: number
-  entrega: Entrega
   /** Uno de la paleta fija de Buscar; vacío = sin indicar. */
   color: string
+  /** Dónde está el artículo (punto exacto; los demás solo ven la zona). */
+  ubicacion: UbicacionExacta | null
 }
 
 /** Lo que se muestra al terminar: la publicación creada o la editada. */
-export type Resultado = { id: string; titulo: string; ciudad: string; situacion?: Situacion }
+export type Resultado = {
+  id: string
+  titulo: string
+  ciudad: string
+  situacion?: Situacion
+  /** Cambió de lugar al editar: se ofrece usarlo en las demás publicaciones. */
+  lugarNuevo?: UbicacionExacta
+}
 
 export type ContextoPublicar = {
   borrador: Borrador
@@ -65,7 +73,7 @@ export type ContextoPublicar = {
   /** Fotos subidas hasta ahora, mientras se publica. */
   progreso: { hechas: number; total: number } | null
   error: string
-  /** Ciudad donde aparece la publicación: la del perfil al publicar, la que ya tenía al editar. */
+  /** Municipio donde aparece la publicación (el del punto marcado). */
   ciudad: string
   publicar: () => void
   /** Autorrelleno con IA al subir la foto (con permiso previo de la persona). Solo al publicar. */
@@ -83,14 +91,14 @@ const INICIAL: Borrador = {
   precio: 0,
   aceptaOfertas: true,
   precioMinimo: 0,
-  entrega: 'ambas',
   color: '',
+  ubicacion: null,
 }
 
 const PASOS = [
   { ruta: '', nombre: 'Fotos' },
   { ruta: '/informacion', nombre: 'Información' },
-  { ruta: '/precio', nombre: 'Precio y entrega' },
+  { ruta: '/precio', nombre: 'Precio' },
 ] as const
 
 /** Publicar (`/publicar`) o editar una publicación propia (`/publicacion/:id/editar`): mismos pasos. */
@@ -124,7 +132,10 @@ function CargarEditable({ id }: { id: string }) {
   )
 }
 
-/** Estado del borrador compartido por los pasos: fotos, información, precio y entrega. */
+const lugarCambiado = (antes: UbicacionExacta | null | undefined, ahora: UbicacionExacta | null | undefined) =>
+  ahora && (!antes || antes.lat !== ahora.lat || antes.lon !== ahora.lon) ? ahora : undefined
+
+/** Estado del borrador compartido por los pasos: fotos, información y precio. */
 function Flujo({ original }: { original?: Editable }) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
@@ -137,7 +148,7 @@ function Flujo({ original }: { original?: Editable }) {
   const [enviando, setEnviando] = useState(false)
   const [progreso, setProgreso] = useState<ContextoPublicar['progreso']>(null)
   const [error, setError] = useState('')
-  const ciudad = (original ? nombreCiudad(original.ciudad) : nombreCiudad(usuario?.ciudad)) ?? 'Colombia'
+  const ciudad = borrador.ubicacion?.municipio ?? nombreCiudad(original ? original.ciudad : usuario?.ciudad) ?? 'Colombia'
   const urls = useRef(new Set<string>())
   const paso = pathname.slice(base.length).replace(/\/$/, '')
   const titulo = editando ? 'Editar publicación' : 'Vender un artículo'
@@ -150,6 +161,19 @@ function Flujo({ original }: { original?: Editable }) {
   }, [])
 
   const cambiarBorrador = useCallback((parcial: Partial<Borrador>) => setBorrador((b) => ({ ...b, ...parcial })), [])
+
+  // Al publicar se propone el último lugar usado: no hay que marcarlo cada vez.
+  useEffect(() => {
+    if (editando) return
+    let vigente = true
+    miUltimoLugar().then(
+      (ultimo) => vigente && ultimo && setBorrador((b) => (b.ubicacion ? b : { ...b, ubicacion: ultimo })),
+      () => undefined,
+    )
+    return () => {
+      vigente = false
+    }
+  }, [editando])
   const ia = useAutorrelleno({
     // Al editar la ficha ya está escrita: no se analiza nada con IA.
     principal: editando ? undefined : borrador.fotos[0]?.archivo,
@@ -210,10 +234,8 @@ function Flujo({ original }: { original?: Editable }) {
       precio: borrador.precio,
       aceptaOfertas: borrador.aceptaOfertas,
       precioMinimo: borrador.aceptaOfertas ? borrador.precioMinimo : 0,
-      entrega: borrador.entrega,
       color: borrador.color,
-      // Al editar, la publicación sigue en su ciudad aunque el perfil haya cambiado.
-      ciudad: original ? original.ciudad : ciudad,
+      ubicacion: borrador.ubicacion,
     }
     const avance = (hechas: number, total: number) => setProgreso(total ? { hechas, total } : null)
     const envio: Promise<Resultado> = original
@@ -222,6 +244,7 @@ function Flujo({ original }: { original?: Editable }) {
           titulo: datos.titulo,
           ciudad,
           situacion,
+          lugarNuevo: lugarCambiado(original.ubicacion, datos.ubicacion),
         }))
       : crearPublicacion(
           datos,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { consultaDe, contarActivos, escribirBusqueda, fichasActivas, FILTROS_VACIOS, leerBusqueda, ordenesPara } from './busqueda'
 
-const leer = (texto: string, ciudad?: string) => leerBusqueda(new URLSearchParams(texto), ciudad)
+const leer = (texto: string) => leerBusqueda(new URLSearchParams(texto))
 
 describe('búsqueda en la dirección', () => {
   it('sin nada: todo vacío y lo más reciente primero', () => {
@@ -19,7 +19,7 @@ describe('búsqueda en la dirección', () => {
   it('lee todos los filtros y descarta lo inválido', () => {
     const { filtros } = leer(
       'categoria=ciclismo&subcategoria=ciclismo-bicicletas&min=100&max=abc&estados=Usado,Roto&ciudad=Cali' +
-        '&colores=Negro,Fucsia&atr=marca:trek|gw&atr=marca:giro&atr=talla:m&atr=malo&atr=:x&ofertas=1&envio=0',
+        '&colores=Negro,Fucsia&atr=marca:trek|gw&atr=marca:giro&atr=talla:m&atr=malo&atr=:x&ofertas=1',
     )
     expect(filtros).toEqual({
       min: 100,
@@ -27,11 +27,9 @@ describe('búsqueda en la dirección', () => {
       estados: ['Usado'],
       categoria: 'ciclismo',
       subcategoria: 'ciclismo-bicicletas',
-      ciudad: 'Cali',
       colores: ['Negro'],
       atributos: { marca: ['trek', 'gw', 'giro'], talla: ['m'] },
       ofertas: true,
-      envio: false,
     })
   })
 
@@ -40,13 +38,14 @@ describe('búsqueda en la dirección', () => {
     expect(leer('categoria=camping').filtros.categoria).toBe('montana-y-camping')
   })
 
-  it('«cerca de ti» usa la ciudad de la persona', () => {
-    expect(leer('cerca=1', 'Medellín').filtros.ciudad).toBe('Medellín')
-    expect(leer('cerca=1').filtros.ciudad).toBe('')
+  it('«cerca de ti» ordena por cercanía y la ciudad de los enlaces viejos se ignora', () => {
+    expect(leer('cerca=1').orden).toBe('cercanos')
+    expect(leer('orden=cercanos').orden).toBe('cercanos')
+    expect(leer('ciudad=Cali').filtros).toEqual(FILTROS_VACIOS)
   })
 
   it('escribir y volver a leer da lo mismo', () => {
-    const busqueda = leer('q=bici&orden=mayor&categoria=ciclismo&subcategoria=s&min=1&max=2&estados=Usado&ciudad=Cali&colores=Rojo&atr=marca:trek|gw&ofertas=1&envio=1')
+    const busqueda = leer('q=bici&orden=mayor&categoria=ciclismo&subcategoria=s&min=1&max=2&estados=Usado&colores=Rojo&atr=marca:trek|gw&ofertas=1')
     expect(leer(escribirBusqueda(busqueda).toString())).toEqual(busqueda)
   })
 
@@ -67,22 +66,22 @@ describe('búsqueda en la dirección', () => {
 })
 
 describe('filtros puestos', () => {
-  const filtros = leer('categoria=ciclismo&subcategoria=s&atr=marca:trek&colores=Rojo&ciudad=Cali&min=5&estados=Usado&ofertas=1&envio=1').filtros
+  const filtros = leer('categoria=ciclismo&subcategoria=s&atr=marca:trek&colores=Rojo&min=5&estados=Usado&ofertas=1').filtros
   const nombres = (grupo: string, valor: string) => `${grupo}=${valor}`
 
   it('cuenta cada grupo una vez y cada dato de ficha por separado', () => {
-    expect(contarActivos(filtros)).toBe(9)
+    expect(contarActivos(filtros)).toBe(7)
     expect(contarActivos(FILTROS_VACIOS)).toBe(0)
   })
 
   it('cada ficha se quita sola; quitar la categoría quita también subcategoría y datos de ficha', () => {
     const fichas = fichasActivas(filtros, nombres)
     expect(fichas.map((f) => f.texto)).toEqual([
-      'categoria=ciclismo', 'subcategoria=s', 'marca=trek', 'Rojo', 'Cali', 'Desde $5', 'Usado', 'Acepta ofertas', 'Con envío',
+      'categoria=ciclismo', 'subcategoria=s', 'marca=trek', 'Rojo', 'Desde $5', 'Usado', 'Acepta ofertas',
     ])
     const sinCategoria = fichas[0].quitar(filtros)
     expect(sinCategoria).toMatchObject({ categoria: '', subcategoria: '', atributos: {}, colores: ['Rojo'] })
-    for (const ficha of fichas.slice(1)) expect(contarActivos(ficha.quitar(filtros))).toBe(8)
+    for (const ficha of fichas.slice(1)) expect(contarActivos(ficha.quitar(filtros))).toBe(6)
   })
 
   it('el precio se describe según los límites puestos', () => {
