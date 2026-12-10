@@ -36,6 +36,8 @@ class Lugar(Punto):
 
     nombre: str
     detalle: str
+    via: str | None = None
+    """Calle o carrera, sin número de casa."""
     barrio: str | None
     municipio: str
     departamento: str | None

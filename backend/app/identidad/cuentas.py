@@ -55,7 +55,7 @@ def registrar(db: Session, datos: esquemas.Registro, ip: str, tareas: Background
         correo=datos.correo,
         nombre=datos.nombre,
         telefono=datos.telefono,
-        ciudad=datos.ciudad,
+        ciudad=datos.ciudad or "",
         hash_contrasena=hash_nuevo,
         # La fecha la pone el servidor: es la prueba de la autorización (Ley 1581).
         acepto_terminos_en=seg.ahora(),
@@ -91,7 +91,7 @@ def verificar_correo(db: Session, datos: esquemas.VerificarCorreo, ip: str) -> s
         correo=pendiente.correo,
         nombre=pendiente.nombre,
         telefono=pendiente.telefono,
-        ciudad=pendiente.ciudad,
+        ciudad=pendiente.ciudad or None,
         hash_contrasena=pendiente.hash_contrasena,
         acepto_terminos_en=pendiente.acepto_terminos_en,
     )

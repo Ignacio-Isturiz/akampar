@@ -10,7 +10,7 @@ export type Zona = Punto & { radioM: number }
 /** El punto que marca quien vende; solo se le devuelve a él. */
 export type UbicacionExacta = Punto & { barrio: string | null; municipio: string; departamento: string | null }
 
-export type Lugar = UbicacionExacta & { nombre: string; detalle: string }
+export type Lugar = UbicacionExacta & { nombre: string; detalle: string; via?: string | null }
 
 export type Encuentro = {
   id: string

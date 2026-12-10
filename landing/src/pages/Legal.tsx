@@ -29,7 +29,8 @@ export function Privacidad() {
       <h2>2. Datos que recogemos</h2>
       <ul>
         <li>
-          <strong>Cuenta:</strong> nombre, correo electrónico, número de celular, ciudad y contraseña (guardada solo
+          <strong>Cuenta:</strong> nombre, correo electrónico, número de celular, ciudad (la de la dirección que pusiste,
+          visible en tu perfil; puedes cambiarla o quitarla) y contraseña (guardada solo
           como huella irreversible, que nadie puede leer). Si la agregas, tu foto de perfil, que ven todos los usuarios
           junto a tu nombre y tus publicaciones; puedes cambiarla o quitarla cuando quieras.
         </li>
@@ -51,7 +52,8 @@ export function Privacidad() {
         </li>
         <li>
           <strong>Ubicación para buscar:</strong> si la autorizas, o si eliges una ciudad o barrio, la usamos para
-          mostrarte lo que está a máximo 5 km. Tu zona se guarda en tu dispositivo y viaja con cada búsqueda; no la
+          mostrarte lo que está cerca y la
+          dirección donde estás (calle y barrio, que solo ves tú). Tu zona se guarda en tu dispositivo y viaja con cada búsqueda; no la
           guardamos en nuestros servidores ni armamos un historial. Solo se consulta con la app abierta, nunca en segundo
           plano, y la app funciona sin el permiso.
         </li>

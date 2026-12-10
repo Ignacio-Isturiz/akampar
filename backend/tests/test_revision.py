@@ -248,3 +248,18 @@ def test_la_cola_no_muestra_a_quien_esta_suspendido(cliente, equipo, enviada, an
     db.commit()
 
     assert _cola(cliente, equipo) == []
+
+
+def test_desde_el_panel_se_ve_cualquier_publicacion_y_se_puede_aprobar(cliente, ana, equipo, enviada):
+    ruta = f"{PANEL}/publicaciones/{enviada['id']}/vista"
+
+    vista = cliente.get(ruta, headers=equipo).json()
+    assert vista["id"] == enviada["id"]
+    assert len(vista["fotos"]) == 2
+
+    assert _decidir(cliente, equipo, enviada["id"], version=vista["version"]).status_code == 204
+    # Ya aprobada se sigue pudiendo mirar.
+    assert cliente.get(ruta, headers=equipo).status_code == 200
+    assert cliente.get(f"{PANEL}/publicaciones/no-existe/vista", headers=equipo).status_code == 404
+    assert cliente.get(ruta, headers=cabecera_de(ana)).status_code in (401, 403)
+

@@ -18,7 +18,7 @@ type Valores = { nombre: string; ciudad: string; ciudadTexto: string; telefono: 
 
 const validar = (v: Valores): Errores<Valores> => ({
   nombre: validarNombre(v.nombre),
-  ciudad: v.ciudad ? undefined : v.ciudadTexto.trim() ? 'Elige una ciudad de la lista (o usa la tuya).' : 'Escribe tu ciudad.',
+  ciudad: v.ciudad || !v.ciudadTexto.trim() ? undefined : 'Elige una ciudad de la lista (o usa la tuya).',
   telefono: validarTelefono(v.telefono),
 })
 
@@ -124,7 +124,7 @@ function DatosPerfil({ usuario }: { usuario: Usuario }) {
   )
 
   const guardar = f.enviar(async (v) => {
-    abrir(await editarPerfil({ nombre: v.nombre, ciudad: v.ciudad, telefono: soloDigitosTelefono(v.telefono) }))
+    abrir(await editarPerfil({ nombre: v.nombre, ciudad: v.ciudad || null, telefono: soloDigitosTelefono(v.telefono) }))
     void navigate(volver ? destinoSeguro(volver) : '/perfil', { replace: true })
   })
 
@@ -148,7 +148,7 @@ function DatosPerfil({ usuario }: { usuario: Usuario }) {
       />
       <CampoCiudad
         id="ciudad"
-        etiqueta="Ciudad"
+        etiqueta="Ciudad (opcional)"
         texto={f.valores.ciudadTexto}
         valor={f.valores.ciudad}
         onCambio={(texto, valor) => {

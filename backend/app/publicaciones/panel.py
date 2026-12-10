@@ -70,6 +70,11 @@ def detalle(publicacion_id: str, db: Db, _: Admin) -> esquemas.DetallePanel:
     return moderacion.detalle(db, publicacion_id)
 
 
+@router.get("/publicaciones/{publicacion_id}/vista")
+def vista(publicacion_id: str, db: Db, _: Admin) -> esquemas.PendienteRevision:
+    return revision.vista(db, publicacion_id)
+
+
 @router.patch("/publicaciones/{publicacion_id}")
 def editar(
     publicacion_id: str, datos: esquemas.EdicionPanel, db: Db, admin: Admin, tareas: BackgroundTasks

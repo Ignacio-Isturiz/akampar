@@ -44,7 +44,7 @@ export async function permisoConcedido(): Promise<boolean> {
 }
 
 /** Pide permiso si hace falta (aquí aparece el diálogo del sistema) y devuelve dónde está el teléfono. */
-export async function ubicarme(): Promise<Posicion> {
+export async function ubicarme(precisa = false): Promise<Posicion> {
   try {
     if (Capacitor.isNativePlatform() && !(await permisoConcedido())) {
       if (!concedido(await Geolocation.requestPermissions({ permissions: ['coarseLocation'] }))) {
@@ -52,7 +52,8 @@ export async function ubicarme(): Promise<Posicion> {
       }
     }
     const { coords } = await Geolocation.getCurrentPosition({
-      enableHighAccuracy: false,
+      // En Android, pedir alta precisión hace que el plugin pida el permiso preciso: allí solo la da el botón del sistema.
+      enableHighAccuracy: precisa && Capacitor.getPlatform() !== 'android',
       timeout: ESPERA,
       maximumAge: 60_000,
     })

@@ -22,6 +22,18 @@ beforeEach(() => {
 const enApp = (si: boolean) => vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(si)
 
 describe('ubicarme', () => {
+  it.each([
+    ['web', true],
+    ['ios', true],
+    ['android', false],
+  ])('al pedir la calle en %s, alta precisión: %s (Android solo la da con su botón)', async (plataforma, alta) => {
+    enApp(false)
+    const espia = vi.spyOn(Capacitor, 'getPlatform').mockReturnValue(plataforma)
+    await p.ubicarme(true)
+    expect(plugin.getCurrentPosition.mock.calls[0][0]).toMatchObject({ enableHighAccuracy: alta })
+    espia.mockRestore()
+  })
+
   it('en la web deja que el navegador pregunte', async () => {
     enApp(false)
     await expect(p.ubicarme()).resolves.toEqual({ lat: 6.24, lon: -75.59, precisionM: 1500 })

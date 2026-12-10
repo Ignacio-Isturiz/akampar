@@ -189,7 +189,7 @@ def test_una_zona_mal_escrita_se_rechaza(cliente, valor):
 
 def test_rutas_de_direcciones(cliente, monkeypatch):
     lugar = {"lat": 4.6, "lon": -74.08, "nombre": "Parque", "detalle": "Bogotá", "barrio": None}
-    lugar |= {"municipio": "Bogotá", "departamento": None}
+    lugar |= {"municipio": "Bogotá", "departamento": None, "via": None}
     monkeypatch.setattr(geocodificador, "buscar", lambda texto: [lugar])
     monkeypatch.setattr(geocodificador, "nombrar", lambda lat, lon: None)
 

@@ -29,6 +29,8 @@ export function AppHeader() {
           <Logo />
         </Link>
 
+        <ChipZona className="cabecera__zona" />
+
         <Buscador
           key={buscado}
           className="buscador"
@@ -38,7 +40,7 @@ export function AppHeader() {
           placeholder="¿Qué equipo buscas hoy?"
           inicial={buscado}
         >
-          <ChipZona className="buscador__zona" conRadio={false} />
+          <ChipZona className="buscador__zona" />
         </Buscador>
 
         <nav className="cabecera__accesos" aria-label="Tu cuenta">

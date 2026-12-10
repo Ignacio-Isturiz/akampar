@@ -39,7 +39,7 @@ export function ZonaDeEntrega({ d, propia }: { d: ConLugar; propia: boolean }) {
   return (
     <>
       {!propia && quedaLejos(d, zona) && (
-        <p className="detalle__reservada">Está a más de 5 km. La entrega es en persona: confirma que puedes ir.</p>
+        <p className="detalle__reservada">Está lejos de ti. La entrega es en persona: confirma que puedes ir.</p>
       )}
       {circulo && vista && (
         <>

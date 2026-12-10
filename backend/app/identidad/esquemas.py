@@ -54,7 +54,8 @@ class Registro(Esquema):
     nombre: Nombre
     correo: Correo
     telefono: Telefono
-    ciudad: Ciudad
+    # La app la toma de la dirección que puso la persona; sin dirección todavía, no hay.
+    ciudad: Ciudad | None = None
     contrasena: ContrasenaNueva
     acepta_terminos: datetime
 
@@ -132,7 +133,7 @@ class EdicionPerfil(Esquema):
     """Datos que la persona puede cambiar de su perfil. El correo no: es con lo que ingresa."""
 
     nombre: Nombre
-    ciudad: Ciudad
+    ciudad: Ciudad | None = None
     # Obligatorio. Google y Apple no lo entregan: esas cuentas lo escriben aquí.
     telefono: Telefono
 

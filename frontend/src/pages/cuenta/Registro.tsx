@@ -1,13 +1,14 @@
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { AvisoLegalSocial, BotonesSociales, SeparadorO } from '../../components/auth/BotonesSociales'
 import { EnlaceExterno } from '../../components/EnlaceExterno'
-import { AvisoError, Campo, CampoCiudad, CampoContrasena, Casilla } from '../../components/auth/Campos'
+import { AvisoError, Campo, CampoContrasena, Casilla } from '../../components/auth/Campos'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useFormulario, type Errores } from '../../hooks/useFormulario'
 import { usePasoCorreo } from '../../hooks/usePasoCorreo'
 import { SOCIAL_DISPONIBLE, registrar } from '../../lib/auth'
 import { URL_PRIVACIDAD, URL_TERMINOS, URL_TRATAMIENTO_DATOS } from '../../lib/legal'
 import { useSesion } from '../../lib/sesion'
+import { ciudadDeMiZona } from '../../lib/zona'
 import {
   destinoSeguro,
   formatearTelefono,
@@ -22,9 +23,6 @@ type Valores = {
   nombre: string
   correo: string
   telefono: string
-  /** Id de la ciudad elegida (o el nombre propio confirmado); '' mientras no se elija. */
-  ciudad: string
-  ciudadTexto: string
   contrasena: string
   acepta: boolean
 }
@@ -33,11 +31,6 @@ const validar = (v: Valores): Errores<Valores> => ({
   nombre: validarNombre(v.nombre),
   correo: validarCorreo(v.correo),
   telefono: validarTelefono(v.telefono),
-  ciudad: v.ciudad
-    ? undefined
-    : v.ciudadTexto.trim()
-      ? 'Elige una ciudad de la lista (o usa la tuya).'
-      : 'Escribe tu ciudad.',
   contrasena: validarContrasenaNueva(v.contrasena),
   acepta: v.acepta ? undefined : 'Para crear tu cuenta debes aceptar los términos y autorizar el tratamiento de datos.',
 })
@@ -46,8 +39,6 @@ const INICIAL: Valores = {
   nombre: '',
   correo: '',
   telefono: '',
-  ciudad: '',
-  ciudadTexto: '',
   contrasena: '',
   acepta: false,
 }
@@ -69,7 +60,7 @@ export function Registro() {
       nombre: v.nombre.trim(),
       correo: v.correo.trim(),
       telefono: soloDigitosTelefono(v.telefono),
-      ciudad: v.ciudad,
+      ciudad: ciudadDeMiZona(),
       contrasena: v.contrasena,
       aceptaTerminos: new Date().toISOString(),
     })
@@ -142,19 +133,6 @@ export function Registro() {
             error={f.error('telefono')}
             ok={f.ok('telefono')}
             ayuda="No se muestra en tu perfil."
-          />
-          <CampoCiudad
-            id="ciudad"
-            etiqueta="Ciudad"
-            texto={f.valores.ciudadTexto}
-            valor={f.valores.ciudad}
-            onCambio={(texto, valor) => {
-              f.cambiar('ciudadTexto', texto)
-              f.cambiar('ciudad', valor)
-            }}
-            onSalir={() => f.tocar('ciudad')}
-            error={f.error('ciudad')}
-            ayuda="Para ver equipo cerca de ti."
           />
         </div>
         <CampoContrasena

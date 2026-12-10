@@ -21,7 +21,7 @@ export type DatosRegistro = {
   nombre: string
   correo: string
   telefono: string
-  ciudad: string
+  ciudad: string | null
   contrasena: string
   /** Fecha ISO en que aceptó términos, privacidad y tratamiento de datos (Ley 1581). */
   aceptaTerminos: string

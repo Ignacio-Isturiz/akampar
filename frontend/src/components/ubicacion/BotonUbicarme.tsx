@@ -10,7 +10,7 @@ type Props = {
   texto: string
   alUbicar: (posicion: Posicion) => void
   alFallar: (motivo: Motivo) => void
-  /** Quien vende marca dónde está su artículo: en Android se ofrece el botón de ubicación precisa del sistema. */
+  /** Cuando importa la calle (mi dirección o la de un artículo): en Android, el botón de ubicación precisa del sistema. */
   precisa?: boolean
   className?: string
 }
@@ -31,7 +31,7 @@ export function BotonUbicarme({ texto, alUbicar, alFallar, precisa, className = 
   const tocar = async () => {
     setBuscando(true)
     try {
-      alUbicar(await ubicarme())
+      alUbicar(await ubicarme(precisa))
     } catch (error) {
       alFallar(error instanceof ErrorPosicion ? error.motivo : 'sin_senal')
     } finally {
