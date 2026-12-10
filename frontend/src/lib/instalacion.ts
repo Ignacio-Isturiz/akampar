@@ -26,6 +26,7 @@ export function capturarInstalacion(ventana: Window = window): void {
   })
   ventana.addEventListener('appinstalled', () => {
     pendiente = null
+    olvidarBienvenida(ventana) // al desinstalar, el navegador conserva los datos: cada instalación empieza de cero
     avisar()
   })
 }
@@ -58,22 +59,41 @@ export function estaInstalada(ventana: Window = window): boolean {
 export const pidioInstalar = (busqueda: string) => new URLSearchParams(busqueda).get('instalar') === '1'
 
 const CLAVE_BIENVENIDA = 'akampar:bienvenida'
+// Las pantallas de cuenta desmontan la app: sin esto, al volver de ellas la bienvenida saldría otra vez.
+let completadaEnEstaApertura = false
 
-/** Las pantallas de bienvenida salen la primera vez que se abre la app instalada. */
-export function debeVerBienvenida(ventana: Window = window): boolean {
-  if (!estaInstalada(ventana)) return false
+/** Si ya se completó en esta instalación. Sin almacenamiento no se sabe: se da por vista. */
+export function vioBienvenida(ventana: Window = window): boolean {
   try {
-    return ventana.localStorage.getItem(CLAVE_BIENVENIDA) === null
+    return ventana.localStorage.getItem(CLAVE_BIENVENIDA) !== null
   } catch {
-    return false // sin almacenamiento no se puede recordar: mejor no repetirla en cada apertura
+    return true
+  }
+}
+
+/**
+ * Las pantallas de bienvenida salen en cada instalación de la app, aunque ya se tenga cuenta, y se
+ * repiten en cada apertura mientras no se haya iniciado sesión.
+ */
+export function debeVerBienvenida(conSesion: boolean, ventana: Window = window): boolean {
+  return !completadaEnEstaApertura && estaInstalada(ventana) && (!conSesion || !vioBienvenida(ventana))
+}
+
+function olvidarBienvenida(ventana: Window): void {
+  completadaEnEstaApertura = false
+  try {
+    ventana.localStorage.removeItem(CLAVE_BIENVENIDA)
+  } catch {
+    // sin almacenamiento no había nada que olvidar
   }
 }
 
 export function marcarBienvenida(ventana: Window = window): void {
+  completadaEnEstaApertura = true
   try {
     ventana.localStorage.setItem(CLAVE_BIENVENIDA, '1')
   } catch {
-    // modo privado: la bienvenida vuelve a salir la próxima vez, no pasa nada
+    // modo privado: no queda recuerdo, no pasa nada
   }
 }
 
@@ -96,6 +116,7 @@ export function registrarServiceWorker(ventana: Window = window, produccion = im
 
 /** Solo para pruebas. */
 export function _reiniciar(): void {
+  completadaEnEstaApertura = false
   pendiente = null
   oyentes.clear()
 }

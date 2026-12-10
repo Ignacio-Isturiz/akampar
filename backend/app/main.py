@@ -12,6 +12,7 @@ from app.mensajeria import rutas as rutas_mensajeria
 from app.notificaciones import rutas as rutas_notificaciones
 from app.publicaciones import panel as panel_publicaciones
 from app.publicaciones import rutas as rutas_publicaciones
+from app.resenas import rutas as rutas_resenas
 from app.ubicacion import rutas as rutas_ubicacion
 
 
@@ -66,6 +67,7 @@ app.include_router(rutas_notificaciones.publico)
 app.include_router(rutas_notificaciones.cuenta)
 app.include_router(rutas_mensajeria.chats)
 app.include_router(rutas_mensajeria.bloqueos)
+app.include_router(rutas_resenas.router)
 app.include_router(rutas_ubicacion.publico)
 app.include_router(rutas_ubicacion.propias)
 app.include_router(rutas_ubicacion.chats)

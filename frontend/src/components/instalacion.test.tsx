@@ -32,7 +32,7 @@ describe('Bienvenida', () => {
     expect(container.innerHTML).toBe('')
   })
 
-  it('presenta la app, pide la ubicación, pregunta de dónde llegó y no vuelve a salir', async () => {
+  it('presenta la app, pide la ubicación, pregunta de dónde llegó y con sesión no vuelve a salir', async () => {
     instalada()
     Element.prototype.scrollTo = vi.fn()
     ubicarme.mockResolvedValue({ lat: 6.245, lon: -75.59, precisionM: 100 })
@@ -51,8 +51,24 @@ describe('Bienvenida', () => {
     expect(enviarOrigen).toHaveBeenCalledWith('tiktok')
     expect(screen.queryByRole('dialog')).toBeNull()
     unmount()
-    const otra = render(<Bienvenida />)
+    const vuelta = render(<Bienvenida />) // al volver de «Iniciar sesión» sin haber entrado
+    expect(vuelta.container.innerHTML).toBe('')
+    vuelta.unmount()
+    inst._reiniciar() // otra apertura, ya con sesión
+    const otra = render(<Bienvenida conSesion />)
     expect(otra.container.innerHTML).toBe('')
+  })
+
+  it('sin sesión vuelve a salir, ya sin preguntar de dónde llegó', async () => {
+    instalada()
+    inst.marcarBienvenida()
+    inst._reiniciar() // otra apertura
+    ubicarme.mockRejectedValue(new ErrorPosicion('negado'))
+    render(<Bienvenida />)
+    fireEvent.click(screen.getByRole('button', { name: 'Saltar' }))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Continuar' })))
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('si niega el permiso puede seguir, y la pregunta se puede omitir', async () => {
@@ -64,7 +80,7 @@ describe('Bienvenida', () => {
     expect(screen.getByText('Sin problema. Enseguida puedes escribir tu dirección o marcarla en el mapa.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Seguir' }))
     fireEvent.click(screen.getByRole('button', { name: 'Omitir' }))
-    expect(inst.debeVerBienvenida()).toBe(false)
+    expect(inst.debeVerBienvenida(true)).toBe(false)
     expect(document.body.style.overflow).toBe('')
   })
 

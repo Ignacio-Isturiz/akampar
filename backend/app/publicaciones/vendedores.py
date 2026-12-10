@@ -10,6 +10,7 @@ from app.identidad import perfil as fotos_perfil
 from app.identidad.modelos import Usuario
 from app.publicaciones import esquemas, servicio
 from app.publicaciones.modelos import Publicacion, Reporte
+from app.resenas import consultas as resenas
 
 # Un perfil muestra las más recientes; quien quiera más, busca.
 MAX_PUBLICACIONES = 60
@@ -38,6 +39,7 @@ def perfil(db: Session, vendedor_id: str) -> esquemas.PerfilPublico:
         ciudad=usuario.ciudad,
         foto=fotos_perfil.url_foto(usuario),
         desde=usuario.creado_en,
+        reputacion=resenas.reputacion(db, usuario.id),
         publicaciones=servicio.tarjetas(db, list(db.scalars(consulta))),
     )
 

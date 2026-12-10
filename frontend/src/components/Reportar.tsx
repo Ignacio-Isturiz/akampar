@@ -7,6 +7,7 @@ import {
   MOTIVOS_REPORTE_USUARIO,
   mensajeDeError,
   reportarPublicacion,
+  reportarResena,
   reportarUsuario,
   type MotivoReporte,
   type MotivoReporteUsuario,
@@ -16,7 +17,7 @@ import { destinoSeguro } from '../lib/validacion'
 import { HojaModal } from './HojaModal'
 import { IconArrowLeft, IconCheckCircle, IconChevronRight, IconClose, IconFlag } from './Icons'
 
-type Objetivo = { tipo: 'publicacion' | 'usuario' | 'chat'; id: string }
+type Objetivo = { tipo: 'publicacion' | 'usuario' | 'chat' | 'resena'; id: string }
 type Motivo = { valor: string; texto: string }
 type Paso = 'cerrado' | 'motivos' | 'detalle' | 'gracias'
 
@@ -39,9 +40,16 @@ const TEXTOS = {
     gracias: 'Revisaremos esta conversación y tomaremos medidas si no cumple nuestras normas.',
     motivos: MOTIVOS_REPORTE_USUARIO as Motivo[],
   },
+  resena: {
+    etiqueta: 'Reportar comentario',
+    pregunta: '¿Por qué quieres reportar este comentario?',
+    gracias: 'Revisaremos este comentario y lo ocultaremos si no cumple nuestras normas.',
+    // De un comentario no aplican los motivos que son de un encuentro o de un perfil.
+    motivos: MOTIVOS_REPORTE_USUARIO.filter((m) => ['acoso', 'estafa', 'spam', 'otro'].includes(m.valor)) as Motivo[],
+  },
 }
 
-const ENVIAR = { usuario: reportarUsuario, chat: reportarChat }
+const ENVIAR = { usuario: reportarUsuario, chat: reportarChat, resena: reportarResena }
 
 function enviarReporte(objetivo: Objetivo, motivo: string, detalle: string) {
   return objetivo.tipo === 'publicacion'

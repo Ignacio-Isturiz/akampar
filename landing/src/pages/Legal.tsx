@@ -47,6 +47,11 @@ export function Privacidad() {
           equipo de Akampar puede leerlo para resolver el reporte, y cada lectura queda registrada.
         </li>
         <li>
+          <strong>Reseñas:</strong> las estrellas y el comentario opcional que dejas sobre la otra persona después de una
+          venta confirmada. Quien la recibe ve solo su promedio, no las reseñas ni los comentarios. Las demás personas con
+          cuenta las leen sin tu nombre; el equipo de Akampar sí puede ver quién la escribió para moderar.
+        </li>
+        <li>
           <strong>Cámara:</strong> solo cuando tocas «Tomar foto» o «Recibir: escanear código». Al escanear el código
           de entrega no se toma ni se guarda ninguna imagen; si prefieres no dar el permiso, puedes escribir el código.
         </li>
@@ -84,7 +89,7 @@ export function Privacidad() {
 
       <h2>3. Para qué los usamos</h2>
       <ul>
-        <li>Crear y verificar tu cuenta y mostrar tu perfil público (nombre, reseñas, ventas y compras).</li>
+        <li>Crear y verificar tu cuenta y mostrar tu perfil público (nombre, publicaciones y calificación).</li>
         <li>Publicar tus artículos, mostrarte artículos cerca y permitirte negociar por chat.</li>
         <li>Revisar cada publicación antes de mostrarla y retirar lo que incumpla los Términos.</li>
         <li>
@@ -116,7 +121,7 @@ export function Privacidad() {
         o al cerrar sesión.
       </p>
       <p>
-        Lo demás, mientras tengas tu cuenta activa. Si la eliminas, borramos tu perfil, publicaciones, fotos, mensajes y reseñas en
+        Lo demás, mientras tengas tu cuenta activa. Si la eliminas, borramos tu perfil, publicaciones, fotos, mensajes y las reseñas que escribiste o recibiste en
         un plazo máximo de 30 días, salvo los datos que debamos conservar por obligación legal (por ejemplo, contable),
         que se guardan bloqueados solo por el tiempo exigido.
       </p>
@@ -202,15 +207,28 @@ export function Terminos() {
         </li>
       </ul>
 
-      <h2>5. Convivencia: tolerancia cero</h2>
+      <h2>5. Reseñas</h2>
+      <ul>
+        <li>
+          Cuando se confirma una entrega, quien compra y quien vende pueden calificarse de 0 a 5 estrellas, con un
+          comentario opcional. Hay 14 días para hacerlo y no se puede editar.
+        </li>
+        <li>Cada quien ve solo su promedio. Las demás personas leen las reseñas sin saber quién las escribió.</li>
+        <li>
+          Cuenta tu experiencia con respeto y sin datos personales. Podemos ocultar un comentario que incumpla estas
+          reglas; las estrellas siguen contando.
+        </li>
+      </ul>
+
+      <h2>6. Convivencia: tolerancia cero</h2>
       <p>
         No toleramos contenido ni comportamiento abusivo: acoso, amenazas, discriminación, contenido sexual o violento,
-        estafas, spam ni suplantación. Puedes <strong>reportar</strong> cualquier publicación, mensaje o usuario y{' '}
+        estafas, spam ni suplantación. Puedes <strong>reportar</strong> cualquier publicación, mensaje, reseña o usuario y{' '}
         <strong>bloquear</strong> a quien no quieras que te contacte. Revisamos los reportes y podemos retirar contenido
         y suspender cuentas sin previo aviso.
       </p>
 
-      <h2>6. Fotos y contenido</h2>
+      <h2>7. Fotos y contenido</h2>
       <p>
         Conservas los derechos sobre tus fotos y textos. Nos das permiso para mostrarlos y para procesar tus fotos
         (recortar el fondo, cambiar tamaño) con el único fin de presentar tu publicación y tu perfil en Akampar. Tu
@@ -218,20 +236,20 @@ export function Terminos() {
         retirarla si incumple estas reglas.
       </p>
 
-      <h2>7. Costos</h2>
+      <h2>8. Costos</h2>
       <p>
         Crear tu cuenta, publicar, buscar y negociar es gratis. Si ofrecemos servicios opcionales de pago, verás el
         precio y sus condiciones antes de aceptarlos.
       </p>
 
-      <h2>8. Responsabilidad</h2>
+      <h2>9. Responsabilidad</h2>
       <p>
         Akampar pone los medios para que la plataforma funcione de forma segura, pero no garantiza el estado de los
         artículos ni el cumplimiento de los acuerdos entre usuarios. Esto no limita los derechos que te reconoce el
         Estatuto del Consumidor (Ley 1480 de 2011).
       </p>
 
-      <h2>9. Ley aplicable</h2>
+      <h2>10. Ley aplicable</h2>
       <p>Estos términos se rigen por las leyes de la República de Colombia.</p>
     </SimplePage>
   )

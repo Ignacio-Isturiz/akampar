@@ -16,7 +16,7 @@ export function Layout() {
   // En /buscar los paneles tienen su propio scroll: sin pie de página en web.
   const { pathname } = useLocation()
   const { usuario } = useSesion()
-  const [enBienvenida, setEnBienvenida] = useState(debeVerBienvenida)
+  const [enBienvenida, setEnBienvenida] = useState(() => debeVerBienvenida(usuario !== null))
   const enBusqueda = pathname === '/buscar'
   // Chat: en web los paneles tienen su propio scroll (sin pie de página).
   const enChat = pathname === '/chat' || pathname.startsWith('/chat/')
@@ -49,7 +49,7 @@ export function Layout() {
   return (
     <>
       {faltaCelular(usuario, pathname) ? <PedirCelular /> : app}
-      <Bienvenida alTerminar={() => setEnBienvenida(false)} />
+      <Bienvenida conSesion={usuario !== null} alTerminar={() => setEnBienvenida(false)} />
     </>
   )
 }

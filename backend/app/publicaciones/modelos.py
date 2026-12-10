@@ -23,6 +23,7 @@ from app.core.database import Base, FechaUTC
 from app.core.security import ahora
 from app.core.texto import a_slug, plano
 from app.identidad.modelos import nuevo_id
+from app.resenas.modelos import Resena
 
 # Situación de una publicación. Nace en «revision»; el panel la aprueba o la rechaza (definitivo).
 # «oculta» también la pone el panel. El dueño no puede revertir ni «rechazada» ni «oculta».
@@ -123,21 +124,28 @@ class Foto(Base):
 
 
 class Reporte(Base):
-    """Un usuario avisa que una publicación o una persona incumple las normas.
+    """Un usuario avisa que una publicación, una persona o una reseña incumple las normas.
 
-    Se reporta una cosa a la vez: `publicacion_id` o `reportado_id`, nunca los dos. Uno por persona y objeto.
+    Se reporta una cosa a la vez: `publicacion_id`, `reportado_id` o `resena_id`. Uno por persona y objeto.
     """
 
     __tablename__ = "reportes"
     __table_args__ = (
         UniqueConstraint("publicacion_id", "usuario_id"),
         UniqueConstraint("reportado_id", "usuario_id"),
-        CheckConstraint("(publicacion_id IS NULL) <> (reportado_id IS NULL)", name="ck_reportes_objeto"),
+        UniqueConstraint("resena_id", "usuario_id"),
+        CheckConstraint(
+            "(CASE WHEN publicacion_id IS NULL THEN 0 ELSE 1 END)"
+            " + (CASE WHEN reportado_id IS NULL THEN 0 ELSE 1 END)"
+            " + (CASE WHEN resena_id IS NULL THEN 0 ELSE 1 END) = 1",
+            name="ck_reportes_objeto",
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=nuevo_id)
     publicacion_id: Mapped[str | None] = mapped_column(ForeignKey("publicaciones.id", ondelete="CASCADE"), index=True)
     reportado_id: Mapped[str | None] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    resena_id: Mapped[str | None] = mapped_column(ForeignKey(Resena.id, ondelete="CASCADE"), index=True)
     usuario_id: Mapped[str] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
     motivo: Mapped[str] = mapped_column(String(20))
     detalle: Mapped[str | None] = mapped_column(String(300))

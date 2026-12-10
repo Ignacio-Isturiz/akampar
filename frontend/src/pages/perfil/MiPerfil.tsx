@@ -2,7 +2,7 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { ActividadPropia } from '../../components/ActividadPropia'
 import { Avatar } from '../../components/Avatar'
-import { IconArrowLeft, IconCheck, IconChevronRight } from '../../components/Icons'
+import { IconArrowLeft, IconCheck, IconChevronRight, IconStar } from '../../components/Icons'
 import { ListingCard } from '../../components/ListingCard'
 import { MisPublicaciones } from '../../components/MisPublicaciones'
 import portada from '../../assets/img/perfil-portada.webp'
@@ -10,13 +10,14 @@ import { nombreCiudad } from '../../data/ciudades'
 import { useCarga } from '../../hooks/useCarga'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { misPublicaciones } from '../../lib/publicaciones'
+import { formatoEstrellas, miReputacion } from '../../lib/resenas'
 import { useSesion } from '../../lib/sesion'
 import { MiCuenta } from '../cuenta/MiCuenta'
 import { Imagen } from '../../components/Imagen'
 
-type Pestana = 'publicaciones' | 'vendidos' | 'resenas' | 'actividad'
+type Pestana = 'publicaciones' | 'vendidos' | 'actividad'
 
-/** Mi perfil: portada, tarjeta con estadísticas y pestañas con mis publicaciones, ventas y reseñas. */
+/** Mi perfil: portada, tarjeta con estadísticas y pestañas. De las reseñas solo se ve el promedio. */
 export function MiPerfil() {
   useDocumentTitle('Mi perfil · Akampar')
   const { usuario } = useSesion()
@@ -29,6 +30,11 @@ export function MiPerfil() {
     `mias|${usuario?.id ?? ''}`,
   )
 
+  const { datos: reputacion } = useCarga(
+    () => (usuario ? miReputacion() : Promise.resolve(null)),
+    `reputacion|${usuario?.id ?? ''}`,
+  )
+
   // Sin sesión: invitación a ingresar o crear cuenta.
   if (!usuario) return <MiCuenta />
 
@@ -39,7 +45,6 @@ export function MiPerfil() {
   const TABS: { id: Pestana; label: string; total?: number }[] = [
     { id: 'publicaciones', label: 'Publicaciones', total: publicadas.length },
     { id: 'vendidos', label: 'Vendidos', total: vendidas.length },
-    { id: 'resenas', label: 'Reseñas', total: 0 },
     { id: 'actividad', label: 'Actividad' },
   ]
 
@@ -80,11 +85,19 @@ export function MiPerfil() {
               <dd>{vendidas.length}</dd>
             </div>
             <div>
-              <dt>Reseñas</dt>
-              <dd>0</dd>
+              <dt>Calificación</dt>
+              <dd>
+                {reputacion?.promedio != null ? (
+                  <>
+                    <IconStar />
+                    {formatoEstrellas(reputacion.promedio)}
+                  </>
+                ) : (
+                  '—'
+                )}
+              </dd>
             </div>
           </dl>
-
 
           <div className="perfil__acciones">
             <Link to="/perfil/editar" className="btn perfil__editar">
@@ -163,8 +176,6 @@ export function MiPerfil() {
                 </Link>
               </>
             )}
-
-            {pestana === 'resenas' && <p className="perfil__vacio">Aún no tienes reseñas. Llegarán cuando completes ventas.</p>}
 
             {pestana === 'actividad' && <ActividadPropia />}
           </div>

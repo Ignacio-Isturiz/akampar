@@ -14,6 +14,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { ApiError } from '../lib/api'
 import { detallePublicacion, type Detalle } from '../lib/publicaciones'
 import { useSesion } from '../lib/sesion'
+import { formatoEstrellas } from '../lib/resenas'
 import { NoEncontrada } from './Pendiente'
 
 
@@ -131,6 +132,12 @@ function Vendedor({ vendedor: v, propia }: { vendedor: Detalle['vendedor']; prop
         <span className="vendedor__datos">
           <b>{propia ? `${v.nombre} (tú)` : v.nombre}</b>
           <small>{propia ? 'Ver perfil' : ciudad}</small>
+          {!propia && v.reputacion?.promedio != null && (
+            <small>
+              ★ {formatoEstrellas(v.reputacion.promedio)} · {v.reputacion.total}{' '}
+              {v.reputacion.total === 1 ? 'reseña' : 'reseñas'}
+            </small>
+          )}
         </span>
         <IconChevronRight className="vendedor__flecha" />
       </Link>

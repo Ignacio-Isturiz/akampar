@@ -19,6 +19,7 @@ from app.mensajeria.modelos import Mensaje, Oferta
 from app.notificaciones.servicio import notificar
 from app.publicaciones import esquemas, servicio
 from app.publicaciones.modelos import Foto, Publicacion, Reporte
+from app.resenas.modelos import Resena
 from app.ubicacion.modelos import Encuentro
 
 
@@ -122,6 +123,20 @@ def eliminar(db: Session, admin: Usuario, publicacion_id: str, tareas: Backgroun
 # --------------------------------- Reportes ---------------------------------
 
 
+def _tipo(reporte: Reporte) -> str:
+    if reporte.publicacion_id:
+        return "publicacion"
+    return "resena" if reporte.resena_id else "usuario"
+
+
+def _resena_reportada(resena: Resena | None, calificado: str | None) -> esquemas.ResenaReportada | None:
+    if not resena:
+        return None
+    return esquemas.ResenaReportada(
+        estrellas=resena.medios / 2, texto=resena.texto, calificado=calificado, oculta=bool(resena.oculta_en)
+    )
+
+
 def listar_reportes(db: Session, filtro: esquemas.FiltroReportes) -> esquemas.PaginaReportes:
     condiciones = []
     if filtro.estado == "pendientes":
@@ -129,12 +144,14 @@ def listar_reportes(db: Session, filtro: esquemas.FiltroReportes) -> esquemas.Pa
     if filtro.estado == "resueltos":
         condiciones.append(Reporte.resuelto_en.is_not(None))
     total = db.scalar(select(func.count()).select_from(Reporte).where(*condiciones))
-    reportante, afectado = aliased(Usuario), aliased(Usuario)
-    # El afectado es el dueño de la publicación reportada o la persona reportada.
-    afectado_id = func.coalesce(Publicacion.vendedor_id, Reporte.reportado_id)
+    reportante, afectado, calificado = aliased(Usuario), aliased(Usuario), aliased(Usuario)
+    # El afectado es el dueño de la publicación, la persona reportada o quien escribió la reseña.
+    afectado_id = func.coalesce(Publicacion.vendedor_id, Reporte.reportado_id, Resena.autor_id)
     filas = db.execute(
-        select(Reporte, Publicacion, reportante, afectado)
+        select(Reporte, Publicacion, reportante, afectado, Resena, calificado.nombre)
         .join(Publicacion, Publicacion.id == Reporte.publicacion_id, isouter=True)
+        .join(Resena, Resena.id == Reporte.resena_id, isouter=True)
+        .join(calificado, calificado.id == Resena.calificado_id, isouter=True)
         .join(afectado, afectado.id == afectado_id)
         .join(reportante, reportante.id == Reporte.usuario_id, isouter=True)
         .where(*condiciones)
@@ -145,7 +162,8 @@ def listar_reportes(db: Session, filtro: esquemas.FiltroReportes) -> esquemas.Pa
     items = [
         esquemas.ReportePanel(
             id=r.id,
-            tipo="publicacion" if p else "usuario",
+            tipo=_tipo(r),
+            resena=_resena_reportada(resena, sobre),
             motivo=r.motivo,
             detalle=r.detalle,
             creado_en=r.creado_en,
@@ -156,7 +174,7 @@ def listar_reportes(db: Session, filtro: esquemas.FiltroReportes) -> esquemas.Pa
             reportante=esquemas.Persona(id=quien.id, nombre=quien.nombre) if quien else None,
             vendedor=esquemas.Persona(id=v.id, nombre=v.nombre),
         )
-        for r, p, quien, v in filas
+        for r, p, quien, v, resena, sobre in filas
     ]
     return esquemas.PaginaReportes(items=items, total=total, pagina=filtro.pagina, por_pagina=filtro.por_pagina)
 
@@ -261,12 +279,27 @@ def _validar(reporte: Reporte | None, datos: esquemas.Resolucion) -> Reporte:
         raise ErrorApi(404, "No encontramos ese reporte.", "no_existe")
     if reporte.resuelto_en:
         raise ErrorApi(409, "Este reporte ya se resolvió.", "ya_resuelto")
-    if datos.accion == "ocultar" and not reporte.publicacion_id:
-        raise ErrorApi(422, "A un usuario se le suspende la cuenta; ocultar es para publicaciones.", "accion_invalida")
+    if datos.accion == "ocultar" and reporte.reportado_id:
+        raise ErrorApi(
+            422, "A un usuario se le suspende la cuenta; ocultar es para publicaciones y reseñas.", "accion_invalida"
+        )
     if datos.accion != "descartar" and not datos.motivo:
         quien = "la suspensión" if datos.accion == "suspender" else "por qué se oculta"
         raise ErrorApi(422, f"Escribe el motivo de {quien}: se le mostrará a la persona.", "motivo_faltante")
     return reporte
+
+
+def _ocultar_comentario(
+    db: Session, admin: Usuario, resena: Resena, motivo: str, tareas: BackgroundTasks, avisar: bool
+) -> None:
+    """El comentario deja de verse; las estrellas siguen contando."""
+    if resena.oculta_en:
+        return
+    resena.oculta_en = ahora()
+    auditoria.anotar(db, admin.id, "ocultar_resena", resena.id)
+    if avisar:
+        texto = f"Ocultamos el comentario de una reseña que escribiste. Motivo: {motivo}"
+        notificar(db, tareas, resena.autor_id, "moderacion", "Ocultamos un comentario tuyo", texto)
 
 
 def resolver(db: Session, admin: Usuario, reporte_id: str, datos: esquemas.Resolucion, tareas: BackgroundTasks) -> None:
@@ -274,8 +307,11 @@ def resolver(db: Session, admin: Usuario, reporte_id: str, datos: esquemas.Resol
     reporte = _validar(db.get(Reporte, reporte_id), datos)
     marca = {"resuelto_en": ahora(), "resolucion": _RESULTADO[datos.accion], "resuelto_por": admin.id}
     p = db.get(Publicacion, reporte.publicacion_id) if reporte.publicacion_id else None
-    afectado_id = p.vendedor_id if p else reporte.reportado_id
+    resena = db.get(Resena, reporte.resena_id) if reporte.resena_id else None
+    afectado_id = p.vendedor_id if p else resena.autor_id if resena else reporte.reportado_id
     alcance = [Reporte.id == reporte.id]
+    if resena and datos.accion != "descartar":
+        alcance.append(Reporte.resena_id == resena.id)
     if p and datos.accion != "descartar":
         alcance.append(Reporte.publicacion_id == p.id)
     if datos.accion == "suspender":
@@ -287,6 +323,8 @@ def resolver(db: Session, admin: Usuario, reporte_id: str, datos: esquemas.Resol
     if p and datos.accion != "descartar":
         # Al suspender, el correo de la suspensión ya explica todo: no se envían dos.
         ocultar(db, admin, p, datos.motivo, tareas, avisar=datos.accion == "ocultar")
+    if resena and datos.accion != "descartar":
+        _ocultar_comentario(db, admin, resena, datos.motivo, tareas, avisar=datos.accion == "ocultar")
     auditoria.anotar(db, admin.id, f"reporte_{_RESULTADO[datos.accion]}", reporte.id)
     if datos.accion == "suspender":
         usuarios_admin.suspender(db, admin, afectado_id, datos.motivo, tareas)  # confirma todo junto

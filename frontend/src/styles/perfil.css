@@ -274,54 +274,6 @@
   height: 18px;
 }
 
-/* Reseñas */
-.resenas {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.resena {
-  padding: 14px 16px;
-  border-radius: 18px;
-  background: var(--blanco);
-  box-shadow: var(--neo);
-}
-
-.resena__cabeza {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.resena__estrellas {
-  display: inline-flex;
-  gap: 2px;
-}
-
-.resena__estrellas svg {
-  width: 14px;
-  height: 14px;
-  color: var(--linea);
-}
-
-.resena__estrellas svg.activa {
-  color: #e8a317;
-}
-
-.resena p {
-  margin: 6px 0;
-  font-size: 14px;
-}
-
-.resena small {
-  color: var(--liquen);
-  font-size: 12px;
-}
-
 @media (min-width: 900px) {
   .perfil__portada {
     height: clamp(150px, 20vw, 230px);

@@ -20,6 +20,7 @@ import './styles/publicar.css'
 import './styles/notificaciones.css'
 import './styles/instalacion.css'
 import './styles/ubicacion.css'
+import './styles/resenas.css'
 registrarBotonAtras(router)
 capturarInstalacion()
 registrarServiceWorker()
