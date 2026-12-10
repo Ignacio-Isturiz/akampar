@@ -8,7 +8,17 @@ from app.core.config import ajustes
 from app.identidad import limites
 from app.identidad.modelos import Auditoria, Usuario
 from app.publicaciones.modelos import Actividad, Foto, Publicacion
-from tests.conftest import CLAVE, PANEL, autorizacion, cabecera_de, crear_cuenta, datos, publicar, subir_foto
+from tests.conftest import (
+    CLAVE,
+    PANEL,
+    aprobar,
+    autorizacion,
+    cabecera_de,
+    crear_cuenta,
+    datos,
+    publicar,
+    subir_foto,
+)
 
 BASE = "/api/v1/publicaciones"
 CUENTA = "/api/v1/cuenta"
@@ -85,6 +95,7 @@ def test_publicar_exige_sesion(cliente, catalogo):
         ({"subcategoria": None}, "categoria_invalida"),
         ({"subcategoria": "otra"}, "categoria_invalida"),
         ({"titulo": "Pistola de fuego"}, "contenido_prohibido"),
+        ({"ciudad": "Vendo pistola en Cali"}, "contenido_prohibido"),
         ({"descripcion": "Vendo marihuana para todos"}, "contenido_prohibido"),
         ({"aceptaOfertas": True, "precioMinimo": 2_000_000}, "precio_invalido"),
     ],
@@ -669,6 +680,7 @@ def test_recortar_guarda_el_png_y_la_tarjeta_lo_usa(cliente, r2, removebg, ana, 
     assert detalle["recorte"] == f"https://fotos.test/{recorte_clave}"
     assert detalle["tono"] in ("verde", "naranja")
     assert detalle["fotos"] == [f"https://fotos.test/{clave}"]  # la galería solo tiene las originales
+    aprobar(detalle["id"])
     listado = cliente.get(BASE).json()["items"][0]
     assert listado["recorte"] == detalle["recorte"]
 

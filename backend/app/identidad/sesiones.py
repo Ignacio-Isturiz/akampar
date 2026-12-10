@@ -10,6 +10,7 @@ from app.core.config import ajustes
 from app.core.errors import ErrorApi
 from app.core.security import ahora, crear_token_acceso, hash_token, nuevo_token
 from app.identidad.modelos import Identidad, Sesion, TokenRenovacion, Usuario
+from app.notificaciones.modelos import SuscripcionPush
 
 DURACION_RENOVACION = timedelta(days=30)
 # La sesión del panel no se alarga al renovarla: pasado este tiempo hay que volver a entrar.
@@ -115,4 +116,6 @@ def cerrar(db: Session, token: str) -> None:
     registro = db.get(TokenRenovacion, hash_token(token))
     if registro:
         db.execute(update(Sesion).where(Sesion.id == registro.sesion_id).values(revocada_en=ahora()))
+        # Quien sale no deja guardada la dirección de envío push de ese navegador.
+        db.execute(delete(SuscripcionPush).where(SuscripcionPush.sesion_id == registro.sesion_id))
         db.commit()

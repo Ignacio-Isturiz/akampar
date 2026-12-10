@@ -4,7 +4,7 @@ Cada acción queda en la auditoría. Las fotos borradas se quitan del almacenami
 """
 
 from fastapi import BackgroundTasks
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session, aliased
 
 from app.catalogo.modelos import Atributo, Categoria
@@ -13,6 +13,7 @@ from app.core.errors import ErrorApi
 from app.core.security import ahora
 from app.identidad import auditoria, avisos, usuarios_admin
 from app.identidad.modelos import Usuario
+from app.notificaciones.servicio import notificar
 from app.publicaciones import esquemas, servicio
 from app.publicaciones.modelos import Foto, Publicacion, Reporte
 
@@ -79,7 +80,9 @@ def _quitar_fotos(db: Session, p: Publicacion, ids: list[str]) -> list[str]:
     return [f.clave for f in quitar]
 
 
-def editar(db: Session, admin: Usuario, publicacion_id: str, datos: esquemas.EdicionPanel) -> None:
+def editar(
+    db: Session, admin: Usuario, publicacion_id: str, datos: esquemas.EdicionPanel, tareas: BackgroundTasks
+) -> None:
     p = publicacion(db, publicacion_id)
     for campo in ("titulo", "descripcion", "estado", "precio"):
         if (valor := getattr(datos, campo)) is not None:
@@ -89,15 +92,19 @@ def editar(db: Session, admin: Usuario, publicacion_id: str, datos: esquemas.Edi
         _cambiar_categoria(db, p, datos)
     claves = _quitar_fotos(db, p, datos.quitar_fotos) if datos.quitar_fotos else []
     auditoria.anotar(db, admin.id, "editar_publicacion", p.id)
+    texto = f"El equipo de Akampar hizo cambios en «{p.titulo}» para que cumpla las normas."
+    notificar(db, tareas, p.vendedor_id, "moderacion", "Editamos tu publicación", texto, "/perfil")
     db.commit()
     almacenamiento.borrar(claves)
 
 
-def eliminar(db: Session, admin: Usuario, publicacion_id: str) -> None:
+def eliminar(db: Session, admin: Usuario, publicacion_id: str, tareas: BackgroundTasks) -> None:
     """Borra la publicación, sus fotos y sus reportes. No se puede deshacer."""
     p = publicacion(db, publicacion_id)
     claves = list(db.scalars(select(Foto.clave).where(Foto.publicacion_id == p.id)))
     auditoria.anotar(db, admin.id, "eliminar_publicacion", p.id, p.titulo)
+    texto = f"El equipo de Akampar eliminó «{p.titulo}» por incumplir las normas."
+    notificar(db, tareas, p.vendedor_id, "moderacion", "Eliminamos tu publicación", texto)
     db.delete(p)
     db.commit()
     almacenamiento.borrar(claves)
@@ -154,18 +161,34 @@ def ocultar(
     p.motivo_ocultacion = motivo
     auditoria.anotar(db, admin.id, "ocultar_publicacion", p.id)
     if avisar:
+        texto = f"Ya nadie ve «{p.titulo}». Motivo: {motivo}"
+        notificar(db, tareas, p.vendedor_id, "moderacion", "Ocultamos tu publicación", texto, "/perfil")
         vendedor = db.get(Usuario, p.vendedor_id)
         avisos.publicacion_oculta(db, tareas, vendedor.correo, p.titulo, motivo)
 
 
-def mostrar(db: Session, admin: Usuario, p: Publicacion) -> None:
+def mostrar(db: Session, admin: Usuario, p: Publicacion, tareas: BackgroundTasks) -> None:
     if p.situacion == "oculta":
         p.situacion = "activa"
         p.motivo_ocultacion = None
+        p.aprobada_en = p.aprobada_en or ahora()  # el equipo la deja visible: cuenta como aprobada
         auditoria.anotar(db, admin.id, "mostrar_publicacion", p.id)
+        texto = f"«{p.titulo}» vuelve a estar publicada."
+        destino = f"/publicacion/{p.id}"
+        notificar(db, tareas, p.vendedor_id, "aprobada", "Tu publicación vuelve a verse", texto, destino)
 
 
 _RESULTADO = {"descartar": "descartado", "ocultar": "oculta", "suspender": "suspendido"}
+
+
+def _avisar_reportantes(db: Session, tareas: BackgroundTasks, usuarios: set[str], accion: str) -> None:
+    """A quien reportó se le cuenta que se revisó, sin detalles sobre la otra persona."""
+    resultado = "Tomamos medidas según nuestras normas."
+    if accion == "descartar":
+        resultado = "No encontramos un incumplimiento de las normas."
+    texto = f"{resultado} Gracias por ayudar a cuidar Akampar."
+    for usuario_id in usuarios:
+        notificar(db, tareas, usuario_id, "reporte", "Revisamos tu reporte", texto)
 
 
 def _validar(reporte: Reporte | None, datos: esquemas.Resolucion) -> Reporte:
@@ -185,17 +208,20 @@ def resolver(db: Session, admin: Usuario, reporte_id: str, datos: esquemas.Resol
     """Ocultar resuelve todos los reportes pendientes de la publicación; suspender, además, los de la persona."""
     reporte = _validar(db.get(Reporte, reporte_id), datos)
     marca = {"resuelto_en": ahora(), "resolucion": _RESULTADO[datos.accion], "resuelto_por": admin.id}
-    pendientes = update(Reporte).where(Reporte.resuelto_en.is_(None))
     p = db.get(Publicacion, reporte.publicacion_id) if reporte.publicacion_id else None
     afectado_id = p.vendedor_id if p else reporte.reportado_id
-    if datos.accion == "descartar":
-        db.execute(pendientes.where(Reporte.id == reporte.id).values(**marca))
+    alcance = [Reporte.id == reporte.id]
     if p and datos.accion != "descartar":
-        db.execute(pendientes.where(Reporte.publicacion_id == p.id).values(**marca))
+        alcance.append(Reporte.publicacion_id == p.id)
+    if datos.accion == "suspender":
+        alcance.append(Reporte.reportado_id == afectado_id)
+    resueltos = (Reporte.resuelto_en.is_(None), or_(*alcance))
+    reportantes = set(db.scalars(select(Reporte.usuario_id).where(*resueltos)))
+    db.execute(update(Reporte).where(*resueltos).values(**marca))
+    _avisar_reportantes(db, tareas, reportantes, datos.accion)
+    if p and datos.accion != "descartar":
         # Al suspender, el correo de la suspensión ya explica todo: no se envían dos.
         ocultar(db, admin, p, datos.motivo, tareas, avisar=datos.accion == "ocultar")
-    if datos.accion == "suspender":
-        db.execute(pendientes.where(Reporte.reportado_id == afectado_id).values(**marca))
     auditoria.anotar(db, admin.id, f"reporte_{_RESULTADO[datos.accion]}", reporte.id)
     if datos.accion == "suspender":
         usuarios_admin.suspender(db, admin, afectado_id, datos.motivo, tareas)  # confirma todo junto

@@ -40,12 +40,18 @@ class Ajustes:
     groq_modelo: str = "qwen/qwen3.8-27b"  # GROQ_MODEL: debe aceptar imágenes y modo JSON
     url_panel: str = ""  # PANEL_URL: enlace a los reportes en los correos a los administradores
     correo_soporte: str = "akampar@akampar.com"  # SUPPORT_EMAIL: a dónde escribir si una sanción es un error
+    vapid_publica: str = ""  # VAPID_PUBLIC_KEY: notificaciones push (python -m app.notificaciones.claves)
+    vapid_privada: str = ""  # VAPID_PRIVATE_KEY
     # Solo desarrollo: permite repetir flujos (recuperar contraseña, ingresar) sin chocar con los límites.
     limites_apagados: bool = False
 
     @property
     def r2_configurado(self) -> bool:
         return all((self.r2_cuenta, self.r2_acceso, self.r2_secreto, self.r2_bucket, self.r2_url_publica))
+
+    @property
+    def push_configurado(self) -> bool:
+        return bool(self.vapid_publica and self.vapid_privada)
 
     @property
     def produccion(self) -> bool:
@@ -93,5 +99,7 @@ def ajustes() -> Ajustes:
         groq_modelo=os.getenv("GROQ_MODEL", "").strip() or "qwen/qwen3.8-27b",
         url_panel=os.getenv("PANEL_URL", "").strip().rstrip("/"),
         correo_soporte=os.getenv("SUPPORT_EMAIL", "").strip() or "akampar@akampar.com",
+        vapid_publica=os.getenv("VAPID_PUBLIC_KEY", "").strip(),
+        vapid_privada=os.getenv("VAPID_PRIVATE_KEY", "").strip(),
         limites_apagados=os.getenv("LIMITES_APAGADOS") == "1" and os.getenv("APP_ENV", "development") != "production",
     )

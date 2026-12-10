@@ -1,5 +1,6 @@
 import { Link, NavLink, useLocation } from 'react-router'
 import { nombreCiudad } from '../data/ciudades'
+import { useSinLeer } from '../hooks/useSinLeer'
 import { useSesion } from '../lib/sesion'
 import { Avatar } from './Avatar'
 import { Buscador } from './Buscador'
@@ -12,6 +13,8 @@ export function AppHeader() {
   const { pathname, search } = useLocation()
   const { usuario } = useSesion()
   const ciudad = nombreCiudad(usuario?.ciudad)
+  const sinLeer = useSinLeer()
+  const etiquetaCampana = sinLeer ? `Notificaciones, ${sinLeer} sin leer` : 'Notificaciones'
   const zona = ciudad ?? 'Colombia'
   // En Buscar, el campo muestra lo que se está buscando (y se reinicia si cambia desde otro lado).
   const buscado = pathname === '/buscar' ? (new URLSearchParams(search).get('q') ?? '') : ''
@@ -48,9 +51,9 @@ export function AppHeader() {
             <IconMessage />
             <span className="punto" aria-hidden />
           </NavLink>
-          <NavLink to="/notificaciones" className="cabecera__icono" aria-label="Notificaciones, tienes notificaciones nuevas">
+          <NavLink to="/notificaciones" className="cabecera__icono" aria-label={etiquetaCampana}>
             <IconBell />
-            <span className="punto" aria-hidden />
+            {sinLeer > 0 && <span className="punto" aria-hidden />}
           </NavLink>
           <NavLink to="/favoritos" className="cabecera__icono" aria-label="Favoritos">
             <IconHeart />
@@ -67,9 +70,9 @@ export function AppHeader() {
         </nav>
 
         <div className="cabecera__movil">
-          <Link to="/notificaciones" className="cabecera__icono" aria-label="Notificaciones, tienes notificaciones nuevas">
+          <Link to="/notificaciones" className="cabecera__icono" aria-label={etiquetaCampana}>
             <IconBell />
-            <span className="punto" aria-hidden />
+            {sinLeer > 0 && <span className="punto" aria-hidden />}
           </Link>
           <Link to="/buscar" className="cabecera__icono" aria-label="Buscar">
             <IconSearch />

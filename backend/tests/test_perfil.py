@@ -4,7 +4,7 @@ import pytest
 
 from app.identidad import limites
 from app.identidad.modelos import Auditoria, Usuario
-from tests.conftest import BASE, CLAVE, PANEL, autorizacion, cabecera_de, crear_cuenta, datos, subir_foto
+from tests.conftest import BASE, CLAVE, PANEL, aprobar, autorizacion, cabecera_de, crear_cuenta, datos, subir_foto
 
 CUENTA = "/api/v1/cuenta"
 
@@ -94,6 +94,7 @@ def test_la_foto_se_ve_junto_al_vendedor(cliente, r2, ana, catalogo):
     creada = cliente.post(BASE, json=datos(catalogo, [subir_foto(cliente, r2, ana)]), headers=cabecera_de(ana)).json()
 
     assert creada["vendedor"]["foto"] == f"https://fotos.test/{clave}"
+    aprobar(creada["id"])
     assert cliente.get(f"{BASE}/{creada['id']}").json()["vendedor"]["foto"] == f"https://fotos.test/{clave}"
 
 

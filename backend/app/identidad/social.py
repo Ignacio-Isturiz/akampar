@@ -14,6 +14,7 @@ from app.core.config import ajustes
 from app.core.errors import ErrorApi
 from app.identidad import esquemas, limites, sesiones
 from app.identidad.modelos import Identidad, Usuario
+from app.notificaciones.servicio import dar_bienvenida
 
 log = logging.getLogger("uvicorn.error")
 
@@ -80,6 +81,7 @@ def _usuario_para(db: Session, datos: dict, peticion: esquemas.Social) -> Usuari
     usuario = Usuario(correo=direccion, nombre=nombre, acepto_terminos_en=seg.ahora())
     db.add(usuario)
     db.flush()
+    dar_bienvenida(db, usuario.id)
     return usuario
 
 

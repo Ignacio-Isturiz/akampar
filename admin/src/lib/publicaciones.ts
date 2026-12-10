@@ -1,8 +1,17 @@
 import { conSesion } from './api'
 import { formatoFecha } from './usuarios'
 
-export type Situacion = 'activa' | 'pausada' | 'vendida' | 'oculta'
+export type Situacion = 'revision' | 'activa' | 'pausada' | 'vendida' | 'oculta' | 'rechazada'
 export type Filtro = Situacion | 'todas'
+
+export const SITUACIONES: Record<Situacion, string> = {
+  revision: 'en revisión',
+  activa: 'activa',
+  pausada: 'pausada',
+  vendida: 'vendida',
+  oculta: 'oculta',
+  rechazada: 'rechazada',
+}
 
 export type Publicacion = {
   id: string

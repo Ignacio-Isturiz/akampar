@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Aviso, Dialogo } from '../components/Base'
+import { Aviso, Consulta, Dialogo } from '../components/Base'
 import { EdicionPublicacion } from '../components/EdicionPublicacion'
 import { Encabezado } from '../components/Encabezado'
 import { IconoCapas } from '../components/Iconos'
@@ -9,10 +9,12 @@ import * as api from '../lib/publicaciones'
 
 const FILTROS: [api.Filtro, string][] = [
   ['todas', 'Todas'],
+  ['revision', 'En revisión'],
   ['activa', 'Activas'],
   ['oculta', 'Ocultas'],
   ['pausada', 'Pausadas'],
   ['vendida', 'Vendidas'],
+  ['rechazada', 'Rechazadas'],
 ]
 const PAUSA_BUSQUEDA = 300
 
@@ -100,7 +102,9 @@ function Lista({ items, onElegir }: { items: api.Publicacion[]; onElegir: (p: ap
                 {p.reportes} {p.reportes === 1 ? 'reporte' : 'reportes'}
               </span>
             )}
-            <span className={p.situacion === 'oculta' ? 'marca marca--alerta' : 'marca'}>{p.situacion}</span>
+            <span className={p.situacion === 'oculta' || p.situacion === 'rechazada' ? 'marca marca--alerta' : 'marca'}>
+              {api.SITUACIONES[p.situacion]}
+            </span>
           </button>
         </li>
       ))}
@@ -128,6 +132,12 @@ function Eliminacion({ publicacion: p, onCerrar, onCambio }: Props) {
   )
 }
 
+/** Lo que está en revisión se decide en «Revisión» y lo rechazado no vuelve: aquí no se oculta ni se muestra. */
+const SIN_OCULTAR: Partial<Record<api.Situacion, string>> = {
+  revision: 'Nadie la ve todavía. Se aprueba o se rechaza en la sección «Revisión».',
+  rechazada: 'Se rechazó en la revisión: nadie la ve y el vendedor no puede reenviarla.',
+}
+
 function Moderacion({ publicacion: p, onCerrar, onCambio }: Props) {
   const [paso, setPaso] = useState<'ver' | 'editar' | 'eliminar'>('ver')
   const [motivo, setMotivo] = useState('')
@@ -138,6 +148,25 @@ function Moderacion({ publicacion: p, onCerrar, onCambio }: Props) {
   }
   if (paso === 'editar') return <EdicionPublicacion id={p.id} onCerrar={onCerrar} onCambio={onCambio} />
   if (paso === 'eliminar') return <Eliminacion publicacion={p} onCerrar={onCerrar} onCambio={onCambio} />
+  const otras = (
+    <>
+      <button type="button" className="enlace" onClick={() => setPaso('editar')}>
+        Editar publicación
+      </button>
+      <button type="button" className="enlace enlace--peligro" onClick={() => setPaso('eliminar')}>
+        Eliminar publicación
+      </button>
+    </>
+  )
+  const bloqueo = SIN_OCULTAR[p.situacion]
+  if (bloqueo) {
+    return (
+      <Consulta titulo={p.titulo} onCerrar={onCerrar}>
+        <p className="nota">{bloqueo}</p>
+        {otras}
+      </Consulta>
+    )
+  }
   return (
     <Dialogo titulo={p.titulo} accion={oculta ? 'Volver a mostrar' : 'Ocultar publicación'} peligro={!oculta} onCerrar={onCerrar} onGuardar={guardar}>
       <dl className="datos">
@@ -159,7 +188,7 @@ function Moderacion({ publicacion: p, onCerrar, onCambio }: Props) {
         </div>
         <div>
           <dt>Situación</dt>
-          <dd>{p.situacion}</dd>
+          <dd>{api.SITUACIONES[p.situacion]}</dd>
         </div>
       </dl>
       <p className="nota">
@@ -174,12 +203,7 @@ function Moderacion({ publicacion: p, onCerrar, onCambio }: Props) {
           <textarea required minLength={3} maxLength={300} rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
         </label>
       )}
-      <button type="button" className="enlace" onClick={() => setPaso('editar')}>
-        Editar publicación
-      </button>
-      <button type="button" className="enlace enlace--peligro" onClick={() => setPaso('eliminar')}>
-        Eliminar publicación
-      </button>
+      {otras}
     </Dialogo>
   )
 }

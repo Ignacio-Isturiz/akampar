@@ -114,8 +114,8 @@
   height: 22px;
 }
 
-.notif__icono--oferta,
-.notif__icono--favorito {
+.notif__icono--rechazada,
+.notif__icono--moderacion {
   color: var(--fogata);
   background: var(--arena);
 }
@@ -178,5 +178,63 @@
 }
 
 .notificaciones__vacio p {
+  color: var(--liquen);
+}
+
+/* Tarjeta para activar las notificaciones push (Notificaciones y al enviar una publicación). */
+.activar-avisos {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: center;
+  gap: 10px 12px;
+  width: 100%;
+  max-width: 480px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--blanco);
+  box-shadow: var(--neo);
+  text-align: left;
+}
+
+.activar-avisos__icono {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--bosque);
+  background: var(--musgo-2);
+}
+
+.activar-avisos__icono svg {
+  width: 22px;
+  height: 22px;
+}
+
+.activar-avisos p {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--noche);
+}
+
+.activar-avisos p span {
+  color: var(--liquen);
+}
+
+.activar-avisos .btn {
+  grid-column: 1 / -1;
+  min-height: 44px;
+}
+
+.activar-avisos .activar-avisos__error {
+  grid-column: 1 / -1;
+  color: var(--error);
+}
+
+.activar-avisos__nota {
+  max-width: 480px;
+  font-size: 13px;
   color: var(--liquen);
 }

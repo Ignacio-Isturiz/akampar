@@ -3,6 +3,7 @@
 // - Pantallas: primero la red; sin conexión, la última versión guardada de la app.
 // - /assets/: archivos con hash, se guardan la primera vez y no cambian nunca.
 // - El API (/api/) y otros dominios no pasan por aquí: siempre van a la red.
+// - También pinta las notificaciones push y abre la pantalla que indican.
 const VERSION = 'akampar-v1'
 const INICIO = '/'
 
@@ -55,4 +56,43 @@ self.addEventListener('fetch', (evento) => {
       ),
     )
   }
+})
+
+// Notificaciones push: el backend manda { title, body, url } (backend/app/notificaciones).
+self.addEventListener('push', (evento) => {
+  let datos = {}
+  try {
+    datos = evento.data ? evento.data.json() : {}
+  } catch {
+    datos = { body: evento.data.text() }
+  }
+  evento.waitUntil(
+    Promise.all([
+      self.registration.showNotification(datos.title || 'Akampar', {
+        body: datos.body || '',
+        icon: '/icon-192.png',
+        data: { url: datos.url || '/notificaciones' },
+      }),
+      // Las pantallas abiertas actualizan la campana y la lista.
+      self.clients.matchAll({ type: 'window' }).then((abiertas) => abiertas.forEach((c) => c.postMessage({ tipo: 'aviso' }))),
+    ]),
+  )
+})
+
+// Al tocarla: trae la app al frente (o la abre) en la pantalla indicada. Solo direcciones propias.
+self.addEventListener('notificationclick', (evento) => {
+  evento.notification.close()
+  let destino = new URL(evento.notification.data?.url || '/notificaciones', self.location.origin)
+  if (destino.origin !== self.location.origin) destino = new URL(INICIO, self.location.origin)
+  evento.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((abiertas) => {
+      const abierta = abiertas.find((c) => new URL(c.url).origin === self.location.origin)
+      if (!abierta) return self.clients.openWindow(destino.href)
+      // La app abierta navega sola (`lib/avisos.ts`): recargarla perdería, p. ej., un borrador.
+      return abierta
+        .focus()
+        .then((c) => c.postMessage({ tipo: 'abrir', ruta: destino.pathname + destino.search }))
+        .catch(() => self.clients.openWindow(destino.href))
+    }),
+  )
 })

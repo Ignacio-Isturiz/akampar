@@ -6,7 +6,7 @@ from app.catalogo.modelos import Atributo, Categoria
 from app.core.texto import a_slug, plano, raiz, terminos
 from app.publicaciones import busqueda
 from app.publicaciones.modelos import Publicacion, ValorPublicacion
-from tests.conftest import PANEL, autorizacion, cabecera_de, crear_cuenta, publicar
+from tests.conftest import PANEL, aprobar, autorizacion, cabecera_de, crear_cuenta, publicar
 
 BASE = "/api/v1/publicaciones"
 CUENTA = "/api/v1/cuenta"
@@ -233,7 +233,8 @@ def test_editar_actualiza_texto_y_valores_filtrables(cliente, r2, tienda, catalo
         "fotos": [f["clave"] for f in original["fotos"]],
     }
     r = cliente.put(f"{CUENTA}/publicaciones/{giro.id}", json=cuerpo, headers=cabecera_de(tienda["ana"]))
-    assert r.status_code == 204, r.text
+    assert r.status_code == 200, r.text
+    aprobar(giro.id)
     assert items(cliente.get(f"{BASE}?q=ventral")) == ["Casco POC Ventral"]
     assert items(cliente.get(f"{BASE}?q=giro")) == []
     assert items(cliente.get(f"{BASE}?atr=marca:poc&colores=Azul")) == ["Casco POC Ventral"]

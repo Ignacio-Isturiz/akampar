@@ -1314,3 +1314,22 @@ ul {
   font-size: 0.9rem;
   white-space: pre-line;
 }
+
+/* Cola de revisión: una tarjeta por publicación, con todo a la vista. */
+.revision {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+
+.revision__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.revision__cabeza h2 {
+  overflow-wrap: anywhere;
+}

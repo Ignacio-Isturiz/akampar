@@ -5,7 +5,7 @@ import pytest
 from app.identidad import limites
 from app.identidad.modelos import Usuario
 from app.publicaciones.modelos import Actividad, Foto, Publicacion
-from tests.conftest import BASE, autorizacion, cabecera_de, crear_cuenta, datos, publicar, subir_foto
+from tests.conftest import BASE, aprobar, autorizacion, cabecera_de, crear_cuenta, datos, publicar, subir_foto
 
 CUENTA = "/api/v1/cuenta/publicaciones"
 
@@ -16,6 +16,7 @@ def mia(cliente, r2, ana, catalogo):
     fotos = [subir_foto(cliente, r2, ana) for _ in range(2)]
     recorte = subir_foto(cliente, r2, ana)
     creada = cliente.post(BASE, json=datos(catalogo, fotos, recorte=recorte), headers=cabecera_de(ana)).json()
+    aprobar(creada["id"])
     return {"id": creada["id"], "fotos": fotos, "recorte": recorte}
 
 
@@ -58,7 +59,8 @@ def test_editar_cambia_todo_y_deja_actividad(cliente, r2, ana, catalogo, mia, db
 
     respuesta = cliente.put(f"{CUENTA}/{mia['id']}", json=cambios, headers=cabecera_de(ana))
 
-    assert respuesta.status_code == 204, respuesta.text
+    assert (respuesta.status_code, respuesta.json()) == (200, {"situacion": "revision"}), respuesta.text
+    aprobar(mia["id"])  # cambió el contenido: no se ve hasta que la aprueben
     detalle = cliente.get(f"{BASE}/{mia['id']}").json()
     assert detalle["titulo"] == "Bicicleta de ruta Specialized"
     assert detalle["precio"] == 2_000_000
@@ -77,13 +79,13 @@ def test_editar_conserva_el_recorte_y_reordena_las_fotos(cliente, r2, ana, catal
     invertidas = list(reversed(mia["fotos"]))
     cambios = datos(catalogo, invertidas, recorte=mia["recorte"])
 
-    assert cliente.put(f"{CUENTA}/{mia['id']}", json=cambios, headers=cabecera_de(ana)).status_code == 204
+    assert cliente.put(f"{CUENTA}/{mia['id']}", json=cambios, headers=cabecera_de(ana)).status_code == 200
 
     assert _fotos(db, mia["id"]) == [(0, mia["recorte"]), (1, invertidas[0]), (2, invertidas[1])]
     assert r2.borradas == []
 
 
-def test_una_publicacion_pausada_sigue_pausada_al_editarla(cliente, ana, catalogo, mia, db):
+def test_una_publicacion_pausada_recuerda_que_lo_estaba_al_volver_a_revision(cliente, ana, catalogo, mia, db):
     ruta = f"{CUENTA}/{mia['id']}"
     cliente.patch(ruta, json={"situacion": "pausada"}, headers=cabecera_de(ana))
 
@@ -91,12 +93,12 @@ def test_una_publicacion_pausada_sigue_pausada_al_editarla(cliente, ana, catalog
         cliente.put(
             ruta, json=datos(catalogo, mia["fotos"], titulo="Bici pausada"), headers=cabecera_de(ana)
         ).status_code
-        == 204
+        == 200
     )
 
     db.expire_all()
     p = db.get(Publicacion, mia["id"])
-    assert (p.titulo, p.situacion) == ("Bici pausada", "pausada")
+    assert (p.titulo, p.situacion, p.pausar_al_aprobar) == ("Bici pausada", "revision", True)
 
 
 @pytest.mark.parametrize(
@@ -161,7 +163,7 @@ def test_limite_diario_de_ediciones(cliente, ana, catalogo, mia, monkeypatch):
     monkeypatch.setattr(limites, "EDITAR", limites.Regla("editar", 1, limites.EDITAR.ventana))
     ruta = f"{CUENTA}/{mia['id']}"
 
-    assert cliente.put(ruta, json=datos(catalogo, mia["fotos"]), headers=cabecera_de(ana)).status_code == 204
+    assert cliente.put(ruta, json=datos(catalogo, mia["fotos"]), headers=cabecera_de(ana)).status_code == 200
     assert cliente.put(ruta, json=datos(catalogo, mia["fotos"]), headers=cabecera_de(ana)).status_code == 429
 
 

@@ -8,6 +8,7 @@ from app.catalogo import rutas as rutas_catalogo
 from app.core.config import ajustes
 from app.core.errors import registrar_errores
 from app.identidad import rutas, rutas_admin
+from app.notificaciones import rutas as rutas_notificaciones
 from app.publicaciones import panel as panel_publicaciones
 from app.publicaciones import rutas as rutas_publicaciones
 
@@ -57,6 +58,8 @@ app.include_router(rutas_publicaciones.publico)
 app.include_router(rutas_publicaciones.propias)
 app.include_router(rutas_publicaciones.perfiles)
 app.include_router(panel_publicaciones.router)
+app.include_router(rutas_notificaciones.publico)
+app.include_router(rutas_notificaciones.cuenta)
 
 
 @app.get("/api/health")

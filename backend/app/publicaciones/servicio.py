@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.catalogo.modelos import Atributo, Categoria
 from app.core import almacenamiento, asistente, recorte
 from app.core.errors import ErrorApi
+from app.core.security import ahora
 from app.core.texto import plano
 from app.identidad import avisos, limites, perfil
 from app.identidad.modelos import Usuario
@@ -160,7 +161,8 @@ def _fotos_validas(db: Session, usuario: Usuario, claves: list[str]) -> None:
 
 def _validar(db: Session, datos: esquemas.PublicacionNueva) -> tuple[Categoria, Categoria | None, dict[str, str]]:
     """Reglas comunes a publicar y editar: contenido permitido, precios coherentes, categoría y ficha."""
-    if PROHIBIDO.search(datos.titulo) or PROHIBIDO.search(datos.descripcion):
+    # La ciudad es texto libre y se guarda sin revisión: pasa por el mismo filtro.
+    if any(PROHIBIDO.search(texto) for texto in (datos.titulo, datos.descripcion, datos.ciudad or "")):
         raise _invalido("La publicación incluye contenido no permitido en Akampar.", "contenido_prohibido")
     if datos.acepta_ofertas and datos.precio_minimo > datos.precio:
         raise _invalido("El precio mínimo no puede superar el precio de venta.", "precio_invalido")
@@ -205,7 +207,8 @@ def _exigir_celular(usuario: Usuario) -> None:
         raise ErrorApi(403, "Agrega tu número de celular en Editar perfil.", "falta_celular")
 
 
-def crear(db: Session, usuario: Usuario, datos: esquemas.PublicacionNueva) -> Publicacion:
+def crear(db: Session, usuario: Usuario, datos: esquemas.PublicacionNueva, tareas: BackgroundTasks) -> Publicacion:
+    """Queda en revisión: no se ve hasta que un administrador la apruebe."""
     _exigir_celular(usuario)
     limites.consumir(db, (limites.PUBLICAR, usuario.id))
     principal, sub, ficha = _validar(db, datos)
@@ -216,7 +219,9 @@ def crear(db: Session, usuario: Usuario, datos: esquemas.PublicacionNueva) -> Pu
     db.flush()
     _agregar_fotos(db, publicacion, datos)
     actividad.anotar(db, usuario.id, "publicar", publicacion)
+    publicacion.enviada_revision_en = ahora()
     _confirmar_con_fotos(db)
+    avisos.publicacion_en_revision(db, tareas, usuario, publicacion.titulo)
     return publicacion
 
 
@@ -280,6 +285,11 @@ def detalle(db: Session, publicacion_id: str) -> esquemas.Detalle:
     vendedor = db.get(Usuario, p.vendedor_id) if p else None
     if not p or p.situacion != "activa" or vendedor.suspendido_en:
         raise ErrorApi(404, "Esta publicación ya no está disponible.", "no_existe")
+    return detalle_de(db, p, vendedor)
+
+
+def detalle_de(db: Session, p: Publicacion, vendedor: Usuario) -> esquemas.Detalle:
+    """Sin comprobar si es visible: también sirve para devolverle a su dueño lo que acaba de enviar."""
     claves = db.scalars(select(Foto.clave).where(Foto.publicacion_id == p.id, Foto.orden >= 1).order_by(Foto.orden))
     fotos = [almacenamiento.url_publica(c) for c in claves]
     return esquemas.Detalle(
@@ -301,6 +311,18 @@ def vendedor_de(usuario: Usuario) -> esquemas.Vendedor:
 # ------------------------------ Las del usuario ------------------------------
 
 
+# Lo que el equipo bloqueó: el dueño solo puede borrarlo.
+_SANCIONADAS = {
+    "oculta": "El equipo de Akampar ocultó esta publicación.",
+    "rechazada": "El equipo de Akampar rechazó esta publicación.",
+}
+
+
+def _exigir_sin_sancion(p: Publicacion) -> None:
+    if p.situacion in _SANCIONADAS:
+        raise ErrorApi(403, _SANCIONADAS[p.situacion], p.situacion)
+
+
 def mias(db: Session, usuario: Usuario) -> list[esquemas.Mia]:
     filas = list(
         db.scalars(
@@ -312,7 +334,7 @@ def mias(db: Session, usuario: Usuario) -> list[esquemas.Mia]:
             **t.model_dump(),
             situacion=p.situacion,
             precio_minimo=p.precio_minimo,
-            motivo_ocultacion=p.motivo_ocultacion if p.situacion == "oculta" else None,
+            motivo_ocultacion=p.motivo_ocultacion if p.situacion in _SANCIONADAS else None,
         )
         for t, p in zip(tarjetas(db, filas), filas, strict=True)
     ]
@@ -330,8 +352,9 @@ _ACCION = {"activa": "reactivar", "pausada": "pausar", "vendida": "marcar_vendid
 
 def cambiar_situacion(db: Session, usuario: Usuario, publicacion_id: str, situacion: str) -> None:
     p = _propia(db, usuario, publicacion_id)
-    if p.situacion == "oculta":
-        raise ErrorApi(403, "El equipo de Akampar ocultó esta publicación.", "oculta")
+    _exigir_sin_sancion(p)
+    if p.situacion == "revision":
+        raise ErrorApi(409, "Esta publicación está en revisión.", "en_revision")
     if p.situacion != situacion:
         p.situacion = situacion
         actividad.anotar(db, usuario.id, _ACCION[situacion], p)
@@ -340,8 +363,7 @@ def cambiar_situacion(db: Session, usuario: Usuario, publicacion_id: str, situac
 
 def _editable(db: Session, usuario: Usuario, publicacion_id: str) -> Publicacion:
     p = _propia(db, usuario, publicacion_id)
-    if p.situacion == "oculta":
-        raise ErrorApi(403, "El equipo de Akampar ocultó esta publicación.", "oculta")
+    _exigir_sin_sancion(p)
     if p.situacion == "vendida":
         raise ErrorApi(409, "Las publicaciones vendidas no se pueden editar.", "no_editable")
     return p
@@ -373,10 +395,34 @@ def editable(db: Session, usuario: Usuario, publicacion_id: str) -> esquemas.Edi
     )
 
 
-def editar(db: Session, usuario: Usuario, publicacion_id: str, datos: esquemas.PublicacionNueva) -> None:
+def _contenido(db: Session, p: Publicacion) -> tuple:
+    """Lo que un administrador aprueba: textos, categoría, datos escritos a mano y fotos."""
+    categorias = [c for c in (p.categoria_id, p.subcategoria_id) if c]
+    consulta = select(Atributo.nombre).where(Atributo.categoria_id.in_(categorias), Atributo.tipo == "texto")
+    libres = set(db.scalars(consulta))
+    fotos = db.execute(select(Foto.orden, Foto.clave).where(Foto.publicacion_id == p.id).order_by(Foto.orden))
+    return (
+        p.titulo,
+        p.descripcion,
+        categorias,
+        {nombre: valor for nombre, valor in p.atributos.items() if nombre in libres},
+        [tuple(fila) for fila in fotos],
+    )
+
+
+def _volver_a_revision(p: Publicacion) -> None:
+    p.pausar_al_aprobar = p.situacion == "pausada"
+    p.situacion = "revision"
+    p.enviada_revision_en = ahora()
+
+
+def editar(
+    db: Session, usuario: Usuario, publicacion_id: str, datos: esquemas.PublicacionNueva, tareas: BackgroundTasks
+) -> str:
     """Cambia todo lo de la publicación, fotos incluidas, con las mismas reglas que al publicar.
 
-    Conserva su situación (activa o pausada) y su fecha. Las fotos que salen se borran del almacenamiento.
+    Si cambia el contenido vuelve a revisión; precio, entrega, ciudad, estado y color se guardan directo.
+    Las fotos que salen se borran del almacenamiento. Devuelve la situación en que queda.
     """
     _exigir_celular(usuario)
     p = _editable(db, usuario, publicacion_id)
@@ -388,6 +434,7 @@ def editar(db: Session, usuario: Usuario, publicacion_id: str, datos: esquemas.P
     if len(set(pedidas)) != len(pedidas):
         raise _invalido("Hay fotos repetidas.", "foto_invalida")
     _fotos_validas(db, usuario, [c for c in pedidas if c not in propias])
+    antes = _contenido(db, p)
     _aplicar(p, datos, principal, sub, ficha)
     if datos.ciudad:
         p.ciudad = datos.ciudad
@@ -396,8 +443,17 @@ def editar(db: Session, usuario: Usuario, publicacion_id: str, datos: esquemas.P
     db.flush()
     _agregar_fotos(db, p, datos)
     actividad.anotar(db, usuario.id, "editar", p)
+    p.actualizada_en = ahora()  # también si solo cambiaron las fotos: invalida lo que se esté revisando
+    db.flush()
+    a_revision = p.situacion != "revision" and _contenido(db, p) != antes
+    if a_revision:
+        _volver_a_revision(p)
     _confirmar_con_fotos(db)
+    if a_revision:
+        avisos.publicacion_en_revision(db, tareas, usuario, p.titulo)
+        db.commit()
     almacenamiento.borrar(sorted(propias - set(pedidas)))
+    return p.situacion
 
 
 def eliminar(db: Session, usuario: Usuario, publicacion_id: str) -> None:

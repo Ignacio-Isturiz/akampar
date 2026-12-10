@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Usuario } from '../lib/auth'
 import { mantenerAlDia } from '../lib/actualizacion'
+import { sincronizarPush, soltarPush } from '../lib/push'
 import { SesionContexto } from '../lib/sesion'
 import { cerrarSesion, comprobarSesion, escucharExpiracion, renovarSesion } from '../lib/sesionApi'
 
@@ -48,6 +49,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   const olvidar = useCallback(() => {
     guardar(null)
     setUsuario(null)
+    soltarPush().catch(() => {})
   }, [])
 
   const cerrar = useCallback(() => {
@@ -83,6 +85,12 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       })
     return mantenerAlDia(refrescar)
   }, [conSesion, actualizar])
+
+  const usuarioId = usuario?.id
+  useEffect(() => {
+    // Si ya activó las notificaciones en este navegador, se asocian a la sesión actual.
+    if (usuarioId) sincronizarPush(usuarioId).catch(() => {})
+  }, [usuarioId])
 
   const valor = useMemo(() => ({ usuario, terminada, abrir, cerrar }), [usuario, terminada, abrir, cerrar])
   return <SesionContexto.Provider value={valor}>{children}</SesionContexto.Provider>

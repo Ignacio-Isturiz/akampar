@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.identidad.modelos import Usuario
 from app.identidad.rutas import Db
 from app.identidad.rutas_admin import Admin
-from app.publicaciones import bitacora, esquemas, moderacion, servicio
+from app.publicaciones import bitacora, esquemas, moderacion, revision, servicio
 from app.publicaciones.modelos import Actividad, Publicacion, Reporte
 
 router = APIRouter(prefix="/api/v1/admin", tags=["panel: publicaciones"])
@@ -50,20 +50,37 @@ def listar(db: Db, _: Admin, filtro: Annotated[esquemas.FiltroPanel, Query()]) -
     return esquemas.PaginaPanel(items=items, total=total, pagina=filtro.pagina, por_pagina=filtro.por_pagina)
 
 
+@router.get("/revision")
+def en_revision(db: Db, _: Admin, filtro: Annotated[esquemas.FiltroRevision, Query()]) -> esquemas.PaginaRevision:
+    return revision.pendientes(db, filtro.pagina, filtro.por_pagina)
+
+
+@router.post("/publicaciones/{publicacion_id}/aprobacion", status_code=204)
+def aprobar(publicacion_id: str, datos: esquemas.Aprobacion, db: Db, admin: Admin, tareas: BackgroundTasks) -> None:
+    revision.aprobar(db, admin, publicacion_id, datos.version, tareas)
+
+
+@router.post("/publicaciones/{publicacion_id}/rechazo", status_code=204)
+def rechazar(publicacion_id: str, datos: esquemas.Rechazo, db: Db, admin: Admin, tareas: BackgroundTasks) -> None:
+    revision.rechazar(db, admin, publicacion_id, datos.version, datos.motivo, tareas)
+
+
 @router.get("/publicaciones/{publicacion_id}")
 def detalle(publicacion_id: str, db: Db, _: Admin) -> esquemas.DetallePanel:
     return moderacion.detalle(db, publicacion_id)
 
 
 @router.patch("/publicaciones/{publicacion_id}")
-def editar(publicacion_id: str, datos: esquemas.EdicionPanel, db: Db, admin: Admin) -> esquemas.DetallePanel:
-    moderacion.editar(db, admin, publicacion_id, datos)
+def editar(
+    publicacion_id: str, datos: esquemas.EdicionPanel, db: Db, admin: Admin, tareas: BackgroundTasks
+) -> esquemas.DetallePanel:
+    moderacion.editar(db, admin, publicacion_id, datos, tareas)
     return moderacion.detalle(db, publicacion_id)
 
 
 @router.delete("/publicaciones/{publicacion_id}", status_code=204)
-def eliminar(publicacion_id: str, db: Db, admin: Admin) -> None:
-    moderacion.eliminar(db, admin, publicacion_id)
+def eliminar(publicacion_id: str, db: Db, admin: Admin, tareas: BackgroundTasks) -> None:
+    moderacion.eliminar(db, admin, publicacion_id, tareas)
 
 
 @router.get("/reportes")
@@ -83,8 +100,8 @@ def ocultar(publicacion_id: str, datos: esquemas.Ocultacion, db: Db, admin: Admi
 
 
 @router.delete("/publicaciones/{publicacion_id}/ocultar", status_code=204)
-def mostrar(publicacion_id: str, db: Db, admin: Admin) -> None:
-    moderacion.mostrar(db, admin, _publicacion(db, publicacion_id))
+def mostrar(publicacion_id: str, db: Db, admin: Admin, tareas: BackgroundTasks) -> None:
+    moderacion.mostrar(db, admin, _publicacion(db, publicacion_id), tareas)
     db.commit()
 
 

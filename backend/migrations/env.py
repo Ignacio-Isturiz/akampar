@@ -8,6 +8,7 @@ from sqlalchemy import create_engine
 from app.catalogo import modelos as catalogo  # noqa: F401  (registra las tablas)
 from app.core.database import Base, url_base_de_datos
 from app.identidad import modelos  # noqa: F401
+from app.notificaciones import modelos as notificaciones  # noqa: F401
 from app.publicaciones import modelos as publicaciones  # noqa: F401
 
 if context.config.config_file_name:
