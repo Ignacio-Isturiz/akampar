@@ -65,6 +65,19 @@ def test_cada_quien_ve_y_marca_solo_lo_suyo(cliente, ana, buzon):
     assert cliente.get(AVISOS).status_code == 401
 
 
+def test_cada_quien_elimina_solo_lo_suyo(cliente, ana, buzon):
+    luis = autorizacion(crear_cuenta(cliente, buzon, correo="luis@correo.com", nombre="Luis"))
+    ruta = f"{AVISOS}/{cliente.get(AVISOS, headers=cabecera_de(ana)).json()['items'][0]['id']}"
+
+    assert cliente.delete(ruta).status_code == 401
+    assert cliente.delete(ruta, headers=luis).status_code == 204
+    assert cliente.get(AVISOS, headers=cabecera_de(ana)).json()["total"] == 1
+
+    assert cliente.delete(ruta, headers=cabecera_de(ana)).status_code == 204
+    assert cliente.get(AVISOS, headers=cabecera_de(ana)).json()["total"] == 0
+    assert cliente.delete(ruta, headers=cabecera_de(ana)).status_code == 204
+
+
 def test_la_clave_publica_solo_se_entrega_si_hay_push(cliente, entorno):
     assert cliente.get("/api/v1/push/clave").json() == {"clave": None}
     entorno.setenv("VAPID_PUBLIC_KEY", "publica")

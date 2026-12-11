@@ -33,6 +33,11 @@ def marcar_leidas(datos: esquemas.MarcarLeidas, db: Db, actual: Actual) -> None:
     servicio.marcar_leidas(db, actual[0].id, datos.ids)
 
 
+@cuenta.delete("/notificaciones/{aviso_id}", status_code=204)
+def eliminar(aviso_id: str, db: Db, actual: Actual) -> None:
+    servicio.eliminar(db, actual[0].id, aviso_id)
+
+
 @cuenta.put("/push", status_code=204)
 def suscribir(datos: esquemas.Suscripcion, db: Db, actual: Actual) -> None:
     servicio.suscribir(db, actual[0].id, actual[1], datos)

@@ -119,6 +119,12 @@ def marcar_leidas(db: Session, usuario_id: str, ids: list[str] | None) -> None:
     db.commit()
 
 
+def eliminar(db: Session, usuario_id: str, aviso_id: str) -> None:
+    """Borra solo si es suyo; repetirlo o pedir uno ajeno no hace nada."""
+    db.execute(delete(Notificacion).where(Notificacion.id == aviso_id, Notificacion.usuario_id == usuario_id))
+    db.commit()
+
+
 def suscribir(db: Session, usuario_id: str, sesion_id: str, datos: esquemas.Suscripcion) -> None:
     """Alta o actualización: si otra cuenta usaba este navegador, pasa a ser de quien está ahora."""
     if not push.endpoint_permitido(datos.endpoint):
