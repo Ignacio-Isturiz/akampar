@@ -22,4 +22,5 @@ docs/
 # Informe local del quality gate y cobertura
 calidad/reporte.md
 coverage/
+coverage.xml
 .coverage
