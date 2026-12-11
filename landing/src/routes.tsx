@@ -115,7 +115,8 @@ export function headDe(ruta: Ruta, ogImage: string) {
         })),
       },
     ]
-    tags.push(`<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', String.raw`\u003c`)}</script>`)
+    const datos = JSON.stringify(ld).replaceAll('<', String.raw`\u003c`)
+    tags.push(`<script type="application/ld+json">${datos}</script>`)
   }
 
   return tags.join('\n    ')
