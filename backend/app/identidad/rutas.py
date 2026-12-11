@@ -35,7 +35,7 @@ def sesion_actual(db: Db, authorization: Annotated[str, Header()] = "") -> tuple
     datos = leer_token_acceso(token) if esquema.lower() == "bearer" else None
     # Se consulta la sesión en cada petición para que cerrar sesión tenga efecto inmediato.
     sesion = db.get(Sesion, datos[1]) if datos else None
-    if not sesiones.vigente(sesion) or sesion.ambito != "usuario":
+    if sesion is None or not sesiones.vigente(sesion) or sesion.ambito != "usuario":
         raise ErrorApi(401, "Inicia sesión para continuar.", "no_autenticado")
     return db.get(Usuario, datos[0]), datos[1]
 

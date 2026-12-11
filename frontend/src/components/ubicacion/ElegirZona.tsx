@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useState, type SubmitEvent } from 'react'
 import { enColombia, lugaresConocidos, type LugarConocido } from '../../data/lugares'
 import { comoActivarUbicacion, type Motivo } from '../../lib/posicion'
 import { buscarLugares } from '../../lib/ubicacion'
@@ -13,7 +13,7 @@ type Props = {
   alCerrar: () => void
 }
 
-export function ElegirZona({ alCerrar }: Props) {
+export function ElegirZona({ alCerrar }: Readonly<Props>) {
   const ids = useId()
   const [texto, setTexto] = useState('')
   const [hallados, setHallados] = useState<LugarConocido[] | null>(null)
@@ -28,7 +28,7 @@ export function ElegirZona({ alCerrar }: Props) {
     alCerrar()
   }
 
-  const buscar = async (e: FormEvent) => {
+  const buscar = async (e: SubmitEvent) => {
     e.preventDefault()
     // La hoja puede abrirse desde dentro del buscador: sin esto, React le pasaría el envío a ese formulario.
     e.stopPropagation()
@@ -118,8 +118,10 @@ export function ElegirZona({ alCerrar }: Props) {
           <IconPin /> Seleccionar en el mapa
         </button>
 
-        <p className="elegir-zona__aviso" role="status">
-          {buscando ? 'Buscando…' : aviso}
+        <p className="elegir-zona__aviso">
+          <output>
+            {buscando ? 'Buscando…' : aviso}
+          </output>
         </p>
 
         {conocidos.length > 0 && (

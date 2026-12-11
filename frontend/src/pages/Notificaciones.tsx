@@ -120,7 +120,9 @@ export function Notificaciones() {
                       <time className="notif__cuando" dateTime={n.creadaEn}>
                         {cuandoFue(n.creadaEn)}
                       </time>
-                      {nueva && <span className="notif__punto" role="img" aria-label="Sin leer" />}
+                      {nueva && <span className="notif__punto">
+                          <span className="sr-only">Sin leer</span>
+                        </span>}
                     </button>
                   </li>
                 )

@@ -14,7 +14,7 @@ const VISTAS: { id: Vista; label: string; items: Operacion[]; vacio: string }[] 
   { id: 'ventas', label: 'Ventas', items: VENTAS, vacio: 'Aún no has vendido nada. Publica tu primer equipo.' },
 ]
 
-function Fila({ o }: { o: Operacion }) {
+function Fila({ o }: Readonly<{ o: Operacion }>) {
   return (
     <li className="operacion">
       <Link to={`/publicacion/${o.publicacion}`} className="operacion__foto producto__foto--verde" aria-label={`Ver ${o.titulo}`} />
@@ -62,7 +62,7 @@ export function Operaciones() {
         <h1 id="operaciones-titulo">Mis operaciones</h1>
       </header>
 
-      <div className="operaciones__pestanas" role="tablist" aria-label="Tipo de operación" onKeyDown={onKeyDown}>
+      <div className="operaciones__pestanas" role="tablist" tabIndex={-1} aria-label="Tipo de operación" onKeyDown={onKeyDown}>
         {VISTAS.map((v, i) => (
           <button
             key={v.id}

@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { useEvento } from '../hooks/useEvento'
 import { cerrarConAtras } from '../lib/botonAtras'
 
 // Hojas abiertas, de abajo arriba (una suspensión puede llegar con otra hoja puesta).
@@ -37,6 +38,8 @@ type Props = {
 export function HojaModal(props: Props) {
   const { tituloId, descripcionId, alCerrar, alTocarFuera = alCerrar, rol = 'dialog', paso, volverA, clase, estilo, fondo, children } = props
   const hoja = useRef<HTMLDivElement>(null)
+  const exterior = useRef<HTMLDivElement>(null)
+  useEvento(exterior, 'click', (e) => e.target === e.currentTarget && alTocarFuera())
   const cerrar = useEffectEvent(() => alCerrar())
   const focoPrevio = useEffectEvent(
     () => volverA?.current ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null),
@@ -79,11 +82,7 @@ export function HojaModal(props: Props) {
   }, [paso])
 
   return createPortal(
-    <div
-      className={clase ? `reportar-modal ${clase}` : 'reportar-modal'}
-      style={estilo}
-      onClick={(e) => e.target === e.currentTarget && alTocarFuera()}
-    >
+    <div ref={exterior} className={clase ? `reportar-modal ${clase}` : 'reportar-modal'} style={estilo}>
       {fondo}
       <div
         ref={hoja}

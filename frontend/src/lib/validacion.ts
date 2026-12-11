@@ -3,7 +3,7 @@
  * el backend: aquí solo sirven para avisar al usuario mientras escribe.
  */
 
-const RE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+const RE_CORREO = /^[^\s@]+@(?:[^\s@.]+\.)+[^\s@.]{2,}$/
 // Celular (3xx) o fijo nacional (60x) de Colombia: 10 dígitos
 const RE_TELEFONO = /^(3\d{9}|60\d{8})$/
 
@@ -28,7 +28,7 @@ export function validarNombre(v: string): string | undefined {
   if (!nombre) return 'Escribe tu nombre.'
   if (nombre.length < 2) return 'El nombre es muy corto.'
   if (nombre.length > 60) return 'Usa máximo 60 caracteres.'
-  if (!/^[\p{L}][\p{L}\s'.-]*$/u.test(nombre)) return 'Usa solo letras y espacios.'
+  if (!/^\p{L}[\p{L}\s'.-]*$/u.test(nombre)) return 'Usa solo letras y espacios.'
   return undefined
 }
 

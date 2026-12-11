@@ -57,7 +57,7 @@ export function Revision() {
   )
 }
 
-function Tarjeta({ p, onDecidir }: { p: api.Pendiente; onDecidir: (accion: Accion) => void }) {
+function Tarjeta({ p, onDecidir }: Readonly<{ p: api.Pendiente; onDecidir: (accion: Accion) => void }>) {
   return (
     <article className="tarjeta revision" aria-label={p.titulo}>
       <header className="revision__cabeza">

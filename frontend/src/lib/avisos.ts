@@ -26,7 +26,9 @@ const oyentes = new Set<() => void>()
 /** Cambió cuántas hay sin leer (para el punto de la campana). Devuelve cómo dejar de escuchar. */
 export function alCambiarAvisos(oyente: () => void): () => void {
   oyentes.add(oyente)
-  return () => void oyentes.delete(oyente)
+  return () => {
+    oyentes.delete(oyente)
+  }
 }
 
 /** Sin `ids` marca todas. */

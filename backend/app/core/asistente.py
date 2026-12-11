@@ -35,6 +35,9 @@ INSTRUCCIONES = (
 )
 
 
+AVISO_IA = "Autorrelleno con IA: %s"
+
+
 @dataclass(frozen=True)
 class Sugerencia:
     titulo: str
@@ -48,7 +51,7 @@ def configurado() -> bool:
 
 
 def _fallo(motivo: str) -> ErrorApi:
-    log.error("Autorrelleno con IA: %s", motivo)
+    log.error(AVISO_IA, motivo)
     return ErrorApi(502, "No pudimos autorrellenar los datos. Complétalos tú.", "asistente")
 
 
@@ -64,14 +67,14 @@ def _motivo(respuesta: httpx.Response) -> str:
 def _error_del_proveedor(respuesta: httpx.Response) -> ErrorApi:
     motivo = _motivo(respuesta)
     if respuesta.status_code == 429:
-        log.warning("Autorrelleno con IA: %s", motivo)
+        log.warning(AVISO_IA, motivo)
         return ErrorApi(
             503,
             "La IA está ocupada. Espera unos segundos y vuelve a intentarlo, o completa los datos tú.",
             "asistente_ocupado",
         )
     if respuesta.status_code == 413:
-        log.warning("Autorrelleno con IA: %s", motivo)
+        log.warning(AVISO_IA, motivo)
         return ErrorApi(
             422, "La foto es muy pesada para analizarla. Prueba con otra o completa los datos tú.", "foto_pesada"
         )

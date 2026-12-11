@@ -51,8 +51,8 @@ export function iniciarSesion(correo: string, contrasena: string): Promise<Usuar
   return abrirSesion('/api/v1/auth/login', { correo: correo.trim(), contrasena })
 }
 
-export async function entrarConProveedor(_proveedor: Exclude<Proveedor, 'correo'>): Promise<Usuario> {
-  throw new ApiError(503, 'Esta forma de ingreso todavía no está disponible.', null)
+export function entrarConProveedor(_proveedor: Exclude<Proveedor, 'correo'>): Promise<Usuario> {
+  return Promise.reject(new ApiError(503, 'Esta forma de ingreso todavía no está disponible.', null))
 }
 
 /** Envía el código al correo y devuelve el identificador necesario para confirmarlo. */

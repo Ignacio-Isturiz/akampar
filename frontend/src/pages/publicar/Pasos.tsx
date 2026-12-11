@@ -45,7 +45,7 @@ const infoIncompleta = (b: Borrador, categorias: Categoria[] | null) =>
 
 /** Las categorías se piden al servidor: mientras llegan, o si no hay conexión, se explica. */
 /** Color principal del artículo (opcional): con él aparece en el filtro de color de Buscar. */
-function CampoColor({ valor, onCambio }: { valor: string; onCambio: (color: string) => void }) {
+function CampoColor({ valor, onCambio }: Readonly<{ valor: string; onCambio: (color: string) => void }>) {
   return (
     <fieldset className="publicar__campo">
       <legend>
@@ -69,9 +69,9 @@ function CampoColor({ valor, onCambio }: { valor: string; onCambio: (color: stri
   )
 }
 
-function SinCategorias({ fallo, vacio, reintentar }: { fallo: boolean; vacio: boolean; reintentar: () => void }) {
+function SinCategorias({ fallo, vacio, reintentar }: Readonly<{ fallo: boolean; vacio: boolean; reintentar: () => void }>) {
   if (vacio) return <p className="publicar__nota">Por ahora no hay categorías disponibles para publicar.</p>
-  if (!fallo) return <p className="publicar__nota" role="status">Cargando categorías…</p>
+  if (!fallo) return <p className="publicar__nota"><output>Cargando categorías…</output></p>
   return (
     <div role="alert">
       <p className="publicar__error">No pudimos cargar las categorías. Revisa tu conexión.</p>
@@ -83,7 +83,7 @@ function SinCategorias({ fallo, vacio, reintentar }: { fallo: boolean; vacio: bo
 }
 
 /** Tarjeta «Así lo verán los compradores» (solo web, a la derecha de los pasos). */
-function TarjetaPrevia({ b }: { b: Borrador }) {
+function TarjetaPrevia({ b }: Readonly<{ b: Borrador }>) {
   const { ciudad } = useCtx()
   const lugar = b.ubicacion?.barrio ?? ciudad
   return (
@@ -102,7 +102,7 @@ function TarjetaPrevia({ b }: { b: Borrador }) {
   )
 }
 
-function Pie({ children }: { children: ReactNode }) {
+function Pie({ children }: Readonly<{ children: ReactNode }>) {
   return <div className="publicar__pie">{children}</div>
 }
 
@@ -166,8 +166,10 @@ export function PasoFotos() {
         <input ref={entrada} type="file" accept="image/*" multiple hidden onChange={elegir} />
         <input ref={camara} type="file" accept="image/*" capture="environment" hidden onChange={elegir} data-testid="entrada-camara" />
         {sinCamara && (
-          <p className="publicar__ayuda" role="status">
-            {sinCamara}
+          <p className="publicar__ayuda">
+            <output>
+              {sinCamara}
+            </output>
           </p>
         )}
 
@@ -229,8 +231,8 @@ function EstadoIA() {
         </p>
       ) : (
         <>
-          <p className={ia.estado === 'error' ? 'publicar__error' : 'publicar__ia-nota'} role={ia.estado === 'error' ? 'alert' : 'status'}>
-            {ia.estado === 'listo' && <IconInfo />} {ia.mensaje}
+          <p className={ia.estado === 'error' ? 'publicar__error' : 'publicar__ia-nota'} role={ia.estado === 'error' ? 'alert' : undefined}>
+            {ia.estado === 'listo' && <IconInfo />} {ia.estado === 'error' ? ia.mensaje : <output>{ia.mensaje}</output>}
           </p>
           <div className="publicar__ia-acciones">
             <button type="button" className="btn btn--contorno" onClick={ia.reintentar}>
@@ -269,7 +271,10 @@ export function PasoInformacion() {
 
   return (
     <div className="publicar__cols">
-      <form className="publicar__panel" noValidate onSubmit={(ev) => (ev.preventDefault(), siguiente())}>
+      <form className="publicar__panel" noValidate onSubmit={(ev) => {
+        ev.preventDefault()
+        siguiente()
+      }}>
         <EstadoIA />
         <div className="publicar__campo">
           <label htmlFor="pub-titulo">
@@ -355,7 +360,10 @@ export function PasoPrecio() {
 
   return (
     <div className="publicar__cols">
-      <form className="publicar__panel" noValidate onSubmit={(ev) => (ev.preventDefault(), siguiente())}>
+      <form className="publicar__panel" noValidate onSubmit={(ev) => {
+        ev.preventDefault()
+        siguiente()
+      }}>
         <div className="publicar__campo">
           <label htmlFor="pub-precio">Precio de venta</label>
           <div className={`publicar__precio${ver('precio') ? ' publicar__precio--error' : ''}`}>

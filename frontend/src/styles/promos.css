@@ -215,9 +215,11 @@
 }
 
 @media (hover: hover) {
-  .promo img,
-  .coleccion img {
-    transition: transform 0.4s;
+  @media (prefers-reduced-motion: no-preference) {
+    .promo img,
+    .coleccion img {
+      transition: transform 0.4s;
+    }
   }
 
   .promo:hover img,

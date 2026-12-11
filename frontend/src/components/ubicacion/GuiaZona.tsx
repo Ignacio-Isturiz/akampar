@@ -33,7 +33,7 @@ export function GuiaZona() {
   return <Recorrido enInicio={pathname === '/'} />
 }
 
-function Recorrido({ enInicio }: { enInicio: boolean }) {
+function Recorrido({ enInicio }: Readonly<{ enInicio: boolean }>) {
   const ids = useId()
   const navegar = useNavigate()
   const [eligiendo, setEligiendo] = useState(false)

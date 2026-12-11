@@ -57,13 +57,13 @@ export function AppFooter() {
       <div className="contenedor pie__rejilla">
         <div className="pie__acciones">
           <Link to="/buscar" className="pie__cta pie__cta--brote">
-            Explorar equipo
+            Explorar equipo{' '}
             <span className="pie__cta-icono">
               <IconArrowRight />
             </span>
           </Link>
           <Link to="/publicar" className="pie__cta pie__cta--oscuro">
-            Vender mi equipo
+            Vender mi equipo{' '}
             <span className="pie__cta-icono">
               <IconPlus />
             </span>

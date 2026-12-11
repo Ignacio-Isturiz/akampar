@@ -179,7 +179,8 @@ def test_rechaza_fotos_que_no_se_subieron_o_ya_se_usaron(cliente, r2, ana, catal
     primera = publicar(cliente, r2, ana, catalogo).json()
     clave_usada = next(iter(r2.subidas))
     repetida = cliente.post(BASE, json=datos(catalogo, [clave_usada]), headers=cabecera_de(ana))
-    assert primera["id"] and repetida.json()["codigo"] == "foto_invalida"
+    assert primera["id"]
+    assert repetida.json()["codigo"] == "foto_invalida"
 
 
 def test_publicar_pide_al_menos_una_foto_y_no_mas_de_diez(cliente, r2, ana, catalogo):
@@ -503,7 +504,8 @@ def test_panel_cambia_la_categoria_y_conserva_solo_la_ficha_que_aplica(cliente, 
     cabecera = autorizacion(panel)
     assert cliente.patch(ruta, json={"categoria": "no-existe"}, headers=cabecera).status_code == 422
     cuerpo = cliente.patch(ruta, json={"categoria": "running"}, headers=cabecera).json()
-    assert cuerpo["categoria"]["slug"] == "running" and cuerpo["subcategoria"] is None
+    assert cuerpo["categoria"]["slug"] == "running"
+    assert cuerpo["subcategoria"] is None
     p = db.get(Publicacion, pid)
     db.refresh(p)
     assert p.atributos == {}
@@ -647,8 +649,8 @@ def test_limites_apagados_solo_en_desarrollo(db, entorno):
     entorno.setenv("APP_ENV", "production")
     ajustes.cache_clear()
     assert ajustes().limites_apagados is False
+    limites.consumir(db, (limites.ENVIO_SEGUIDO, "otro@b.co"))
     with _pytest.raises(ErrorApi):
-        limites.consumir(db, (limites.ENVIO_SEGUIDO, "otro@b.co"))
         limites.consumir(db, (limites.ENVIO_SEGUIDO, "otro@b.co"))
 
 
@@ -677,7 +679,8 @@ def test_recortar_guarda_el_png_y_la_tarjeta_lo_usa(cliente, r2, removebg, ana, 
     respuesta = cliente.post(f"{BASE}/recorte", json={"clave": clave}, headers=cabecera_de(ana))
     assert respuesta.status_code == 200
     recorte_clave = respuesta.json()["clave"]
-    assert recorte_clave.endswith(".webp") and removebg[recorte_clave] == b"webp-recortado"
+    assert recorte_clave.endswith(".webp")
+    assert removebg[recorte_clave] == b"webp-recortado"
 
     cuerpo = datos(catalogo, [clave]) | {"recorte": recorte_clave}
     creada = cliente.post(BASE, json=cuerpo, headers=cabecera_de(ana))
@@ -699,7 +702,8 @@ def test_recortar_rechaza_fotos_ajenas_y_sin_configurar(cliente, r2, ana, catalo
     ajustes.cache_clear()
     ajena = "publicaciones/00000000-0000-0000-0000-000000000000/" + "a" * 32 + ".webp"
     respuesta = cliente.post(f"{BASE}/recorte", json={"clave": ajena}, headers=cabecera_de(ana))
-    assert respuesta.status_code == 422 and respuesta.json()["codigo"] == "foto_invalida"
+    assert respuesta.status_code == 422
+    assert respuesta.json()["codigo"] == "foto_invalida"
     assert cliente.post(f"{BASE}/recorte", json={"clave": clave}).status_code == 401
 
 
@@ -714,7 +718,8 @@ def test_publicar_con_recorte_ajeno_falla(cliente, r2, ana, catalogo):
 def test_el_mismo_slug_siempre_da_el_mismo_tono():
     from app.publicaciones.servicio import tono_de
 
-    assert tono_de("ciclismo") == tono_de("ciclismo")
+    primero = tono_de("ciclismo")
+    assert tono_de("ciclismo") == primero
     assert {tono_de(s) for s in ("a", "b")} == {"verde", "naranja"}
 
 
@@ -739,7 +744,8 @@ def test_quitar_fondo_traduce_las_respuestas_de_poof(monkeypatch):
     monkeypatch.setattr(httpx, "post", responder(200, b"webp"))
     assert recorte.quitar_fondo(b"x") == b"webp"
     assert visto["headers"]["x-api-key"] == "llave"
-    assert visto["data"]["format"] == "webp" and "file" in visto["files"]
+    assert visto["data"]["format"] == "webp"
+    assert "file" in visto["files"]
 
     for malo in (responder(402), responder(429), responder(200, b""), responder(200, b"<html>", "text/html")):
         monkeypatch.setattr(httpx, "post", malo)
@@ -820,7 +826,8 @@ def test_autorrellenar_propone_ficha_y_envia_la_foto_al_proveedor(cliente, r2, g
     assert (ficha["categoria"], ficha["subcategoria"]) == ("ciclismo", "ciclismo-bicicletas")
 
     url, enviado = groq["visto"][0]
-    assert url.startswith("https://api.groq.com/") and enviado["headers"]["Authorization"] == "Bearer llave-groq"
+    assert url.startswith("https://api.groq.com/")
+    assert enviado["headers"]["Authorization"] == "Bearer llave-groq"
     assert enviado["json"]["response_format"] == {"type": "json_object"}
     partes = enviado["json"]["messages"][1]["content"]
     assert partes[1]["image_url"]["url"].startswith("data:image/")
@@ -835,7 +842,8 @@ def test_autorrellenar_descarta_categorias_inventadas(cliente, r2, groq, ana, ca
         {"titulo": "Casco", "descripcion": "Casco negro", "categoria": "armas", "subcategoria": "ciclismo-bicicletas"}
     )
     ficha = cliente.post(f"{BASE}/autorrellenar", json={"claves": [clave]}, headers=cabecera_de(ana)).json()
-    assert ficha["categoria"] is None and ficha["subcategoria"] is None
+    assert ficha["categoria"] is None
+    assert ficha["subcategoria"] is None
     # Una subcategoría de otra categoría tampoco pasa.
     groq["contenido"] = json.dumps(
         {"titulo": "Casco", "descripcion": "x", "categoria": "ciclismo", "subcategoria": "zz"}
@@ -851,7 +859,8 @@ def test_autorrellenar_rechaza_fotos_ajenas_sin_llave_y_sin_sesion(cliente, r2, 
     ajustes.cache_clear()
     ajena = "publicaciones/00000000-0000-0000-0000-000000000000/" + "a" * 32 + ".webp"
     respuesta = cliente.post(f"{BASE}/autorrellenar", json={"claves": [ajena]}, headers=cabecera_de(ana))
-    assert respuesta.status_code == 422 and respuesta.json()["codigo"] == "foto_invalida"
+    assert respuesta.status_code == 422
+    assert respuesta.json()["codigo"] == "foto_invalida"
     assert cliente.post(f"{BASE}/autorrellenar", json={"claves": [clave]}).status_code == 401
     assert cliente.post(f"{BASE}/autorrellenar", json={"claves": []}, headers=cabecera_de(ana)).status_code == 422
     cuatro = [clave] * 4
@@ -868,10 +877,12 @@ def test_autorrellenar_traduce_los_fallos_del_proveedor(cliente, r2, groq, ana, 
     # El límite del plan gratuito no es un fallo: se pide esperar un momento.
     groq["estado"] = 429
     ocupado = pedir()
-    assert ocupado.status_code == 503 and ocupado.json()["codigo"] == "asistente_ocupado"
+    assert ocupado.status_code == 503
+    assert ocupado.json()["codigo"] == "asistente_ocupado"
     groq["estado"] = 413
     pesada = pedir()
-    assert pesada.status_code == 422 and pesada.json()["codigo"] == "foto_pesada"
+    assert pesada.status_code == 422
+    assert pesada.json()["codigo"] == "foto_pesada"
     groq["estado"] = 200
     groq["estado"], groq["contenido"] = 200, "no es json"
     assert pedir().status_code == 502
@@ -900,5 +911,6 @@ def test_autorrellenar_solo_envia_la_foto_principal_y_rechaza_las_muy_pesadas(
     monkeypatch.setattr(almacenamiento, "leer", lambda clave: b"x" * (3 * 1024 * 1024 + 1))
     visto = len(groq["visto"])
     respuesta = cliente.post(f"{BASE}/autorrellenar", json={"claves": [primera]}, headers=cabecera_de(ana))
-    assert respuesta.status_code == 422 and respuesta.json()["codigo"] == "foto_pesada"
+    assert respuesta.status_code == 422
+    assert respuesta.json()["codigo"] == "foto_pesada"
     assert len(groq["visto"]) == visto  # ni siquiera se llama al proveedor

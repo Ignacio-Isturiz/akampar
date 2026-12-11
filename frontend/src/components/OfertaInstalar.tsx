@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { useEvento } from '../hooks/useEvento'
 import { alCambiarInstalacion, estaInstalada, instalar, pidioInstalar, posponerFranja, sePuedeInstalar } from '../lib/instalacion'
 import { Logo } from './Logo'
 
@@ -13,6 +14,7 @@ export function OfertaInstalar() {
   const [disponible, setDisponible] = useState(sePuedeInstalar)
 
   const boton = useRef<HTMLButtonElement>(null)
+  const dialogo = useRef<HTMLDialogElement>(null)
   const visible = pedido && disponible && !estaInstalada()
 
   useEffect(() => alCambiarInstalacion(() => setDisponible(sePuedeInstalar())), [])
@@ -20,27 +22,23 @@ export function OfertaInstalar() {
     if (visible) boton.current?.focus()
   }, [visible])
 
-  if (!visible) return null
-
   const cerrar = () => {
     posponerFranja() // quien dice que no aquí no debe ver enseguida la franja
     const siguientes = new URLSearchParams(params)
     siguientes.delete('instalar')
     setParams(siguientes, { replace: true })
   }
+  useEvento(dialogo, 'keydown', (e) => e.key === 'Escape' && cerrar())
+
+  if (!visible) return null
+
   const aceptar = async () => {
     await instalar()
     cerrar()
   }
 
   return (
-    <div
-      className="oferta-instalar"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="oferta-instalar-titulo"
-      onKeyDown={(e) => e.key === 'Escape' && cerrar()}
-    >
+    <dialog ref={dialogo} className="oferta-instalar" open aria-modal="true" aria-labelledby="oferta-instalar-titulo">
       <div className="oferta-instalar__hoja">
         <Logo />
         <h2 id="oferta-instalar-titulo">Instala Akampar</h2>
@@ -51,6 +49,6 @@ export function OfertaInstalar() {
           Ahora no
         </button>
       </div>
-    </div>
+    </dialog>
   )
 }

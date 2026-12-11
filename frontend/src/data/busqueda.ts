@@ -183,14 +183,14 @@ export type FichaActiva = { id: string; texto: string; quitar: (f: Opciones) => 
 
 const formatoCorto = (n: number) => `$${n.toLocaleString('es-CO')}`
 
+function textoDePrecio(min: number | null, max: number | null) {
+  if (min !== null && max !== null) return `${formatoCorto(min)} – ${formatoCorto(max)}`
+  return min !== null ? `Desde ${formatoCorto(min)}` : `Hasta ${formatoCorto(max ?? 0)}`
+}
+
 function fichasDePrecio(f: Opciones): FichaActiva[] {
   if (f.min === null && f.max === null) return []
-  const texto =
-    f.min !== null && f.max !== null
-      ? `${formatoCorto(f.min)} – ${formatoCorto(f.max)}`
-      : f.min !== null
-        ? `Desde ${formatoCorto(f.min)}`
-        : `Hasta ${formatoCorto(f.max ?? 0)}`
+  const texto = textoDePrecio(f.min, f.max)
   return [{ id: 'precio', texto, quitar: (o) => ({ ...o, min: null, max: null }) }]
 }
 

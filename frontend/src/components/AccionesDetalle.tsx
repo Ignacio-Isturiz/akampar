@@ -13,7 +13,7 @@ const AVISO_COMPARTIR = { copiado: 'Enlace copiado', fallo: 'No pudimos comparti
  * Lo que puede hacer quien mira una publicación ajena. En el teléfono los dos botones principales
  * quedan fijos abajo; Guardar y Compartir siguen en la tarjeta.
  */
-export function AccionesComprador({ id, titulo, negociable, reservada }: Props) {
+export function AccionesComprador({ id, titulo, negociable, reservada }: Readonly<Props>) {
   const favorito = useAlternarFavorito(id)
   const [aviso, setAviso] = useState('')
 
@@ -53,8 +53,10 @@ export function AccionesComprador({ id, titulo, negociable, reservada }: Props) 
           Compartir
         </button>
       </div>
-      <p className="detalle__aviso" role="status">
-        {aviso}
+      <p className="detalle__aviso">
+        <output>
+          {aviso}
+        </output>
       </p>
     </section>
   )
@@ -68,7 +70,7 @@ const CONFIRMACION = {
 } as const
 
 /** Lo que puede hacer el dueño: editar, marcar vendida, pausar y, en «Más», eliminar. */
-export function AccionesPropietario({ id }: Pick<Props, 'id'>) {
+export function AccionesPropietario({ id }: Readonly<Pick<Props, 'id'>>) {
   const navigate = useNavigate()
   const [confirmar, setConfirmar] = useState<Confirmar>(null)
   const [ocupado, setOcupado] = useState(false)
@@ -100,9 +102,9 @@ export function AccionesPropietario({ id }: Pick<Props, 'id'>) {
     setError('')
     try {
       await accion()
-      navigate('/perfil', { replace: true })
-    } catch (fallo) {
-      setError(mensajeDeError(fallo))
+      void navigate('/perfil', { replace: true })
+    } catch (error_) {
+      setError(mensajeDeError(error_))
       setOcupado(false)
     }
   }
@@ -116,7 +118,7 @@ export function AccionesPropietario({ id }: Pick<Props, 'id'>) {
         Gestiona tu publicación
       </h2>
       {confirmar ? (
-        <div className="detalle__botones detalle__botones--confirmar" role="group" aria-label="Confirmar">
+        <fieldset className="detalle__botones detalle__botones--confirmar" aria-label="Confirmar">
           <p>{CONFIRMACION[confirmar].texto}</p>
           <button type="button" className="btn btn--fogata" disabled={ocupado} onClick={confirmado}>
             {ocupado ? 'Un momento…' : CONFIRMACION[confirmar].boton}
@@ -124,7 +126,7 @@ export function AccionesPropietario({ id }: Pick<Props, 'id'>) {
           <button type="button" className="btn btn--contorno" disabled={ocupado} onClick={() => setConfirmar(null)}>
             Cancelar
           </button>
-        </div>
+        </fieldset>
       ) : (
         <div className="detalle__botones">
           <Link to={`/publicacion/${id}/editar`} className="btn">

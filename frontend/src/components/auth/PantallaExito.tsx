@@ -9,7 +9,7 @@ type Props = {
 }
 
 /** Confirmación al terminar un flujo. El título recibe el foco para anunciarse. */
-export function PantallaExito({ titulo, children, acciones }: Props) {
+export function PantallaExito({ titulo, children, acciones }: Readonly<Props>) {
   const ref = useRef<HTMLHeadingElement>(null)
   useEffect(() => ref.current?.focus(), [])
 

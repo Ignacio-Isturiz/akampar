@@ -22,11 +22,12 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base, FechaUTC
 from app.core.security import ahora
 from app.core.texto import a_slug, plano
-from app.identidad.modelos import nuevo_id
+from app.identidad.modelos import USUARIOS_ID, nuevo_id
 from app.resenas.modelos import Resena
 
 # Situación de una publicación. Nace en «revision»; el panel la aprueba o la rechaza (definitivo).
 # «oculta» también la pone el panel. El dueño no puede revertir ni «rechazada» ni «oculta».
+PUBLICACIONES_ID = "publicaciones.id"
 SITUACIONES = ("revision", "activa", "pausada", "vendida", "oculta", "rechazada")
 
 
@@ -35,7 +36,7 @@ class Publicacion(Base):
     __table_args__ = (Index("ix_publicaciones_situacion_creada", "situacion", "creada_en"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=nuevo_id)
-    vendedor_id: Mapped[str] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    vendedor_id: Mapped[str] = mapped_column(ForeignKey(USUARIOS_ID, ondelete="CASCADE"), index=True)
     # Mientras existan publicaciones no se puede borrar su categoría (el panel lo impide).
     categoria_id: Mapped[str] = mapped_column(ForeignKey("categorias.id", ondelete="RESTRICT"), index=True)
     subcategoria_id: Mapped[str | None] = mapped_column(ForeignKey("categorias.id", ondelete="RESTRICT"), index=True)
@@ -69,7 +70,7 @@ class ValorPublicacion(Base):
     __tablename__ = "valores_publicacion"
     __table_args__ = (Index("ix_valores_publicacion_clave_normal", "clave", "normal"),)
 
-    publicacion_id: Mapped[str] = mapped_column(ForeignKey("publicaciones.id", ondelete="CASCADE"), primary_key=True)
+    publicacion_id: Mapped[str] = mapped_column(ForeignKey(PUBLICACIONES_ID, ondelete="CASCADE"), primary_key=True)
     # La clave del atributo en el catálogo: la misma en todas las categorías que lo usan («marca»).
     clave: Mapped[str] = mapped_column(String(64), primary_key=True)
     valor: Mapped[str] = mapped_column(String(80))  # tal como se muestra: «Trek»
@@ -118,7 +119,7 @@ class Foto(Base):
     __table_args__ = (UniqueConstraint("publicacion_id", "orden"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=nuevo_id)
-    publicacion_id: Mapped[str] = mapped_column(ForeignKey("publicaciones.id", ondelete="CASCADE"), index=True)
+    publicacion_id: Mapped[str] = mapped_column(ForeignKey(PUBLICACIONES_ID, ondelete="CASCADE"), index=True)
     orden: Mapped[int]  # 1 = principal; 0 = producto recortado para la tarjeta (fuera de la galería)
     clave: Mapped[str] = mapped_column(String(200), unique=True)
 
@@ -143,10 +144,10 @@ class Reporte(Base):
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=nuevo_id)
-    publicacion_id: Mapped[str | None] = mapped_column(ForeignKey("publicaciones.id", ondelete="CASCADE"), index=True)
-    reportado_id: Mapped[str | None] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    publicacion_id: Mapped[str | None] = mapped_column(ForeignKey(PUBLICACIONES_ID, ondelete="CASCADE"), index=True)
+    reportado_id: Mapped[str | None] = mapped_column(ForeignKey(USUARIOS_ID, ondelete="CASCADE"), index=True)
     resena_id: Mapped[str | None] = mapped_column(ForeignKey(Resena.id, ondelete="CASCADE"), index=True)
-    usuario_id: Mapped[str] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    usuario_id: Mapped[str] = mapped_column(ForeignKey(USUARIOS_ID, ondelete="CASCADE"), index=True)
     motivo: Mapped[str] = mapped_column(String(20))
     detalle: Mapped[str | None] = mapped_column(String(300))
     # El chat desde el que se reportó a la persona: el equipo puede leerlo para decidir.
@@ -155,7 +156,7 @@ class Reporte(Base):
     # Lo llena el panel al revisarlo: «descartado», «oculta» o «suspendido».
     resuelto_en: Mapped[datetime | None] = mapped_column(FechaUTC)
     resolucion: Mapped[str | None] = mapped_column(String(20))
-    resuelto_por: Mapped[str | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))
+    resuelto_por: Mapped[str | None] = mapped_column(ForeignKey(USUARIOS_ID, ondelete="SET NULL"))
 
 
 class Actividad(Base):
@@ -164,7 +165,7 @@ class Actividad(Base):
     __tablename__ = "actividad"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    usuario_id: Mapped[str | None] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    usuario_id: Mapped[str | None] = mapped_column(ForeignKey(USUARIOS_ID, ondelete="CASCADE"), index=True)
     accion: Mapped[str] = mapped_column(String(30))
     publicacion_id: Mapped[str] = mapped_column(String(36), index=True)
     titulo: Mapped[str] = mapped_column(String(70))

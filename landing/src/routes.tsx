@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { CONTACT_EMAIL, SITE_URL } from './config'
+import { CONTACT_EMAIL, SITE_URL, trimSlash } from './config'
 import { FAQ } from './faq'
 import { Home } from './pages/Home'
 import { NotFound, Privacidad, Terminos, TratamientoDatos } from './pages/Legal'
@@ -59,11 +59,11 @@ export const RUTA_404: Ruta = {
   indexable: false,
 }
 
-const normalizar = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path)
+const normalizar = (path: string) => (path.length > 1 ? trimSlash(path) : path)
 
 export const resolverRuta = (path: string) => RUTAS.find((r) => r.path === normalizar(path)) ?? RUTA_404
 
-const escapar = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+const escapar = (s: string) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
 
 /** Etiquetas <head> por página: título, descripción, canonical, Open Graph y datos estructurados. */
 export function headDe(ruta: Ruta, ogImage: string) {
@@ -115,7 +115,7 @@ export function headDe(ruta: Ruta, ogImage: string) {
         })),
       },
     ]
-    tags.push(`<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`)
+    tags.push(`<script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', String.raw`\u003c`)}</script>`)
   }
 
   return tags.join('\n    ')

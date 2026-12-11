@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
 import { formatoPrecio } from '../../data/mock'
 import { diaDe, errorDeMonto, horaDe, rotuloOferta, textoEstado, type AccionOferta, type MensajeChat, type Oferta } from '../../lib/chat'
 import { HojaModal } from '../HojaModal'
@@ -16,7 +16,7 @@ type PropsHilo = {
 }
 
 /** Los mensajes, separados por día. Baja solo al llegar algo nuevo. */
-export function Hilo({ mensajes, nombre, ocupado, alContraofertar, alResponder }: PropsHilo) {
+export function Hilo({ mensajes, nombre, ocupado, alContraofertar, alResponder }: Readonly<PropsHilo>) {
   const hilo = useRef<HTMLDivElement>(null)
   const ultimo = mensajes.at(-1)?.id
 
@@ -113,14 +113,14 @@ function TarjetaOferta({ oferta, nombre, ocupado, alContraofertar, alResponder }
 type PropsContra = { oferta: Oferta; alEnviar: (monto: number) => Promise<string>; alCerrar: () => void }
 
 /** Responder con otro valor. `alEnviar` devuelve el error del servidor, o vacío si se envió. */
-export function Contraoferta({ oferta, alEnviar, alCerrar }: PropsContra) {
+export function Contraoferta({ oferta, alEnviar, alCerrar }: Readonly<PropsContra>) {
   const ids = useId()
   const [monto, setMonto] = useState(0)
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const invalido = errorDeMonto(monto, oferta.precioPublicado)
 
-  const enviar = async (e: FormEvent) => {
+  const enviar = async (e: SubmitEvent) => {
     e.preventDefault()
     if (invalido) return setError(invalido)
     setEnviando(true)

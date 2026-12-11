@@ -3,7 +3,7 @@ import { Footer } from '../components/Footer'
 import { Logo } from '../components/Logo'
 
 /** Plantilla para páginas de texto (legales y 404): cabecera simple, contenido y pie. */
-export function SimplePage({ children }: { children: ReactNode }) {
+export function SimplePage({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <>
       <a className="skip-link" href="#contenido">

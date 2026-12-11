@@ -111,7 +111,7 @@ export function PublicarLayout() {
 }
 
 /** Trae la publicación guardada antes de abrir los pasos con sus datos. */
-function CargarEditable({ id }: { id: string }) {
+function CargarEditable({ id }: Readonly<{ id: string }>) {
   useDocumentTitle('Editar publicación · Akampar')
   const { datos, fallo, error, reintentar } = useCarga(() => miPublicacion(id), id)
   if (datos) return <Flujo key={datos.id} original={datos} />
@@ -133,10 +133,15 @@ function CargarEditable({ id }: { id: string }) {
 }
 
 const lugarCambiado = (antes: UbicacionExacta | null | undefined, ahora: UbicacionExacta | null | undefined) =>
-  ahora && (!antes || antes.lat !== ahora.lat || antes.lon !== ahora.lon) ? ahora : undefined
+  ahora && (antes?.lat !== ahora.lat || antes.lon !== ahora.lon) ? ahora : undefined
+
+function clasePaso(i: number, actual: number) {
+  if (i === actual) return 'actual'
+  return i < actual ? 'hecho' : ''
+}
 
 /** Estado del borrador compartido por los pasos: fotos, información y precio. */
-function Flujo({ original }: { original?: Editable }) {
+function Flujo({ original }: Readonly<{ original?: Editable }>) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const { usuario } = useSesion()
@@ -257,8 +262,8 @@ function Flujo({ original }: { original?: Editable }) {
         setEnviando(false)
         void navigate(`${base}/publicado`, { replace: true })
       },
-      (fallo: unknown) => {
-        setError(mensajeDeError(fallo))
+      (error_: unknown) => {
+        setError(mensajeDeError(error_))
         setEnviando(false)
       },
     )
@@ -305,7 +310,7 @@ function Flujo({ original }: { original?: Editable }) {
           <h1 className="publicar__titulo">{titulo}</h1>
           <ol className="publicar__pasos" aria-label="Progreso">
             {PASOS.map((p, i) => (
-              <li key={p.ruta} className={i === indice ? 'actual' : i < indice ? 'hecho' : ''} aria-current={i === indice ? 'step' : undefined}>
+              <li key={p.ruta} className={clasePaso(i, indice)} aria-current={i === indice ? 'step' : undefined}>
                 <span className="publicar__num">{i + 1}</span>
                 <span className="publicar__paso-nombre">{p.nombre}</span>
               </li>

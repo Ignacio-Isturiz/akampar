@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type SubmitEvent } from 'react'
 import { mensajeDeError } from '../lib/auth'
 
 export type Errores<T> = Partial<Record<keyof T, string>>
@@ -57,7 +57,7 @@ export function useFormulario<T extends Record<string, string | boolean>>(inicia
       setIntentoEnviar(false)
     },
     /** Envuelve el submit: valida, enfoca el primer error y muestra el error del servidor. */
-    enviar: (accion: (v: T) => Promise<void> | void) => async (e: FormEvent<HTMLFormElement>) => {
+    enviar: (accion: (v: T) => Promise<void> | void) => async (e: SubmitEvent<HTMLFormElement>) => {
       e.preventDefault()
       if (enviando) return
       const form = e.currentTarget

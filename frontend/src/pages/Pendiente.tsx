@@ -4,7 +4,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle'
 type Props = { titulo: string; descripcion: string }
 
 /** Pantalla provisional para las rutas que aún no se construyen. */
-export function Pendiente({ titulo, descripcion }: Props) {
+export function Pendiente({ titulo, descripcion }: Readonly<Props>) {
   useDocumentTitle(`${titulo} · Akampar`)
   return (
     <section className="contenedor pendiente" aria-labelledby="pendiente-titulo">

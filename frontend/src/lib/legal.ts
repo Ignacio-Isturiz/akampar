@@ -1,5 +1,7 @@
+import { sinBarraFinal } from './url'
+
 // Las páginas legales viven en la landing (akampar.com); la app las enlaza.
-export const SITIO = (import.meta.env.VITE_SITE_URL ?? 'https://akampar.com').replace(/\/+$/, '')
+export const SITIO = sinBarraFinal(import.meta.env.VITE_SITE_URL ?? 'https://akampar.com')
 
 export const URL_TERMINOS = `${SITIO}/terminos`
 export const URL_PRIVACIDAD = `${SITIO}/privacidad`

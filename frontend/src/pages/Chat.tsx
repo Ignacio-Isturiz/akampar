@@ -28,7 +28,8 @@ export function Chat() {
 
   // En web, sin conversación elegida se abre la primera; en móvil solo se ve la lista
   // (abrirla sin verla la daría por leída).
-  const activa = publicacion ? undefined : (id ?? (ancha ? chats?.[0]?.id : undefined))
+  const primera = ancha ? chats?.[0]?.id : undefined
+  const activa = publicacion ? undefined : (id ?? primera)
   const abierto = Boolean(id || publicacion)
 
   return (
@@ -45,9 +46,9 @@ export function Chat() {
 
 type PropsLista = { chats: ResumenChat[] | null; activa?: string; fallo: boolean; reintentar: () => Promise<void> }
 
-function Lista({ chats, activa, fallo, reintentar }: PropsLista) {
+function Lista({ chats, activa, fallo, reintentar }: Readonly<PropsLista>) {
   if (!chats) {
-    if (!fallo) return <p role="status">Cargando…</p>
+    if (!fallo) return <p><output>Cargando…</output></p>
     return (
       <div role="alert">
         <p>No pudimos cargar tus mensajes.</p>
@@ -79,7 +80,9 @@ function Lista({ chats, activa, fallo, reintentar }: PropsLista) {
               </span>
               <span className="chat-fila__meta">
                 <time dateTime={c.actualizadaEn}>{cuandoFue(c.actualizadaEn)}</time>
-                {sinLeer && <span className="chat-fila__punto" role="img" aria-label="Sin leer" />}
+                {sinLeer && <span className="chat-fila__punto">
+                    <span className="sr-only">Sin leer</span>
+                  </span>}
               </span>
             </Link>
           </li>

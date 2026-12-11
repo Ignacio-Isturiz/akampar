@@ -95,7 +95,8 @@ export function listarMovimientos(registro: Registro, pagina: number, tema: Tema
   const consulta = new URLSearchParams()
   if (tema !== 'todo') consulta.set('tema', tema)
   if (pagina > 1) consulta.set('pagina', String(pagina))
-  return conSesion<Pagina<Movimiento>>(`/${registro}${consulta.size ? `?${consulta}` : ''}`)
+  const filtro = consulta.size ? `?${consulta}` : ''
+  return conSesion<Pagina<Movimiento>>(`/${registro}${filtro}`)
 }
 
 export const totalPaginas = ({ total, porPagina }: Pagina<unknown>) => Math.max(1, Math.ceil(total / porPagina))

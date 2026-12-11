@@ -10,13 +10,15 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base, FechaUTC
 from app.core.security import ahora
 
+USUARIOS_ID = "usuarios.id"
+
 
 def nuevo_id() -> str:
     return str(uuid.uuid4())
 
 
 def _fk_usuario():
-    return mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    return mapped_column(ForeignKey(USUARIOS_ID, ondelete="CASCADE"), index=True)
 
 
 # Roles. «admin» puede todo en el panel; «usuario» solo actúa sobre lo suyo en la app.
@@ -83,7 +85,7 @@ class Recuperacion(Base):
 
     __tablename__ = "recuperaciones"
 
-    usuario_id: Mapped[str] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), primary_key=True)
+    usuario_id: Mapped[str] = mapped_column(ForeignKey(USUARIOS_ID, ondelete="CASCADE"), primary_key=True)
     hash_codigo: Mapped[str | None] = mapped_column(String(64))
     hash_token: Mapped[str | None] = mapped_column(String(64), unique=True)
     intentos: Mapped[int] = mapped_column(default=0)
@@ -130,7 +132,7 @@ class Auditoria(Base):
     __tablename__ = "auditoria"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    admin_id: Mapped[str | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"), index=True)
+    admin_id: Mapped[str | None] = mapped_column(ForeignKey(USUARIOS_ID, ondelete="SET NULL"), index=True)
     accion: Mapped[str] = mapped_column(String(40))
     objeto_id: Mapped[str] = mapped_column(String(36), index=True)
     detalle: Mapped[str | None] = mapped_column(String(70))

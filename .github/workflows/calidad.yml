@@ -8,7 +8,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 # En los PR solo importa el último commit; en master se verifica cada push completo.
 concurrency:
@@ -19,6 +18,9 @@ jobs:
   gate:
     # La reversión y .github/ruleset-master.json identifican el check por este nombre
     name: Quality Gate
+    permissions:
+      contents: read
+      pull-requests: write # comenta el informe
     outputs:
       revertir: ${{ steps.gate.outputs.revertir }}
     runs-on: ubuntu-latest
@@ -39,14 +41,14 @@ jobs:
         with:
           python-version: '3.14'
           cache: pip
-          cache-dependency-path: backend/requirements*.txt
-      - run: npm ci
+          cache-dependency-path: backend/requirements*.lock
+      - run: npm ci --ignore-scripts
         working-directory: frontend
-      - run: npm ci
+      - run: npm ci --ignore-scripts
         working-directory: landing
-      - run: npm ci
+      - run: npm ci --ignore-scripts
         working-directory: admin
-      - run: pip install -r backend/requirements-dev.txt
+      - run: pip install --require-hashes --only-binary :all: --no-binary http-ece -r backend/requirements-dev.lock
       - id: gate
         run: node calidad/gate.mjs
       # Solo en el repositorio conectado a SonarQube Cloud (los forks no reciben el secreto).

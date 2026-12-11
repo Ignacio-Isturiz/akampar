@@ -4,7 +4,12 @@
 .buscar {
   /* −1px: el borde inferior de la cabecera */
   --alto-util: calc(100vh - var(--cabecera) - env(safe-area-inset-top) - 1px);
-  --alto-util: calc(100dvh - var(--cabecera) - env(safe-area-inset-top) - 1px);
+}
+
+@supports (height: 100dvh) {
+  .buscar {
+    --alto-util: calc(100dvh - var(--cabecera) - env(safe-area-inset-top) - 1px);
+  }
 }
 
 .buscar__resultados {

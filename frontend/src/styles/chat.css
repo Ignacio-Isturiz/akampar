@@ -46,6 +46,7 @@
 /* ---------- Lista de conversaciones ---------- */
 .chat__lista {
   padding: 4px 0 0;
+  min-width: 0;
 }
 
 .chat__lista h1 {
@@ -53,10 +54,6 @@
   font-size: 28px;
   font-weight: 800;
   letter-spacing: -0.02em;
-}
-
-.chat__lista {
-  min-width: 0;
 }
 
 .chat__lista ul {
@@ -448,6 +445,7 @@
   display: flex;
   gap: 8px;
   margin-top: 8px;
+  flex-wrap: wrap;
 }
 
 .burbuja__boton {
@@ -661,10 +659,6 @@
 .chat__conv--aviso a {
   display: block;
   margin-top: 12px;
-}
-
-.burbuja__acciones {
-  flex-wrap: wrap;
 }
 
 .chat-acuerdo {

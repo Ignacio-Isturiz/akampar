@@ -32,7 +32,7 @@ export function RecuperarCorreo() {
 
   const enviar = f.enviar(async ({ correo }) => {
     await solicitarRecuperacion(correo.trim())
-    navigate('/recuperar/codigo', { state: { correo: correo.trim() } })
+    void navigate('/recuperar/codigo', { state: { correo: correo.trim() } })
   })
 
   return (
@@ -103,7 +103,7 @@ export function RecuperarCodigo() {
         textoBoton="Continuar"
         onVerificar={async (codigo) => {
           const token = await verificarCodigoRecuperacion(correo, codigo)
-          navigate('/recuperar/nueva', { replace: true, state: { correo, token } })
+          void navigate('/recuperar/nueva', { replace: true, state: { correo, token } })
         }}
       />
 

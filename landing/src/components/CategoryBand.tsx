@@ -28,11 +28,11 @@ export function CategoryBand() {
   )
 
   return (
-    <div className="cinta" role="region" aria-label="Categorías de equipo">
+    <section className="cinta" aria-label="Categorías de equipo">
       <div className="cinta__pista">
         {fila(false)}
         {fila(true)}
       </div>
-    </div>
+    </section>
   )
 }

@@ -5,7 +5,7 @@ import { HojaModal } from '../HojaModal'
 type Props = { alLeer: (texto: string) => void; alFallar: () => void; alCerrar: () => void }
 
 /** La cámara en una hoja de la app. Al cerrarse (o salir de la pantalla) se apaga. */
-export function EscanerWeb({ alLeer, alFallar, alCerrar }: Props) {
+export function EscanerWeb({ alLeer, alFallar, alCerrar }: Readonly<Props>) {
   const ids = useId()
   const leer = useEffectEvent(alLeer)
   const fallar = useEffectEvent(alFallar)

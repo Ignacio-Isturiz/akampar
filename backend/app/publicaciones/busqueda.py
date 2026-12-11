@@ -373,6 +373,15 @@ def _completar(vocab: _Vocabulario, texto: str) -> list[str]:
     return completas
 
 
+def _sugerencia(c: Categoria, padre: Categoria | None, buscados: list[str]) -> esquemas.CategoriaSugerida | None:
+    nombre = plano(f"{padre.nombre if padre else ''} {c.nombre}")
+    if not all(t in nombre for t in buscados):
+        return None
+    if not padre:
+        return esquemas.CategoriaSugerida(categoria=c.slug, subcategoria=None, ruta=c.nombre)
+    return esquemas.CategoriaSugerida(categoria=padre.slug, subcategoria=c.slug, ruta=f"{padre.nombre} › {c.nombre}")
+
+
 def _categorias_sugeridas(db: Session, buscados: list[str]) -> list[esquemas.CategoriaSugerida]:
     activas = list(db.scalars(select(Categoria).where(Categoria.activa).order_by(Categoria.orden, Categoria.nombre)))
     por_id = {c.id: c for c in activas}
@@ -381,14 +390,8 @@ def _categorias_sugeridas(db: Session, buscados: list[str]) -> list[esquemas.Cat
         padre = por_id.get(c.padre_id) if c.padre_id else None
         if c.padre_id and not padre:
             continue  # su categoría principal está inactiva
-        nombre = plano(f"{padre.nombre if padre else ''} {c.nombre}")
-        if all(t in nombre for t in buscados):
-            ruta = f"{padre.nombre} › {c.nombre}" if padre else c.nombre
-            halladas.append(
-                esquemas.CategoriaSugerida(
-                    categoria=padre.slug if padre else c.slug, subcategoria=c.slug if padre else None, ruta=ruta
-                )
-            )
+        if sugerida := _sugerencia(c, padre, buscados):
+            halladas.append(sugerida)
     return halladas[:MAX_PUBLICACIONES_SUGERIDAS]
 
 
@@ -408,7 +411,7 @@ def _publicaciones_sugeridas(
     principales = select(Foto.publicacion_id, Foto.clave).where(
         Foto.publicacion_id.in_([p.id for p in filas]), Foto.orden == 1
     )
-    fotos = {publicacion_id: clave for publicacion_id, clave in db.execute(principales)}
+    fotos = dict(db.execute(principales).all())
     return [
         esquemas.PublicacionSugerida(
             id=p.id,

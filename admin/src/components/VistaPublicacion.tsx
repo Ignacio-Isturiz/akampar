@@ -3,7 +3,7 @@ import { formatoPrecio } from '../lib/publicaciones'
 import * as api from '../lib/revision'
 import { Dialogo } from './Base'
 
-function Miniatura({ url, alt }: { url: string; alt: string }) {
+function Miniatura({ url, alt }: Readonly<{ url: string; alt: string }>) {
   return (
     <li className="fotos-edicion__foto">
       <a href={url} target="_blank" rel="noopener noreferrer" title="Ver en tamaño completo">
@@ -14,7 +14,7 @@ function Miniatura({ url, alt }: { url: string; alt: string }) {
 }
 
 /** Fotos, descripción y datos de una publicación, como los necesita quien decide. */
-export function VistaPublicacion({ p }: { p: api.Pendiente }) {
+export function VistaPublicacion({ p }: Readonly<{ p: api.Pendiente }>) {
   const datos: [string, string][] = [
     ['Vendedor', p.vendedor.nombre],
     ['Precio', formatoPrecio(p.precio)],
@@ -55,7 +55,7 @@ export function VistaPublicacion({ p }: { p: api.Pendiente }) {
 
 export type Accion = 'aprobar' | 'rechazar'
 
-export function Confirmacion({ publicacion: p, accion, onCerrar }: { publicacion: api.Pendiente; accion: Accion; onCerrar: () => void }) {
+export function Confirmacion({ publicacion: p, accion, onCerrar }: Readonly<{ publicacion: api.Pendiente; accion: Accion; onCerrar: () => void }>) {
   const [motivo, setMotivo] = useState('')
   const rechazo = accion === 'rechazar'
   const guardar = () => (rechazo ? api.rechazar(p, motivo) : api.aprobar(p))
@@ -72,7 +72,7 @@ export function Confirmacion({ publicacion: p, accion, onCerrar }: { publicacion
       </p>
       {rechazo ? (
         <label className="campo">
-          Por qué se rechaza
+          Por qué se rechaza{' '}
           <span className="nota">
             Es definitivo: no podrá corregirla ni reenviarla. {p.vendedor.nombre} recibirá este motivo por correo y notificación.
           </span>
@@ -85,7 +85,7 @@ export function Confirmacion({ publicacion: p, accion, onCerrar }: { publicacion
   )
 }
 
-export function BotonesDecision({ onDecidir, ocupado }: { onDecidir: (accion: Accion) => void; ocupado?: boolean }) {
+export function BotonesDecision({ onDecidir, ocupado }: Readonly<{ onDecidir: (accion: Accion) => void; ocupado?: boolean }>) {
   return (
     <div className="dialogo__acciones">
       <button type="button" className="btn btn--contorno" disabled={ocupado} onClick={() => onDecidir('rechazar')}>

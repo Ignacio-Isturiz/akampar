@@ -11,6 +11,7 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
+from app.core import registro
 from app.core.config import ajustes
 from app.core.errors import ErrorApi
 
@@ -23,6 +24,9 @@ CACHE = "public, max-age=31536000, immutable"
 VIGENCIA_FIRMA = 120  # segundos: corta, para que la clave no se pueda reescribir tras publicar
 
 
+SIN_FOTOS = "Las fotos no están disponibles por ahora. Inténtalo más tarde."
+
+
 @lru_cache
 def _cliente():
     cfg = ajustes()
@@ -31,7 +35,7 @@ def _cliente():
         endpoint_url=f"https://{cfg.r2_cuenta}.r2.cloudflarestorage.com",
         aws_access_key_id=cfg.r2_acceso,
         aws_secret_access_key=cfg.r2_secreto,
-        region_name="auto",
+        region_name=cfg.r2_region,
         config=Config(signature_version="s3v4", retries={"max_attempts": 2}, connect_timeout=5, read_timeout=10),
     )
 
@@ -39,7 +43,7 @@ def _cliente():
 def _exigir_configurado() -> None:
     if not ajustes().r2_configurado:
         log.error("Almacenamiento de fotos sin configurar (R2_*).")
-        raise ErrorApi(503, "Las fotos no están disponibles por ahora. Inténtalo más tarde.", "almacenamiento")
+        raise ErrorApi(503, SIN_FOTOS, "almacenamiento")
 
 
 def firmar_subida(clave: str, tipo: str, tamano: int) -> dict:
@@ -67,9 +71,9 @@ def existe(clave: str) -> bool:
     except ClientError:
         return False
     except BotoCoreError as error:
-        log.error("No se pudo consultar R2: %s", type(error).__name__)
+        registro.fallo(log, "No se pudo consultar R2: %s", error)
         raise ErrorApi(
-            503, "Las fotos no están disponibles por ahora. Inténtalo más tarde.", "almacenamiento"
+            503, SIN_FOTOS, "almacenamiento"
         ) from error
     return cabecera.get("ContentType") in TIPOS and 0 < cabecera.get("ContentLength", 0) <= MAX_BYTES
 
@@ -80,9 +84,9 @@ def leer(clave: str) -> bytes:
     try:
         return _cliente().get_object(Bucket=ajustes().r2_bucket, Key=clave)["Body"].read()
     except (BotoCoreError, ClientError) as error:
-        log.error("No se pudo leer de R2: %s", type(error).__name__)
+        registro.fallo(log, "No se pudo leer de R2: %s", error)
         raise ErrorApi(
-            503, "Las fotos no están disponibles por ahora. Inténtalo más tarde.", "almacenamiento"
+            503, SIN_FOTOS, "almacenamiento"
         ) from error
 
 
@@ -93,9 +97,9 @@ def guardar(clave: str, contenido: bytes, tipo: str) -> None:
             Bucket=ajustes().r2_bucket, Key=clave, Body=contenido, ContentType=tipo, CacheControl=CACHE
         )
     except (BotoCoreError, ClientError) as error:
-        log.error("No se pudo guardar en R2: %s", type(error).__name__)
+        registro.fallo(log, "No se pudo guardar en R2: %s", error)
         raise ErrorApi(
-            503, "Las fotos no están disponibles por ahora. Inténtalo más tarde.", "almacenamiento"
+            503, SIN_FOTOS, "almacenamiento"
         ) from error
 
 
@@ -108,7 +112,7 @@ def borrar(claves: list[str]) -> None:
             lote = [{"Key": c} for c in claves[i : i + 1000]]
             _cliente().delete_objects(Bucket=ajustes().r2_bucket, Delete={"Objects": lote, "Quiet": True})
     except (BotoCoreError, ClientError) as error:
-        log.error("No se pudieron borrar fotos de R2: %s", type(error).__name__)
+        registro.fallo(log, "No se pudieron borrar fotos de R2: %s", error)
 
 
 def url_publica(clave: str) -> str:

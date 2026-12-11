@@ -96,7 +96,7 @@ export function Usuarios() {
             onChange={(e) => filtrar(() => setQ(e.target.value))}
           />
         </label>
-        <div className="fichas" role="group" aria-label="Estado">
+        <fieldset className="fichas" aria-label="Estado">
           {ESTADOS.map(([valor, nombre]) => (
             <button
               key={valor}
@@ -108,8 +108,8 @@ export function Usuarios() {
               {nombre}
             </button>
           ))}
-        </div>
-        <div className="fichas" role="group" aria-label="Rol">
+        </fieldset>
+        <fieldset className="fichas" aria-label="Rol">
           {ROLES.map(([valor, nombre]) => (
             <button
               key={valor}
@@ -121,15 +121,17 @@ export function Usuarios() {
               {nombre}
             </button>
           ))}
-        </div>
+        </fieldset>
       </div>
 
       <button type="button" className="btn" onClick={() => setCreando(true)}>
         Crear cuenta de soporte
       </button>
       {invitado && (
-        <p className="nota" role="status">
-          Cuenta creada. Enviamos a {invitado} cómo crear su contraseña.
+        <p className="nota">
+          <output>
+            Cuenta creada. Enviamos a {invitado} cómo crear su contraseña.
+          </output>
         </p>
       )}
       {creando && (
@@ -150,7 +152,7 @@ export function Usuarios() {
   )
 }
 
-function NuevoSoporte({ onCerrar, onCreada }: { onCerrar: () => void; onCreada: (correo: string) => void }) {
+function NuevoSoporte({ onCerrar, onCreada }: Readonly<{ onCerrar: () => void; onCreada: (correo: string) => void }>) {
   const [nombre, setNombre] = useState('')
   const [correo, setCorreo] = useState('')
   const guardar = async () => {
@@ -160,11 +162,11 @@ function NuevoSoporte({ onCerrar, onCreada }: { onCerrar: () => void; onCreada: 
   return (
     <Dialogo titulo="Crear cuenta de soporte" accion="Crear cuenta" onCerrar={onCerrar} onGuardar={guardar}>
       <label className="campo">
-        Nombre
+        Nombre{' '}
         <input required minLength={2} maxLength={60} autoComplete="off" value={nombre} onChange={(e) => setNombre(e.target.value)} />
       </label>
       <label className="campo">
-        Correo
+        Correo{' '}
         <input type="email" required maxLength={254} autoComplete="off" value={correo} onChange={(e) => setCorreo(e.target.value)} />
       </label>
       <p className="nota">
@@ -174,12 +176,12 @@ function NuevoSoporte({ onCerrar, onCreada }: { onCerrar: () => void; onCreada: 
   )
 }
 
-function Estado({ usuario }: { usuario: api.Usuario }) {
+function Estado({ usuario }: Readonly<{ usuario: api.Usuario }>) {
   if (usuario.suspendidoEn) return <span className="marca marca--alerta">Suspendido</span>
   return <span className="marca">{usuario.rol === 'admin' ? api.ROLES.admin : 'Activo'}</span>
 }
 
-function Lista({ usuarios, onElegir }: { usuarios: api.Usuario[]; onElegir: (u: api.Usuario) => void }) {
+function Lista({ usuarios, onElegir }: Readonly<{ usuarios: api.Usuario[]; onElegir: (u: api.Usuario) => void }>) {
   if (!usuarios.length) return <p className="tarjeta vacio">No hay usuarios con ese filtro.</p>
   return (
     <ul className="tarjeta filas">
@@ -202,7 +204,7 @@ function Lista({ usuarios, onElegir }: { usuarios: api.Usuario[]; onElegir: (u: 
   )
 }
 
-function Datos({ usuario }: { usuario: api.Usuario }) {
+function Datos({ usuario }: Readonly<{ usuario: api.Usuario }>) {
   const filas = [
     ['Rol', api.ROLES[usuario.rol]],
     ['Correo', usuario.correo],
@@ -236,7 +238,7 @@ function Datos({ usuario }: { usuario: api.Usuario }) {
 
 type DetalleProps = { usuario: api.Usuario; onCerrar: () => void; onCambio: () => void }
 
-function Eliminacion({ usuario, onCerrar, onCambio }: DetalleProps) {
+function Eliminacion({ usuario, onCerrar, onCambio }: Readonly<DetalleProps>) {
   const eliminar = async () => {
     await api.eliminarUsuario(usuario.id)
     onCambio()
@@ -254,7 +256,7 @@ function Eliminacion({ usuario, onCerrar, onCambio }: DetalleProps) {
   )
 }
 
-function QuitarFoto({ usuario, onCerrar, onCambio }: DetalleProps) {
+function QuitarFoto({ usuario, onCerrar, onCambio }: Readonly<DetalleProps>) {
   const quitar = async () => {
     await api.quitarFoto(usuario.id)
     onCambio()
@@ -270,7 +272,7 @@ function QuitarFoto({ usuario, onCerrar, onCambio }: DetalleProps) {
   )
 }
 
-function CambioRol({ usuario, onCerrar, onCambio }: DetalleProps) {
+function CambioRol({ usuario, onCerrar, onCambio }: Readonly<DetalleProps>) {
   const nuevo: api.Rol = usuario.rol === 'admin' ? 'usuario' : 'admin'
   const guardar = async () => {
     await api.cambiarRol(usuario.id, nuevo)
@@ -292,7 +294,7 @@ function CambioRol({ usuario, onCerrar, onCambio }: DetalleProps) {
   )
 }
 
-function Detalle({ usuario, onCerrar, onCambio }: DetalleProps) {
+function Detalle({ usuario, onCerrar, onCambio }: Readonly<DetalleProps>) {
   const [paso, setPaso] = useState<'ver' | 'eliminar' | 'rol' | 'foto'>('ver')
   const [motivo, setMotivo] = useState('')
   const suspendido = Boolean(usuario.suspendidoEn)
@@ -303,7 +305,8 @@ function Detalle({ usuario, onCerrar, onCambio }: DetalleProps) {
       onCambio()
     }
   }
-  const accion = admin ? 'Listo' : suspendido ? 'Reactivar cuenta' : 'Suspender cuenta'
+  const cambioDeEstado = suspendido ? 'Reactivar cuenta' : 'Suspender cuenta'
+  const accion = admin ? 'Listo' : cambioDeEstado
   if (paso === 'eliminar') return <Eliminacion usuario={usuario} onCerrar={onCerrar} onCambio={onCambio} />
   if (paso === 'rol') return <CambioRol usuario={usuario} onCerrar={onCerrar} onCambio={onCambio} />
   if (paso === 'foto') return <QuitarFoto usuario={usuario} onCerrar={onCerrar} onCambio={onCambio} />
@@ -312,7 +315,7 @@ function Detalle({ usuario, onCerrar, onCambio }: DetalleProps) {
       <Datos usuario={usuario} />
       {!suspendido && !admin && (
         <label className="campo">
-          Motivo de la suspensión
+          Motivo de la suspensión{' '}
           <textarea
             required
             minLength={3}

@@ -38,7 +38,9 @@ export function EditarPerfil() {
   )
 }
 
-function FotoPerfil({ usuario }: { usuario: Usuario }) {
+const TEXTO_FOTO = { subiendo: 'Subiendo tu foto…', quitando: 'Quitando tu foto…' }
+
+function FotoPerfil({ usuario }: Readonly<{ usuario: Usuario }>) {
   const { abrir } = useSesion()
   const tactil = useTactil()
   const galeria = useRef<HTMLInputElement>(null)
@@ -55,8 +57,8 @@ function FotoPerfil({ usuario }: { usuario: Usuario }) {
     try {
       abrir(await accion())
       setAviso(listo)
-    } catch (fallo) {
-      setError(mensajeDeFoto(fallo))
+    } catch (error_) {
+      setError(mensajeDeFoto(error_))
     } finally {
       setOcupado(null)
     }
@@ -100,8 +102,10 @@ function FotoPerfil({ usuario }: { usuario: Usuario }) {
         {/* Selectores del sistema, sin permisos amplios: la cámara va aparte con `capture` (cámara frontal). */}
         <input ref={galeria} type="file" accept="image/*" hidden onChange={elegir} data-testid="entrada-galeria" />
         <input ref={camara} type="file" accept="image/*" capture="user" hidden onChange={elegir} data-testid="entrada-camara" />
-        <p className="editar-perfil__estado" role="status">
-          {ocupado === 'subiendo' ? 'Subiendo tu foto…' : ocupado === 'quitando' ? 'Quitando tu foto…' : aviso || sinCamara}
+        <p className="editar-perfil__estado">
+          <output>
+            {(ocupado && TEXTO_FOTO[ocupado]) || aviso || sinCamara}
+          </output>
         </p>
         <AvisoError mensaje={error || null} />
       </div>
@@ -109,7 +113,7 @@ function FotoPerfil({ usuario }: { usuario: Usuario }) {
   )
 }
 
-function DatosPerfil({ usuario }: { usuario: Usuario }) {
+function DatosPerfil({ usuario }: Readonly<{ usuario: Usuario }>) {
   const { abrir } = useSesion()
   const navigate = useNavigate()
   const volver = useSearchParams()[0].get('volver')
@@ -131,7 +135,7 @@ function DatosPerfil({ usuario }: { usuario: Usuario }) {
   return (
     <form className="cuenta__tarjeta cuenta__formulario formulario" onSubmit={guardar} noValidate aria-label="Tus datos">
       <h2 className="cuenta__seccion">Tus datos</h2>
-      {!usuario.telefono && <p role="status">Para comprar, vender y chatear, agrega tu número de celular.</p>}
+      {!usuario.telefono && <p><output>Para comprar, vender y chatear, agrega tu número de celular.</output></p>}
       <Campo
         id="nombre"
         etiqueta="Nombre"

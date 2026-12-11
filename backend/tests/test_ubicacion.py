@@ -245,7 +245,10 @@ def test_sin_acuerdo_no_se_propone_encuentro(cliente, ana, beto, bici):
 def test_proponer_cambiar_y_aceptar(cliente, ana, beto, bici):
     chat = _acuerdo(cliente, ana, beto, bici)
     antes = _ver(cliente, chat, beto)
-    assert antes["puedeProponer"] and antes["encuentro"] is None and antes["zona"] and antes["limite"]
+    assert antes["puedeProponer"]
+    assert antes["encuentro"] is None
+    assert antes["zona"]
+    assert antes["limite"]
 
     assert _proponer(cliente, chat, beto).status_code == 204
     primero = _ver(cliente, chat, ana)["encuentro"]
@@ -325,7 +328,8 @@ def test_sin_ofertas_se_propone_cuando_quien_vende_responde(cliente, r2, ana, be
     chat.escribir(ana, "Sí, sigue disponible.")
 
     estado = _ver(cliente, chat, beto)
-    assert estado["puedeProponer"] and estado["limite"] is None
+    assert estado["puedeProponer"]
+    assert estado["limite"] is None
     assert _proponer(cliente, chat, beto, horas=24 * 8).json()["codigo"] == "hora_invalida"
     assert _proponer(cliente, chat, beto, horas=48).status_code == 204
     assert _ver(cliente, chat, ana)["encuentro"]["estado"] == "propuesto"

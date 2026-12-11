@@ -27,6 +27,17 @@ cd ../landing; npm ci
 cd ../backend; python -m venv .venv; .venv/Scripts/pip install -r requirements-dev.txt
 ```
 
+### Dependencias del backend
+
+`requirements.txt` dice qué se necesita; `requirements.lock` y `requirements-dev.lock` fijan
+versiones y hashes, y son lo que se instala en Docker y en GitHub. Al cambiar una dependencia,
+regenéralos (con [uv](https://docs.astral.sh/uv/)) desde `backend/`:
+
+```
+uv pip compile --universal --python-version 3.14 --generate-hashes --no-header requirements.txt -o requirements.lock
+uv pip compile --universal --python-version 3.14 --generate-hashes --no-header requirements-dev.txt -o requirements-dev.lock
+```
+
 Docker debe estar en marcha para gitleaks (en local se omiten; en GitHub son obligatorios).
 
 ## SonarQube Cloud

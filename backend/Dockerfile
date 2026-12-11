@@ -5,8 +5,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Versiones y hashes fijados (requirements.lock). Solo paquetes ya compilados, salvo http-ece,
+# que no publica ninguno.
+COPY requirements.lock .
+RUN pip install --no-cache-dir --require-hashes --only-binary :all: --no-binary http-ece -r requirements.lock
 
 COPY app ./app
 COPY migrations ./migrations

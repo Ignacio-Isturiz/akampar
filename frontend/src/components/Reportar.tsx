@@ -68,7 +68,7 @@ type Props = {
  * «Reportar» (exigido por Apple y Google en todo contenido de usuarios): el botón abre la lista de
  * motivos; tras elegir uno, la persona puede contar más (opcional) y enviar. Pide sesión.
  */
-export function Reportar({ objetivo, className, children }: Props) {
+export function Reportar({ objetivo, className, children }: Readonly<Props>) {
   const { usuario } = useSesion()
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
@@ -112,7 +112,7 @@ export function Reportar({ objetivo, className, children }: Props) {
     setPaso('detalle')
   }
 
-  const enviar = async (e: React.FormEvent) => {
+  const enviar = async (e: React.SubmitEvent) => {
     e.preventDefault()
     if (!motivo) return
     setEnviando(true)
@@ -120,8 +120,8 @@ export function Reportar({ objetivo, className, children }: Props) {
     try {
       await enviarReporte(objetivo, motivo.valor, detalle)
       setPaso('gracias')
-    } catch (fallo) {
-      setError(mensajeDeError(fallo))
+    } catch (error_) {
+      setError(mensajeDeError(error_))
     } finally {
       setEnviando(false)
     }
@@ -225,6 +225,6 @@ export function Reportar({ objetivo, className, children }: Props) {
 }
 
 /** La bandera sobre la galería de una publicación. */
-export function ReportarPublicacion({ id, className }: { id: string; className?: string }) {
+export function ReportarPublicacion({ id, className }: Readonly<{ id: string; className?: string }>) {
   return <Reportar objetivo={{ tipo: 'publicacion', id }} className={className} />
 }

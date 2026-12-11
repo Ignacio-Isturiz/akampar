@@ -1010,7 +1010,12 @@
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 0.2s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .insignia {
+    transition: transform 0.2s;
+  }
 }
 
 .insignia:hover {

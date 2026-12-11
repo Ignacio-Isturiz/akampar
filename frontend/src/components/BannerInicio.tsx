@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useEvento } from '../hooks/useEvento'
 import { Link } from 'react-router'
 import type { Categoria, Diapositiva } from '../data/mock'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
@@ -24,7 +25,7 @@ type Props = {
  * al pasar el ratón, con foco dentro, fuera de pantalla, con «reducir movimiento» o con el
  * botón de pausa (WCAG 2.2.2).
  */
-export function BannerInicio({ diapositivas, categorias, intervalo = 4500 }: Props) {
+export function BannerInicio({ diapositivas, categorias, intervalo = 4500 }: Readonly<Props>) {
   const n = diapositivas.length
   // `paso` es cuánto se movió en el último cambio: sirve para saber cuáles dan la vuelta
   const [{ activa, paso }, setEstado] = useState({ activa: 0, paso: 0 })
@@ -39,6 +40,7 @@ export function BannerInicio({ diapositivas, categorias, intervalo = 4500 }: Pro
   const gesto = useRef<{ x: number; y: number; id: number; horizontal: boolean } | null>(null)
   const acabaDeArrastrar = useRef(false)
   const marco = useRef<HTMLDivElement>(null)
+  const carrusel = useRef<HTMLElement>(null)
   const seguirFoco = useRef(false)
 
   const autoplay = n > 1 && !pausaManual && !ratonEncima && !focoDentro && visible && !reducido && arrastre === 0
@@ -131,7 +133,7 @@ export function BannerInicio({ diapositivas, categorias, intervalo = 4500 }: Pro
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const g = gesto.current
-    if (!g || g.id !== e.pointerId) return
+    if (g?.id !== e.pointerId) return
     // Se soltó el botón fuera del banner: el gesto quedó colgado
     if (e.pointerType === 'mouse' && e.buttons === 0) {
       gesto.current = null
@@ -167,13 +169,15 @@ export function BannerInicio({ diapositivas, categorias, intervalo = 4500 }: Pro
     else if (dx >= UMBRAL_ARRASTRE) ir((activa - 1 + n) % n)
   }
 
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+  const onKeyDown = (e: globalThis.KeyboardEvent) => {
     if (e.key === 'ArrowRight') ir((activa + 1) % n)
     else if (e.key === 'ArrowLeft') ir((activa - 1 + n) % n)
     else return
     e.preventDefault()
     seguirFoco.current = (e.target as HTMLElement).classList.contains('banner__foto')
   }
+
+  useEvento(carrusel, 'keydown', onKeyDown)
 
   return (
     <div
@@ -227,13 +231,12 @@ export function BannerInicio({ diapositivas, categorias, intervalo = 4500 }: Pro
         </Link>
       </div>
 
-      <div
+      <section
+        ref={carrusel}
         className={`banner${arrastre !== 0 ? ' banner--arrastrando' : ''}`}
-        role="region"
         aria-roledescription="carrusel"
         aria-label="Colecciones destacadas"
         style={{ '--arrastre': `${arrastre}px` } as CSSProperties}
-        onKeyDown={onKeyDown}
       >
         <p className="sr-only" aria-live={autoplay ? 'off' : 'polite'} aria-atomic>
           Imagen {activa + 1} de {n}: {diapositivas[activa].coleccion}
@@ -311,7 +314,7 @@ export function BannerInicio({ diapositivas, categorias, intervalo = 4500 }: Pro
             <span>{pausaManual ? <IconPlay /> : <IconPause />}</span>
           </button>
         )}
-      </div>
+      </section>
     </div>
   )
 }

@@ -222,10 +222,12 @@ def test_cambios_del_equipo_avisan_al_vendedor(cliente, r2, ana, catalogo, panel
 
 def test_las_claves_vapid_tienen_el_formato_del_navegador(capsys):
     publica, privada = claves.generar()
-    assert len(publica) == 87 and len(privada) == 43
+    assert len(publica) == 87
+    assert len(privada) == 43
     claves.main()
     salida = capsys.readouterr().out
-    assert "VAPID_PUBLIC_KEY=" in salida and "VAPID_PRIVATE_KEY=" in salida
+    assert "VAPID_PUBLIC_KEY=" in salida
+    assert "VAPID_PRIVATE_KEY=" in salida
 
 
 @pytest.mark.parametrize(

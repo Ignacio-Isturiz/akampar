@@ -49,7 +49,7 @@ const PASOS = [
   { area: 'Vulnerabilidades', nombre: 'Dependencias de producción frontend (alta o crítica)', carpeta: 'frontend', comando: 'npm audit --omit=dev --audit-level=high' },
   { area: 'Vulnerabilidades', nombre: 'Dependencias de producción landing (alta o crítica)', carpeta: 'landing', comando: 'npm audit --omit=dev --audit-level=high' },
   { area: 'Vulnerabilidades', nombre: 'Dependencias de producción panel (alta o crítica)', carpeta: 'admin', comando: 'npm audit --omit=dev --audit-level=high' },
-  { area: 'Vulnerabilidades', nombre: 'Dependencias backend (pip-audit)', carpeta: 'backend', comando: `${python} -m pip_audit -r requirements.txt` },
+  { area: 'Vulnerabilidades', nombre: 'Dependencias backend (pip-audit)', carpeta: 'backend', comando: `${python} -m pip_audit -r requirements.lock` },
   {
     area: 'Seguridad',
     nombre: 'Secretos en el historial (gitleaks)',
@@ -104,9 +104,9 @@ const resultados = PASOS.map((paso) => {
 
 // Solo estas áreas dependen del propio cambio: una vulnerabilidad recién publicada o un fallo
 // de red no deben deshacer el trabajo de nadie en master.
-const REVIERTEN = ['Calidad', 'Compilación', 'Pruebas']
-const revertir = resultados.some((r) => r.estado === 'falla' && REVIERTEN.includes(r.area))
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'revertir=' + revertir + String.fromCharCode(10))
+const REVIERTEN = new Set(['Calidad', 'Compilación', 'Pruebas'])
+const revertir = resultados.some((r) => r.estado === 'falla' && REVIERTEN.has(r.area))
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'revertir=' + revertir + String.fromCodePoint(10))
 
 const texto = informe(resultados)
 writeFileSync(join(raiz, 'calidad', 'reporte.md'), `${texto}\n`)

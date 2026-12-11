@@ -1,8 +1,9 @@
 import { Capacitor } from '@capacitor/core'
 import { Share } from '@capacitor/share'
+import { sinBarraFinal } from './url'
 
 /** App web pública: en el teléfono el origen es `https://localhost`, que no sirve para compartir. */
-const APP_URL = (import.meta.env.VITE_APP_URL ?? 'https://akampar.vercel.app').replace(/\/+$/, '')
+const APP_URL = sinBarraFinal(import.meta.env.VITE_APP_URL ?? 'https://akampar.vercel.app')
 
 /** Enlace público de una publicación, válido fuera de la app. */
 export function enlacePublicacion(id: string): string {

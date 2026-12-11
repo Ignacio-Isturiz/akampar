@@ -24,7 +24,7 @@ function guardar(usuarioId: string, ids: string[]) {
   }
 }
 
-export function FavoritosProvider({ children }: { children: ReactNode }) {
+export function FavoritosProvider({ children }: Readonly<{ children: ReactNode }>) {
   const { usuario } = useSesion()
   const usuarioId = usuario?.id
   const [estado, setEstado] = useState(() => ({ de: usuarioId, ids: leer(usuarioId) }))

@@ -27,7 +27,7 @@ type FichasProps = {
 }
 
 /** Opciones en fichas: solo el nombre, para que cualquier categoría del panel se vea bien. */
-function Fichas({ titulo, nombre, opciones, valor, error, onElegir, sugerida }: FichasProps) {
+function Fichas({ titulo, nombre, opciones, valor, error, onElegir, sugerida }: Readonly<FichasProps>) {
   const idError = `pub-${nombre}-e`
   return (
     <fieldset className="publicar__campo">
@@ -50,7 +50,7 @@ function Fichas({ titulo, nombre, opciones, valor, error, onElegir, sugerida }: 
 
 type CampoProps = { atributo: Atributo; valor: string; error?: string; onCambio: (v: string) => void }
 
-function CampoAtributo({ atributo: a, valor, error, onCambio }: CampoProps) {
+function CampoAtributo({ atributo: a, valor, error, onCambio }: Readonly<CampoProps>) {
   const id = `pub-atr-${a.id}`
   const [enFoco, setEnFoco] = useState(false)
   // Los datos de texto que sirven de filtro (la marca) se completan con lo que ya usan otros vendedores.
@@ -96,7 +96,7 @@ function CampoAtributo({ atributo: a, valor, error, onCambio }: CampoProps) {
 }
 
 /** Categoría, subcategoría y los datos que pide cada una, tal como están en el panel. */
-export function CamposCategoria({ categorias, borrador: b, cambiar, intentado, categoriaSugerida }: Props) {
+export function CamposCategoria({ categorias, borrador: b, cambiar, intentado, categoriaSugerida }: Readonly<Props>) {
   const { principal, atributos } = elegida(categorias, b)
   const errores = intentado ? erroresSeleccion(categorias, b) : { categoria: undefined, subcategoria: undefined, atributos: {} }
   const porId: Record<string, string> = errores.atributos

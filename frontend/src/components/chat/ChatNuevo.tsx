@@ -7,7 +7,7 @@ import { IconArrowLeft } from '../Icons'
 import { AvatarChat, Compositor, ProductoAlLado, ProductoArriba } from './Piezas'
 
 /** Antes del primer mensaje: no se crea ninguna conversación hasta enviar algo. */
-export function ChatNuevo({ publicacion }: { publicacion: string }) {
+export function ChatNuevo({ publicacion }: Readonly<{ publicacion: string }>) {
   const navigate = useNavigate()
   const [error, setError] = useState('')
   const { datos, fallo, reintentar } = useCarga(async () => {
@@ -28,7 +28,7 @@ export function ChatNuevo({ publicacion }: { publicacion: string }) {
             <Link to="/chat">Volver a mensajes</Link>
           </div>
         ) : (
-          <p role="status">Abriendo la conversación…</p>
+          <p><output>Abriendo la conversación…</output></p>
         )}
       </section>
     )

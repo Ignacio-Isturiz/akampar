@@ -24,7 +24,9 @@ const alExpirar = new Set<() => void>()
 
 export function escucharExpiracion(aviso: () => void): () => void {
   alExpirar.add(aviso)
-  return () => void alExpirar.delete(aviso)
+  return () => {
+    alExpirar.delete(aviso)
+  }
 }
 
 async function pedir<T>(ruta: string, init: RequestInit = {}): Promise<T> {

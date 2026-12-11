@@ -45,7 +45,7 @@ export function Reportes() {
     <>
       <Encabezado icono={<IconoBandera />} titulo="Reportes" nota={datos ? `${datos.total} con este filtro` : 'Cargando…'} />
       <div className="filtros">
-        <div className="fichas" role="group" aria-label="Estado del reporte">
+        <fieldset className="fichas" aria-label="Estado del reporte">
           {FILTROS.map(([valor, nombre]) => (
             <button
               key={valor}
@@ -60,7 +60,7 @@ export function Reportes() {
               {nombre}
             </button>
           ))}
-        </div>
+        </fieldset>
       </div>
       <Aviso>{error}</Aviso>
       {datos && <Lista items={datos.items} onElegir={setElegido} />}
@@ -70,7 +70,7 @@ export function Reportes() {
   )
 }
 
-function Lista({ items, onElegir }: { items: api.Reporte[]; onElegir: (r: api.Reporte) => void }) {
+function Lista({ items, onElegir }: Readonly<{ items: api.Reporte[]; onElegir: (r: api.Reporte) => void }>) {
   if (!items.length) return <p className="tarjeta vacio">No hay reportes con ese filtro.</p>
   return (
     <ul className="tarjeta filas">
@@ -113,7 +113,7 @@ function usePublicacion(id: string | undefined) {
   return estado.id === id ? estado : {}
 }
 
-function Publicacion({ id }: { id: string }) {
+function Publicacion({ id }: Readonly<{ id: string }>) {
   const { detalle, fallo } = usePublicacion(id)
   if (fallo) return <p className="nota">No pudimos cargar las fotos de la publicación.</p>
   if (!detalle) return <p className="nota">Cargando fotos…</p>
@@ -134,7 +134,7 @@ function Publicacion({ id }: { id: string }) {
 }
 
 /** El chat de donde salió el reporte. Se pide solo al tocar el botón: cada lectura queda anotada. */
-function Chat({ id }: { id: string }) {
+function Chat({ id }: Readonly<{ id: string }>) {
   const [mensajes, setMensajes] = useState<api.MensajeReportado[] | null>(null)
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(false)
@@ -196,7 +196,7 @@ function objeto(r: api.Reporte): string[][] {
 
 type ResolverProps = { reporte: api.Reporte; onCerrar: () => void; onCambio: () => void }
 
-function Resolver({ reporte: r, onCerrar, onCambio }: ResolverProps) {
+function Resolver({ reporte: r, onCerrar, onCambio }: Readonly<ResolverProps>) {
   const acciones = api.ACCIONES[r.tipo]
   const [accion, setAccion] = useState<api.Accion>(acciones[1][0])
   const [motivo, setMotivo] = useState('')

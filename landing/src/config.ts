@@ -2,7 +2,12 @@
 // Las cifras son provisionales (inventadas para el lanzamiento): cámbialas por datos
 // reales antes de publicar; las tiendas y los usuarios penalizan cifras falsas.
 
-const trimSlash = (url: string) => url.replace(/\/+$/, '')
+/** Sin expresión regular: `/\/+$/` retrocede de forma cuadrática. */
+export const trimSlash = (url: string) => {
+  let fin = url.length
+  while (url[fin - 1] === '/') fin -= 1
+  return url.slice(0, fin)
+}
 
 /** App web (PWA). "Explorar equipo", "Vender" e "Instalar" llevan aquí. */
 export const APP_URL = trimSlash(import.meta.env.VITE_APP_URL ?? 'https://akampar.vercel.app')

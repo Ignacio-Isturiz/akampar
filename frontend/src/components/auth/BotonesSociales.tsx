@@ -14,7 +14,7 @@ type Props = {
  * Google y Apple. Apple exige ofrecer «Iniciar sesión con Apple» si hay otro login social
  * (guía 4.8) y con su estilo: botón negro, logo blanco y el mismo tamaño que los demás.
  */
-export function BotonesSociales({ deshabilitado }: Props) {
+export function BotonesSociales({ deshabilitado }: Readonly<Props>) {
   const { abrir } = useSesion()
   const [cargando, setCargando] = useState<Exclude<Proveedor, 'correo'> | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -73,7 +73,7 @@ export function SeparadorO() {
 }
 
 /** Quien entra con Google o Apple acepta los términos y autoriza el tratamiento de datos al continuar. */
-export function AvisoLegalSocial({ className = '' }: { className?: string }) {
+export function AvisoLegalSocial({ className = '' }: Readonly<{ className?: string }>) {
   return (
     <p className={`sociales__legal ${className}`}>
       Al continuar con Google o Apple aceptas los <EnlaceExterno href={URL_TERMINOS}>Términos</EnlaceExterno> y

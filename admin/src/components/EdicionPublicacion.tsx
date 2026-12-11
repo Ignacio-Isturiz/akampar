@@ -28,7 +28,7 @@ function useDatos(id: string) {
   return { detalle, catalogo, error }
 }
 
-export function EdicionPublicacion({ id, onCerrar, onCambio }: Props) {
+export function EdicionPublicacion({ id, onCerrar, onCambio }: Readonly<Props>) {
   const { detalle, catalogo, error } = useDatos(id)
   if (!detalle) {
     return (
@@ -43,7 +43,7 @@ export function EdicionPublicacion({ id, onCerrar, onCambio }: Props) {
 
 type FormularioProps = { detalle: api.Detalle; catalogo: Categoria[]; onCerrar: () => void; onCambio: () => void }
 
-function Formulario({ detalle, catalogo, onCerrar, onCambio }: FormularioProps) {
+function Formulario({ detalle, catalogo, onCerrar, onCambio }: Readonly<FormularioProps>) {
   const [titulo, setTitulo] = useState(detalle.titulo)
   const [descripcion, setDescripcion] = useState(detalle.descripcion)
   const [estado, setEstado] = useState<api.Estado>(detalle.estado)
@@ -75,11 +75,11 @@ function Formulario({ detalle, catalogo, onCerrar, onCambio }: FormularioProps) 
         De {detalle.vendedor.nombre}. Los cambios quedan registrados con tu nombre.
       </p>
       <label className="campo">
-        Título
+        Título{' '}
         <input required minLength={5} maxLength={70} value={titulo} onChange={(e) => setTitulo(e.target.value)} />
       </label>
       <label className="campo">
-        Descripción
+        Descripción{' '}
         <textarea
           required
           minLength={10}
@@ -90,7 +90,7 @@ function Formulario({ detalle, catalogo, onCerrar, onCambio }: FormularioProps) 
         />
       </label>
       <label className="campo">
-        Estado del artículo
+        Estado del artículo{' '}
         <select value={estado} onChange={(e) => setEstado(e.target.value as api.Estado)}>
           {api.ESTADOS.map((e) => (
             <option key={e}>{e}</option>
@@ -98,7 +98,7 @@ function Formulario({ detalle, catalogo, onCerrar, onCambio }: FormularioProps) 
         </select>
       </label>
       <label className="campo">
-        Precio (COP)
+        Precio (COP){' '}
         <input
           required
           type="number"
@@ -110,7 +110,7 @@ function Formulario({ detalle, catalogo, onCerrar, onCambio }: FormularioProps) 
         />
       </label>
       <label className="campo">
-        Categoría
+        Categoría{' '}
         <select
           value={categoria}
           onChange={(e) => {
@@ -128,7 +128,7 @@ function Formulario({ detalle, catalogo, onCerrar, onCambio }: FormularioProps) 
       </label>
       {hijas.length > 0 && (
         <label className="campo">
-          Subcategoría
+          Subcategoría{' '}
           <select required value={subcategoria} onChange={(e) => setSubcategoria(e.target.value)}>
             <option value="" disabled>
               Elige una
@@ -153,7 +153,7 @@ function Formulario({ detalle, catalogo, onCerrar, onCambio }: FormularioProps) 
                   checked={quitar.includes(f.id)}
                   disabled={!quitar.includes(f.id) && quitar.length === detalle.fotos.length - 1}
                   onChange={() => alternar(f.id)}
-                />
+                />{' '}
                 Quitar
               </span>
             </label>

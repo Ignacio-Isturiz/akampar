@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useEvento } from '../hooks/useEvento'
 import { useGestosZoom } from '../hooks/useGestosZoom'
 import { cerrarConAtras } from '../lib/botonAtras'
 import { IconArrowLeft, IconArrowRight, IconClose } from './Icons'
@@ -23,6 +24,8 @@ export function VisorFotos({ fotos, titulo, inicial, onCambiar, onCerrar }: Prop
   const [actual, setActual] = useState(inicial)
   const total = fotos.length
   const cerrar = useRef<HTMLButtonElement>(null)
+  const fondo = useRef<HTMLDivElement>(null)
+  useEvento(fondo, 'click', (e) => e.target === e.currentTarget && onCerrar())
 
   const gestos = useGestosZoom((paso) => ir(actual + paso))
   function ir(i: number) {
@@ -66,8 +69,8 @@ export function VisorFotos({ fotos, titulo, inicial, onCambiar, onCerrar }: Prop
     : `translateX(${arrastre}px)`
 
   return createPortal(
-    <div className="visor" onClick={(e) => e.target === e.currentTarget && onCerrar()}>
-      <div className="visor__hoja" role="dialog" aria-modal="true" aria-label={`Fotos de ${titulo}`}>
+    <div ref={fondo} className="visor">
+      <dialog className="visor__hoja" open aria-modal="true" aria-label={`Fotos de ${titulo}`}>
         <header className="visor__cabecera">
           <button ref={cerrar} type="button" className="visor__cerrar" aria-label="Cerrar fotos" onClick={onCerrar}>
             <IconClose />
@@ -121,7 +124,7 @@ export function VisorFotos({ fotos, titulo, inicial, onCambiar, onCerrar }: Prop
             )}
           </aside>
         </div>
-      </div>
+      </dialog>
     </div>,
     document.body,
   )

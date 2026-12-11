@@ -28,7 +28,7 @@ function guardar(usuario: Usuario | null) {
   }
 }
 
-export function SesionProvider({ children }: { children: ReactNode }) {
+export function SesionProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [usuario, setUsuario] = useState<Usuario | null>(leer)
   const [terminada, setTerminada] = useState(false)
 

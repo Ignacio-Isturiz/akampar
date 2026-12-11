@@ -12,6 +12,7 @@ import time
 
 import httpx
 
+from app.core import registro
 from app.core.config import ajustes
 from app.core.errors import ErrorApi
 from app.ubicacion import esquemas
@@ -49,7 +50,7 @@ def _pedir(ruta: str, parametros: dict) -> object:
         respuesta.raise_for_status()
         datos = respuesta.json()
     except (httpx.HTTPError, ValueError) as error:
-        log.error("Geocodificador: %s", type(error).__name__)
+        registro.fallo(log, "Geocodificador: %s", error)
         mensaje = "No pudimos buscar la dirección. Mueve el mapa hasta el lugar."
         raise ErrorApi(503, mensaje, "geocodificador") from error
     if len(_recuerdos) >= MAX_RECUERDOS:
@@ -98,9 +99,11 @@ def _lugar(dato: dict) -> esquemas.Lugar | None:
 
 def buscar(texto: str) -> list[esquemas.Lugar]:
     # El mapa casi no conoce números de casa en Colombia: «Calle 10 # 43-20» se busca como «Calle 10».
-    texto = re.sub(r"\s*#[^,]*", "", texto).strip()
+    partes = (p.split("#")[0].rstrip() if "#" in p else p for p in texto.split(","))
+    texto = ",".join(partes).strip()
     datos = _pedir("search", {"q": texto, "countrycodes": "co", "limit": 6})
-    return [lugar for dato in datos if (lugar := _lugar(dato))]
+    filas = datos if isinstance(datos, list) else []
+    return [lugar for dato in filas if (lugar := _lugar(dato))]
 
 
 def nombrar(lat: float, lon: float) -> esquemas.Lugar | None:

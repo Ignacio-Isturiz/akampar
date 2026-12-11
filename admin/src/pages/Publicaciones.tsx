@@ -67,13 +67,13 @@ export function Publicaciones() {
           <span className="sr-only">Buscar por título</span>
           <input type="search" placeholder="Buscar por título" maxLength={100} value={q} onChange={(e) => filtrar(() => setQ(e.target.value))} />
         </label>
-        <div className="fichas" role="group" aria-label="Situación">
+        <fieldset className="fichas" aria-label="Situación">
           {FILTROS.map(([valor, nombre]) => (
             <button key={valor} type="button" className="ficha" aria-pressed={situacion === valor} onClick={() => filtrar(() => setSituacion(valor))}>
               {nombre}
             </button>
           ))}
-        </div>
+        </fieldset>
       </div>
 
       <Aviso>{error}</Aviso>
@@ -84,7 +84,7 @@ export function Publicaciones() {
   )
 }
 
-function Lista({ items, onElegir }: { items: api.Publicacion[]; onElegir: (p: api.Publicacion) => void }) {
+function Lista({ items, onElegir }: Readonly<{ items: api.Publicacion[]; onElegir: (p: api.Publicacion) => void }>) {
   if (!items.length) return <p className="tarjeta vacio">No hay publicaciones con ese filtro.</p>
   return (
     <ul className="tarjeta filas">
@@ -116,7 +116,7 @@ function Lista({ items, onElegir }: { items: api.Publicacion[]; onElegir: (p: ap
 
 type Props = { publicacion: api.Publicacion; onCerrar: () => void; onCambio: () => void }
 
-function Eliminacion({ publicacion: p, onCerrar, onCambio }: Props) {
+function Eliminacion({ publicacion: p, onCerrar, onCambio }: Readonly<Props>) {
   const eliminar = async () => {
     await api.eliminarPublicacion(p.id)
     onCambio()
@@ -156,7 +156,7 @@ function useVista(id: string) {
   return { vista, error }
 }
 
-function Moderacion({ publicacion: p, onCerrar, onCambio }: Props) {
+function Moderacion({ publicacion: p, onCerrar, onCambio }: Readonly<Props>) {
   const [paso, setPaso] = useState<'menu' | 'ver' | 'editar' | 'eliminar' | Accion>('menu')
   const { vista, error } = useVista(p.id)
   const [motivo, setMotivo] = useState('')
@@ -239,7 +239,7 @@ function Moderacion({ publicacion: p, onCerrar, onCambio }: Props) {
       </p>
       {!oculta && (
         <label className="campo">
-          Por qué se oculta
+          Por qué se oculta{' '}
           <span className="nota">{p.vendedor.nombre} lo verá en la app y le llegará por correo.</span>
           <textarea required minLength={3} maxLength={300} rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
         </label>

@@ -8,7 +8,7 @@ import { Reportar } from '../Reportar'
 import { Estrellas } from './Estrellas'
 
 /** Las reseñas de otra persona, sin autor. Se leen con sesión; las propias no se leen nunca. */
-export function ResenasDe({ usuarioId, total }: { usuarioId: string; total: number }) {
+export function ResenasDe({ usuarioId, total }: Readonly<{ usuarioId: string; total: number }>) {
   const { usuario } = useSesion()
   const { pathname } = useLocation()
   return (
@@ -28,7 +28,7 @@ export function ResenasDe({ usuarioId, total }: { usuarioId: string; total: numb
   )
 }
 
-function Lista({ usuarioId }: { usuarioId: string }) {
+function Lista({ usuarioId }: Readonly<{ usuarioId: string }>) {
   const { datos, fallo, reintentar } = useCarga(() => resenasDe(usuarioId), `resenas|${usuarioId}`)
   if (fallo) {
     return (
@@ -40,7 +40,7 @@ function Lista({ usuarioId }: { usuarioId: string }) {
       </div>
     )
   }
-  if (!datos) return <p role="status">Cargando las reseñas…</p>
+  if (!datos) return <p><output>Cargando las reseñas…</output></p>
   return (
     <ul className="resenas__lista">
       {datos.map((r) => (

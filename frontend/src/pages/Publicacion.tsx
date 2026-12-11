@@ -103,7 +103,7 @@ export function Publicacion() {
 }
 
 /** Título, precio, estado y dónde se entrega. */
-function Resumen({ d, propia }: { d: Detalle; propia: boolean }) {
+function Resumen({ d, propia }: Readonly<{ d: Detalle; propia: boolean }>) {
   return (
     <section className="detalle__tarjeta detalle__resumen" aria-labelledby="titulo-t">
       {propia && <p className="detalle__rotulo">Tu publicación</p>}
@@ -121,7 +121,7 @@ function Resumen({ d, propia }: { d: Detalle; propia: boolean }) {
 }
 
 /** Quién vende: lleva a su perfil público. A otra persona también se le puede reportar desde aquí. */
-function Vendedor({ vendedor: v, propia }: { vendedor: Detalle['vendedor']; propia: boolean }) {
+function Vendedor({ vendedor: v, propia }: Readonly<{ vendedor: Detalle['vendedor']; propia: boolean }>) {
   const ciudad = v.ciudad ? nombreCiudad(v.ciudad) : 'Vendedor'
   return (
     <div className="detalle__vendedor">
