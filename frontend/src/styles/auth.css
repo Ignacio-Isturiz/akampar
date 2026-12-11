@@ -1026,21 +1026,64 @@
 }
 
 /* Pantallas de éxito */
-.exito {
-  display: grid;
-  justify-items: center;
+/* Modal de «cargando → listo»: centrado y pequeño, también en el teléfono, y por encima del resto. */
+.reportar-modal.exito-modal {
+  z-index: 120;
+  align-items: center;
+  padding: 24px;
+}
+
+.exito-modal .reportar-modal__hoja {
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 320px);
+  padding: 28px 22px;
+  border-radius: 24px;
   text-align: center;
 }
 
-.exito__icono {
-  margin-bottom: 14px;
-  color: var(--bosque-claro);
+.exito-modal__marca {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+}
+
+.exito-modal__marca .girando {
+  width: 56px;
+  height: 56px;
+  border-width: 5px;
+}
+
+.exito-modal__marca--lista {
+  background: var(--bosque);
+  color: var(--blanco);
   animation: exito-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 
-.exito__icono svg {
-  width: 72px;
-  height: 72px;
+.exito-modal__marca svg {
+  width: 40px;
+  height: 40px;
+  stroke-width: 3;
+  stroke-dasharray: 32;
+  animation: exito-trazo 0.45s 0.15s ease-out both;
+}
+
+.exito-modal__texto {
+  display: grid;
+  gap: 6px;
+}
+
+.exito-modal__texto strong {
+  font-size: 19px;
+}
+
+.exito-modal__texto span {
+  color: var(--liquen);
+  font-size: 14px;
+  line-height: 1.45;
 }
 
 @keyframes exito-pop {
@@ -1050,10 +1093,17 @@
   }
 }
 
-.exito__acciones {
-  display: grid;
-  gap: 10px;
-  width: 100%;
+@keyframes exito-trazo {
+  from {
+    stroke-dashoffset: 32;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exito-modal__marca--lista,
+  .exito-modal__marca svg {
+    animation: none;
+  }
 }
 
 /* Solo en desarrollo: pistas del modo simulado */

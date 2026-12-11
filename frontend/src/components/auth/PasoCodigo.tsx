@@ -1,3 +1,4 @@
+import { Animado } from '../Animado'
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { useCuentaAtras } from '../../hooks/useCuentaAtras'
 import { mensajeDeError } from '../../lib/auth'
@@ -77,7 +78,7 @@ export function PasoCodigo({ onReenviar, textoBoton, onVerificar }: Readonly<Pro
 
       <button type="submit" className="btn auth__enviar" disabled={enviando} aria-busy={enviando}>
         {enviando && <span className="girando girando--claro" aria-hidden />}
-        {enviando ? 'Comprobando…' : textoBoton}
+        <Animado>{enviando ? 'Comprobando…' : textoBoton}</Animado>
       </button>
 
       <div className="reenviar" aria-live="polite">

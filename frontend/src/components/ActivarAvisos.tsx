@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { activarPush, desactivarPush, estadoPush, type EstadoPush } from '../lib/push'
+import { activarPush, desactivarPush, estadoPush, motivoDeFalloPush, type EstadoPush } from '../lib/push'
 import { useSesion } from '../lib/sesion'
 import { IconBell } from './Icons'
 
@@ -11,7 +11,7 @@ export function ActivarAvisos() {
   const id = useSesion().usuario?.id
   const [estado, setEstado] = useState<EstadoPush | null>(null)
   const [ocupado, setOcupado] = useState(false)
-  const [fallo, setFallo] = useState(false)
+  const [fallo, setFallo] = useState('')
 
   useEffect(() => {
     if (!id) return undefined
@@ -29,9 +29,12 @@ export function ActivarAvisos() {
 
   const cambiar = (accion: (usuarioId: string) => Promise<EstadoPush>) => {
     setOcupado(true)
-    setFallo(false)
+    setFallo('')
     accion(id)
-      .then(setEstado, () => setFallo(true))
+      .then(setEstado, (e: unknown) => {
+        console.warn('Notificaciones push:', e) // la causa exacta, para quien depure
+        setFallo(motivoDeFalloPush(e))
+      })
       .finally(() => setOcupado(false))
   }
 
@@ -67,7 +70,7 @@ export function ActivarAvisos() {
       </button>
       {fallo && (
         <p className="activar-avisos__error" role="alert">
-          No pudimos cambiar las notificaciones. Revisa tu conexión e inténtalo de nuevo.
+          {fallo}
         </p>
       )}
     </div>

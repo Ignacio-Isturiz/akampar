@@ -1,12 +1,14 @@
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Animado } from '../../components/Animado'
+import { Link, Navigate, useNavigate } from 'react-router'
 import { BotonesSociales, SeparadorO, AvisoLegalSocial } from '../../components/auth/BotonesSociales'
 import { AvisoError, Campo, CampoContrasena } from '../../components/auth/Campos'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useFormulario, type Errores } from '../../hooks/useFormulario'
 import { usePasoCorreo } from '../../hooks/usePasoCorreo'
 import { CORREO_NO_VERIFICADO, SOCIAL_DISPONIBLE, datoDeError, iniciarSesion } from '../../lib/auth'
+import { mostrarExito } from '../../lib/exito'
 import { useSesion } from '../../lib/sesion'
-import { destinoSeguro, validarCorreo } from '../../lib/validacion'
+import { validarCorreo } from '../../lib/validacion'
 
 type Valores = { correo: string; contrasena: string }
 
@@ -20,27 +22,24 @@ export function Ingresar() {
   useDocumentTitle('Iniciar sesión · Akampar')
   const { usuario, terminada, abrir } = useSesion()
   const navigate = useNavigate()
-  const [params] = useSearchParams()
-  const destino = destinoSeguro(params.get('volver'))
   const f = useFormulario<Valores>({ correo: '', contrasena: '' }, validar)
   const { enCorreo, irACorreo } = usePasoCorreo()
   const soloCorreo = enCorreo || !SOCIAL_DISPONIBLE
 
-  // Con sesión (o al terminar de entrar) se va a donde quería ir.
-  if (usuario) return <Navigate to={destino} replace />
+  // Con sesión (o al terminar de entrar) se va al inicio.
+  if (usuario) return <Navigate to="/" replace />
 
   const entrar = f.enviar(async ({ correo, contrasena }) => {
     try {
       abrir(await iniciarSesion(correo, contrasena))
+      mostrarExito('Sesión iniciada')
     } catch (e) {
       if (datoDeError(e, 'codigo') !== CORREO_NO_VERIFICADO) throw e
       // El servidor ya envió un código nuevo junto con este aviso.
       const registroId = datoDeError(e, 'registroId')
-      void navigate('/verificar-correo', { state: { correo: correo.trim(), registroId, volver: destino } })
+      void navigate('/verificar-correo', { state: { correo: correo.trim(), registroId } })
     }
   })
-
-  const conVolver = (ruta: string) => (destino !== '/' ? `${ruta}?volver=${encodeURIComponent(destino)}` : ruta)
 
   return (
     <div className={`acceso ${soloCorreo ? 'acceso--correo' : 'acceso--opciones'}`}>
@@ -98,13 +97,13 @@ export function Ingresar() {
 
         <button type="submit" className="btn auth__enviar" disabled={f.enviando} aria-busy={f.enviando}>
           {f.enviando && <span className="girando girando--claro" aria-hidden />}
-          {f.enviando ? 'Ingresando…' : 'Iniciar sesión'}
+          <Animado>{f.enviando ? 'Ingresando…' : 'Iniciar sesión'}</Animado>
         </button>
       </form>
 
       <p className="auth__pie auth__pie--cambio">
         ¿No tienes cuenta?{' '}
-        <Link to={conVolver('/registro')} replace className="enlace enlace--fuerte">
+        <Link to="/registro" replace className="enlace enlace--fuerte">
           Crea una
         </Link>
       </p>

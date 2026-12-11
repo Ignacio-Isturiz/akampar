@@ -1,3 +1,6 @@
+import { Estado } from '../Estado'
+import { Falla } from '../Falla'
+import { Animado } from '../Animado'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useEnVivo } from '../../hooks/useEnVivo'
@@ -28,19 +31,26 @@ export function Conversacion({ id }: Readonly<{ id: string }>) {
   const { datos, error, refrescar } = useEnVivo(() => verChat(id), id, CADA_MS)
 
   if (datos) return <Abierto chat={datos} refrescar={refrescar} />
+  const fallo = Boolean(error)
   const noExiste = error instanceof ApiError && error.status === 404
   return (
     <section className="chat__conv chat__conv--aviso" aria-label="Conversación">
-      {error ? (
-        <div role="alert">
-          <p>{noExiste ? 'Esa conversación no existe.' : 'No pudimos abrir la conversación.'}</p>
-          <button type="button" className="btn" onClick={() => void refrescar()}>
-            Reintentar
-          </button>
+      {!fallo && (
+        <p>
+          <output>
+            <Animado>Abriendo la conversación…</Animado>
+          </output>
+        </p>
+      )}
+      {fallo && noExiste && (
+        <Estado compacto alerta foto="huellas" titulo="Esa conversación no existe.">
           <Link to="/chat">Volver a mensajes</Link>
-        </div>
-      ) : (
-        <p><output>Abriendo la conversación…</output></p>
+        </Estado>
+      )}
+      {fallo && !noExiste && (
+        <Falla compacto titulo="No pudimos abrir la conversación" error={error} onReintentar={refrescar}>
+          <Link to="/chat">Volver a mensajes</Link>
+        </Falla>
       )}
     </section>
   )

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router/dom'
 import { AvisoSuspension } from './components/AvisoSancion'
 import { FavoritosProvider } from './components/FavoritosProvider'
+import { ModalExito } from './components/ModalExito'
 import { SesionProvider } from './components/SesionProvider'
 import { alTocarAviso } from './lib/avisos'
 import { registrarBotonAtras } from './lib/botonAtras'
@@ -33,6 +34,7 @@ createRoot(document.getElementById('root')!).render(
         <RouterProvider router={router} />
       </FavoritosProvider>
       <AvisoSuspension />
+      <ModalExito />
     </SesionProvider>
   </StrictMode>,
 )

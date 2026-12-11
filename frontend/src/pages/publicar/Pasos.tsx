@@ -1,8 +1,8 @@
-import { ActivarAvisos } from '../../components/ActivarAvisos'
+import { Animado } from '../../components/Animado'
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useOutletContext } from 'react-router'
 import { EnlaceExterno } from '../../components/EnlaceExterno'
-import { IconArrowLeft, IconCamera, IconCheckCircle, IconClose, IconInfo, IconPlus } from '../../components/Icons'
+import { IconArrowLeft, IconCamera, IconClose, IconInfo, IconPlus } from '../../components/Icons'
 import { useAvisoCamara } from '../../hooks/useAvisoCamara'
 import { useTactil } from '../../hooks/useTactil'
 import { COLORES } from '../../data/busqueda'
@@ -11,9 +11,9 @@ import { elegida, ficha as fichaCatalogo, seleccionValida, type Categoria } from
 import { URL_PRIVACIDAD, URL_TERMINOS } from '../../lib/legal'
 import { PROHIBIDO } from '../../lib/prohibido'
 import { CamposCategoria } from './CamposCategoria'
-import { CampoUbicacion, OfrecerLugarEnTodas } from './CampoUbicacion'
+import { CampoUbicacion, LugarEnTodas } from './CampoUbicacion'
 import { MensajeError } from './MensajeError'
-import { MAX_FOTOS, type Borrador, type ContextoPublicar, type Resultado } from './PublicarLayout'
+import { MAX_FOTOS, type Borrador, type ContextoPublicar } from './PublicarLayout'
 
 const ESTADOS = ['Como nuevo', 'Buen estado', 'Usado', 'Para reparar']
 
@@ -71,7 +71,7 @@ function CampoColor({ valor, onCambio }: Readonly<{ valor: string; onCambio: (co
 
 function SinCategorias({ fallo, vacio, reintentar }: Readonly<{ fallo: boolean; vacio: boolean; reintentar: () => void }>) {
   if (vacio) return <p className="publicar__nota">Por ahora no hay categorías disponibles para publicar.</p>
-  if (!fallo) return <p className="publicar__nota"><output>Cargando categorías…</output></p>
+  if (!fallo) return <p className="publicar__nota"><output><Animado>Cargando categorías…</Animado></output></p>
   return (
     <div role="alert">
       <p className="publicar__error">No pudimos cargar las categorías. Revisa tu conexión.</p>
@@ -227,7 +227,7 @@ function EstadoIA() {
     <div className="publicar__ia" aria-live="polite">
       {ia.estado === 'trabajando' ? (
         <p className="publicar__ia-nota">
-          <IconInfo /> Autocompletando con inteligencia artificial a partir de tu foto…
+          <IconInfo /> <Animado>Autocompletando con inteligencia artificial a partir de tu foto…</Animado>
         </p>
       ) : (
         <>
@@ -345,7 +345,7 @@ export function PasoInformacion() {
 /* ---------------------------------- Paso 3 ---------------------------------- */
 
 export function PasoPrecio() {
-  const { borrador: b, cambiar, catalogo, base } = useCtx()
+  const { borrador: b, cambiar, catalogo, base, lugarCambio } = useCtx()
   const navigate = useNavigate()
   const [intentado, setIntentado] = useState(false)
   if (b.fotos.length === 0) return <Navigate to={base} replace />
@@ -416,6 +416,7 @@ export function PasoPrecio() {
           error={ver('ubicacion')}
           onCambio={(ubicacion) => cambiar({ ubicacion })}
         />
+        {lugarCambio && <LugarEnTodas marcado={b.usarEnTodas} onCambio={(usarEnTodas) => cambiar({ usarEnTodas })} />}
 
         <Pie>
           <button type="submit" className="btn publicar__sig">
@@ -481,7 +482,7 @@ export function VistaPrevia() {
             Editar
           </button>
           <button type="button" className="btn btn--fogata" disabled={enviando} onClick={publicar}>
-            {textoPublicar(ctx)}
+            <Animado>{textoPublicar(ctx)}</Animado>
           </button>
         </div>
       </div>
@@ -530,51 +531,10 @@ export function VistaPrevia() {
 
       <div className="publicar__pie publicar__pie--previa">
         <button type="button" className="btn btn--fogata publicar__sig" disabled={enviando} onClick={publicar}>
-          {textoPublicar(ctx)}
+          <Animado>{textoPublicar(ctx)}</Animado>
         </button>
       </div>
     </div>
   )
 }
 
-/* -------------------------------- Publicado -------------------------------- */
-
-/** Qué contar al terminar según en qué quedó: nueva o con cambios de contenido va a revisión. */
-function exitoDe({ titulo, situacion = 'revision' }: Resultado, editando: boolean) {
-  if (situacion === 'revision') {
-    return {
-      encabezado: editando ? 'Cambios en revisión' : '¡Recibimos tu artículo!',
-      texto: `Estamos revisando «${titulo}». Nadie la ve todavía: te avisaremos cuando se publique o si no se puede.`,
-    }
-  }
-  return {
-    encabezado: '¡Cambios guardados!',
-    texto:
-      situacion === 'pausada'
-        ? `Guardamos los cambios de «${titulo}». Sigue en pausa: reactívala desde tu perfil cuando quieras que se vea.`
-        : `Guardamos los cambios de «${titulo}». Los compradores ya ven la versión nueva.`,
-  }
-}
-
-export function Publicado() {
-  const { publicado, base, editando } = useCtx()
-  if (!publicado) return <Navigate to={base} replace />
-  const { encabezado, texto } = exitoDe(publicado, editando)
-  return (
-    <section className="publicar__exito" aria-live="polite">
-      <IconCheckCircle />
-      <h1>{encabezado}</h1>
-      <p>{texto}</p>
-      {(publicado.situacion ?? 'revision') === 'revision' && <ActivarAvisos />}
-      {publicado.lugarNuevo && <OfrecerLugarEnTodas lugar={publicado.lugarNuevo} />}
-      {publicado.situacion === 'activa' && (
-        <Link to={`/publicacion/${publicado.id}`} className="btn">
-          Ver mi publicación
-        </Link>
-      )}
-      <Link to="/perfil" className="btn btn--contorno">
-        Mis publicaciones
-      </Link>
-    </section>
-  )
-}

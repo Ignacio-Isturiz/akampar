@@ -322,6 +322,7 @@ export function borradorDesde(e: Editable) {
     precioMinimo: e.aceptaOfertas ? e.precioMinimo : 0,
     color: e.color ?? '',
     ubicacion: e.ubicacion ?? null,
+    usarEnTodas: false,
   }
 }
 
@@ -430,4 +431,31 @@ export const ACCIONES: Record<string, string> = {
   marcar_vendida: 'Marcaste como vendida',
   eliminar: 'Eliminaste',
   editar: 'Editaste',
+}
+
+/** Qué contar al terminar según en qué quedó: nueva o con cambios de contenido va a revisión. */
+export function exitoDe({ titulo, situacion = 'revision' }: { titulo: string; situacion?: Situacion }, editando: boolean) {
+  if (situacion === 'revision') {
+    return {
+      encabezado: editando ? 'Cambios en revisión' : '¡Recibimos tu artículo!',
+      texto: `Estamos revisando «${titulo}». Nadie la ve todavía: te avisaremos cuando se publique o si no se puede.`,
+    }
+  }
+  return {
+    encabezado: '¡Cambios guardados!',
+    texto:
+      situacion === 'pausada'
+        ? `Guardamos los cambios de «${titulo}». Sigue en pausa: reactívala desde tu perfil cuando quieras que se vea.`
+        : `Guardamos los cambios de «${titulo}». Los compradores ya ven la versión nueva.`,
+  }
+}
+
+/**
+ * A dónde ir tras guardar una edición: tantos pasos atrás en el historial como haga falta para quedar
+ * en la pantalla de antes. Si no la hay, o era la ficha y ya no se ve, a «Mi perfil».
+ */
+export function volverTrasEditar(entrada: { indice?: number; desdeDetalle: boolean }, actual: number | undefined, situacion?: Situacion): number | string {
+  const { indice, desdeDetalle } = entrada
+  if (!indice || actual === undefined || (desdeDetalle && situacion !== 'activa')) return '/perfil'
+  return indice - 1 - actual
 }

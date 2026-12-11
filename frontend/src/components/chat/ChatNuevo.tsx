@@ -1,3 +1,5 @@
+import { Falla } from '../Falla'
+import { Animado } from '../Animado'
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { useCarga } from '../../hooks/useCarga'
@@ -20,15 +22,11 @@ export function ChatNuevo({ publicacion }: Readonly<{ publicacion: string }>) {
     return (
       <section className="chat__conv chat__conv--aviso" aria-label="Conversación">
         {fallo ? (
-          <div role="alert">
-            <p>No pudimos abrir el chat de esta publicación.</p>
-            <button type="button" className="btn" onClick={reintentar}>
-              Reintentar
-            </button>
+          <Falla compacto titulo="No pudimos abrir el chat de esta publicación" onReintentar={reintentar}>
             <Link to="/chat">Volver a mensajes</Link>
-          </div>
+          </Falla>
         ) : (
-          <p><output>Abriendo la conversación…</output></p>
+          <p><output><Animado>Abriendo la conversación…</Animado></output></p>
         )}
       </section>
     )

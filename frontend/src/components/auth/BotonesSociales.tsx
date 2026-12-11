@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { entrarConProveedor, mensajeDeError, type Proveedor } from '../../lib/auth'
 import { URL_PRIVACIDAD, URL_TERMINOS } from '../../lib/legal'
+import { mostrarExito } from '../../lib/exito'
 import { useSesion } from '../../lib/sesion'
 import { EnlaceExterno } from '../EnlaceExterno'
 import { IconApple, IconGoogle } from '../Icons'
@@ -24,6 +25,7 @@ export function BotonesSociales({ deshabilitado }: Readonly<Props>) {
     setError(null)
     try {
       abrir(await entrarConProveedor(proveedor))
+      mostrarExito('Sesión iniciada')
     } catch (e) {
       setError(mensajeDeError(e))
       setCargando(null)

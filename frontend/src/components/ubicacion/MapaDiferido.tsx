@@ -1,3 +1,4 @@
+import { Animado } from '../Animado'
 import { Component, lazy, Suspense, type ReactNode } from 'react'
 import type { PropsMapa } from './Mapa'
 
@@ -15,7 +16,7 @@ class SinMapa extends Component<{ children: ReactNode }, { fallo: boolean }> {
 export function MapaDiferido(props: Readonly<PropsMapa>) {
   return (
     <SinMapa>
-      <Suspense fallback={<p className="mapa mapa--vacio">Cargando mapa…</p>}>
+      <Suspense fallback={<p className="mapa mapa--vacio"><Animado>Cargando mapa…</Animado></p>}>
         <Mapa {...props} />
       </Suspense>
     </SinMapa>

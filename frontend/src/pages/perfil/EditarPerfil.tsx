@@ -1,3 +1,4 @@
+import { Animado } from '../../components/Animado'
 import { useRef, useState, type ChangeEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { AvisoError, Campo, CampoCiudad } from '../../components/auth/Campos'
@@ -104,7 +105,7 @@ function FotoPerfil({ usuario }: Readonly<{ usuario: Usuario }>) {
         <input ref={camara} type="file" accept="image/*" capture="user" hidden onChange={elegir} data-testid="entrada-camara" />
         <p className="editar-perfil__estado">
           <output>
-            {(ocupado && TEXTO_FOTO[ocupado]) || aviso || sinCamara}
+            <Animado>{(ocupado && TEXTO_FOTO[ocupado]) || aviso || sinCamara}</Animado>
           </output>
         </p>
         <AvisoError mensaje={error || null} />
@@ -183,7 +184,7 @@ function DatosPerfil({ usuario }: Readonly<{ usuario: Usuario }>) {
       <AvisoError mensaje={f.errorGeneral} />
       <button type="submit" className="btn auth__enviar" disabled={f.enviando} aria-busy={f.enviando}>
         {f.enviando && <span className="girando girando--claro" aria-hidden />}
-        {f.enviando ? 'Guardando…' : 'Guardar cambios'}
+        <Animado>{f.enviando ? 'Guardando…' : 'Guardar cambios'}</Animado>
       </button>
     </form>
   )

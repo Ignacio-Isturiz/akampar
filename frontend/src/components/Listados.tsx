@@ -1,3 +1,5 @@
+import { Estado } from './Estado'
+import { Falla } from './Falla'
 import { Link } from 'react-router'
 import { BANNER_ANCHO } from '../data/banners'
 import { useCarga } from '../hooks/useCarga'
@@ -55,31 +57,21 @@ export function Listados() {
         )}
 
         {fallo && (
-          <div className="listado-aviso" role="alert">
-            <h3>No pudimos cargar las publicaciones</h3>
-            <p>Revisa tu conexión e inténtalo de nuevo.</p>
-            <button type="button" className="btn btn--contorno" onClick={reintentar}>
-              Reintentar
-            </button>
-          </div>
+          <Falla titulo="No pudimos cargar las publicaciones" nivel="h3" onReintentar={reintentar} />
         )}
 
         {!zona && (
-          <div className="listado-aviso">
-            <h3>Elige tu zona para ver artículos cerca</h3>
-            <p>Te mostramos lo que está cerca de donde buscas.</p>
+          <Estado nivel="h3" foto="brujula" titulo="Elige tu zona para ver artículos cerca" texto="Te mostramos lo que está cerca de donde buscas.">
             <ChipZona className="btn" />
-          </div>
+          </Estado>
         )}
 
         {zona && datos && bloques.length === 0 && (
-          <div className="listado-aviso">
-            <h3>Aún no hay artículos cerca</h3>
-            <p>Sé el primero en publicar tu equipo outdoor.</p>
+          <Estado nivel="h3" foto="fogata" titulo="Aún no hay artículos cerca" texto="Sé el primero en publicar tu equipo outdoor.">
             <Link to="/publicar" className="btn">
               Vender un artículo
             </Link>
-          </div>
+          </Estado>
         )}
 
         {bloques.map((bloque, i) => (

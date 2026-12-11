@@ -397,3 +397,77 @@ dialog:where(.bienvenida, .oferta-instalar, .visor__hoja) {
   height: 52px;
   border-radius: 14px;
 }
+
+/* Esperas vivas: los puntos saltan uno tras otro y el pin brinca mientras busca. */
+.animado__puntos {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 3px;
+}
+
+.animado__puntos i {
+  width: 0.24em;
+  height: 0.24em;
+  border-radius: 50%;
+  background: currentcolor;
+  animation: animado-salto 1s ease-in-out infinite;
+}
+
+.animado__puntos i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.animado__puntos i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.saltando {
+  animation: animado-brinco 0.9s ease-in-out infinite;
+}
+
+.buscando-lupa {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 6px;
+  vertical-align: -0.18em;
+  animation: animado-ronda 1.2s linear infinite;
+}
+
+@keyframes animado-salto {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+
+  30% {
+    transform: translateY(-0.35em);
+    opacity: 1;
+  }
+}
+
+@keyframes animado-brinco {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes animado-ronda {
+  from {
+    transform: rotate(0) translateX(2px) rotate(0);
+  }
+
+  to {
+    transform: rotate(360deg) translateX(2px) rotate(-360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animado__puntos i,
+  .saltando,
+  .buscando-lupa {
+    animation: none;
+  }
+}

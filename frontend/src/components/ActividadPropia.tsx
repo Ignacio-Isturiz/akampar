@@ -1,3 +1,4 @@
+import { Animado } from './Animado'
 import { useState } from 'react'
 import { useCarga } from '../hooks/useCarga'
 import { ACCIONES, miActividad } from '../lib/publicaciones'
@@ -9,7 +10,7 @@ export function ActividadPropia() {
   const [pagina, setPagina] = useState(1)
   const { datos, cargando, fallo, reintentar } = useCarga(() => miActividad(pagina), `actividad|${pagina}`)
 
-  if (cargando) return <p><output>Cargando tu actividad…</output></p>
+  if (cargando) return <p><output><Animado>Cargando tu actividad…</Animado></output></p>
   if (fallo || !datos) {
     return (
       <div className="listado-aviso" role="alert">

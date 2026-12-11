@@ -111,3 +111,14 @@ export async function soltarPush(): Promise<void> {
   if (!pushDisponible()) return
   await (await suscripcionActual())?.unsubscribe()
 }
+
+/**
+ * Por qué no se pudo. `AbortError` es el navegador sin poder registrarse en su propio servicio de
+ * avisos (Brave lo trae apagado; en incógnito no existe): reintentar no sirve.
+ */
+export function motivoDeFalloPush(error: unknown): string {
+  if ((error as { name?: string } | null)?.name === 'AbortError') {
+    return 'Tu navegador no pudo conectarse con su servicio de notificaciones. Prueba fuera del modo incógnito; en Brave, activa «Usar los servicios de Google para mensajes push».'
+  }
+  return 'No pudimos cambiar las notificaciones. Revisa tu conexión e inténtalo de nuevo.'
+}

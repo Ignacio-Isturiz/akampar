@@ -8,10 +8,13 @@ import { useCatalogo } from '../../hooks/useCatalogo'
 import { useAutorrelleno, type AutorrellenoIA } from '../../hooks/useAutorrelleno'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { elegida, valorDe } from '../../lib/catalogo'
+import { cerrarExito, mostrarEspera, mostrarExito } from '../../lib/exito'
 import {
   borradorDesde,
   crearPublicacion,
+  exitoDe,
   guardarPublicacion,
+  volverTrasEditar,
   mensajeDeError,
   miPublicacion,
   type DatosPublicacion,
@@ -19,7 +22,7 @@ import {
   type Situacion,
 } from '../../lib/publicaciones'
 import { useSesion } from '../../lib/sesion'
-import { miUltimoLugar, type UbicacionExacta } from '../../lib/ubicacion'
+import { miUltimoLugar, moverPublicaciones, type UbicacionExacta } from '../../lib/ubicacion'
 import { destinoSeguro } from '../../lib/validacion'
 
 export const MAX_FOTOS = 10
@@ -44,6 +47,8 @@ export type Borrador = {
   color: string
   /** Dónde está el artículo (punto exacto; los demás solo ven la zona). */
   ubicacion: UbicacionExacta | null
+  /** Al guardar, llevar el nuevo lugar a las demás publicaciones. */
+  usarEnTodas: boolean
 }
 
 /** Lo que se muestra al terminar: la publicación creada o la editada. */
@@ -52,7 +57,7 @@ export type Resultado = {
   titulo: string
   ciudad: string
   situacion?: Situacion
-  /** Cambió de lugar al editar: se ofrece usarlo en las demás publicaciones. */
+  /** Cambió de lugar al editar: puede llevarse a las demás publicaciones. */
   lugarNuevo?: UbicacionExacta
 }
 
@@ -68,7 +73,8 @@ export type ContextoPublicar = {
   /** Se está editando una publicación ya guardada (no publicando una nueva). */
   editando: boolean
   /** La publicación creada o guardada; null mientras no se haya enviado. */
-  publicado: Resultado | null
+  /** Al editar, el artículo cambió de sitio. */
+  lugarCambio: boolean
   enviando: boolean
   /** Fotos subidas hasta ahora, mientras se publica. */
   progreso: { hechas: number; total: number } | null
@@ -93,6 +99,7 @@ const INICIAL: Borrador = {
   precioMinimo: 0,
   color: '',
   ubicacion: null,
+  usarEnTodas: false,
 }
 
 const PASOS = [
@@ -142,14 +149,18 @@ function clasePaso(i: number, actual: number) {
 
 /** Estado del borrador compartido por los pasos: fotos, información y precio. */
 function Flujo({ original }: Readonly<{ original?: Editable }>) {
-  const { pathname } = useLocation()
+  const { pathname, state: estadoRuta } = useLocation()
   const navigate = useNavigate()
   const { usuario } = useSesion()
   const catalogo = useCatalogo()
   const editando = Boolean(original)
   const base = original ? `/publicacion/${original.id}/editar` : '/publicar'
   const [borrador, setBorrador] = useState<Borrador>(() => (original ? borradorDesde(original) : INICIAL))
-  const [publicado, setPublicado] = useState<Resultado | null>(null)
+  // Dónde empezó la edición en el historial, para volver a la pantalla de antes al guardar.
+  const [entrada] = useState(() => ({
+    indice: (window.history.state as { idx?: number } | null)?.idx,
+    desdeDetalle: Boolean((estadoRuta as { desdeDetalle?: boolean } | null)?.desdeDetalle),
+  }))
   const [enviando, setEnviando] = useState(false)
   const [progreso, setProgreso] = useState<ContextoPublicar['progreso']>(null)
   const [error, setError] = useState('')
@@ -242,7 +253,12 @@ function Flujo({ original }: Readonly<{ original?: Editable }>) {
       color: borrador.color,
       ubicacion: borrador.ubicacion,
     }
-    const avance = (hechas: number, total: number) => setProgreso(total ? { hechas, total } : null)
+    const espera = original ? 'Guardando cambios…' : 'Publicando tu artículo…'
+    mostrarEspera(espera)
+    const avance = (hechas: number, total: number) => {
+      setProgreso(total ? { hechas, total } : null)
+      mostrarEspera(espera, total ? `Subiendo fotos ${hechas}/${total}` : undefined)
+    }
     const envio: Promise<Resultado> = original
       ? guardarPublicacion(original, datos, borrador.fotos, avance).then((situacion) => ({
           id: original.id,
@@ -257,21 +273,34 @@ function Flujo({ original }: Readonly<{ original?: Editable }>) {
           avance,
         )
     envio.then(
-      (resultado) => {
-        setPublicado(resultado)
+      async (resultado) => {
+        const { encabezado, texto } = exitoDe(resultado, Boolean(original))
+        let aviso = texto
+        if (resultado.lugarNuevo && borrador.usarEnTodas) {
+          await moverPublicaciones(resultado.lugarNuevo).catch(() => {
+            aviso = `${texto} No pudimos llevar el lugar a las demás.`
+          })
+        }
         setEnviando(false)
-        void navigate(`${base}/publicado`, { replace: true })
+        mostrarExito(encabezado, aviso)
+        // Lo nuevo termina en el inicio; lo editado vuelve a donde se estaba.
+        const actual = (window.history.state as { idx?: number } | null)?.idx
+        const destino = original ? volverTrasEditar(entrada, actual, resultado.situacion) : '/'
+        if (typeof destino === 'number') void navigate(destino)
+        else void navigate(destino, { replace: true })
       },
       (error_: unknown) => {
+        cerrarExito()
         setError(mensajeDeError(error_))
         setEnviando(false)
       },
     )
-  }, [base, borrador, catalogo.categorias, ciudad, enviando, navigate, original])
+  }, [borrador, catalogo.categorias, ciudad, enviando, entrada, navigate, original])
 
+  const lugarCambio = Boolean(original && lugarCambiado(original.ubicacion, borrador.ubicacion))
   const contexto = useMemo<ContextoPublicar>(
-    () => ({ borrador, catalogo, cambiar, agregarFotos, quitarFoto, hacerPrincipal, base, editando, publicado, enviando, progreso, error, ciudad, publicar, ia }),
-    [borrador, catalogo, cambiar, agregarFotos, quitarFoto, hacerPrincipal, base, editando, publicado, enviando, progreso, error, ciudad, publicar, ia],
+    () => ({ borrador, catalogo, cambiar, agregarFotos, quitarFoto, hacerPrincipal, base, editando, lugarCambio, enviando, progreso, error, ciudad, publicar, ia }),
+    [borrador, catalogo, cambiar, agregarFotos, quitarFoto, hacerPrincipal, base, editando, lugarCambio, enviando, progreso, error, ciudad, publicar, ia],
   )
 
   const indice = PASOS.findIndex((p) => p.ruta === paso)

@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import type { Categoria, Diapositiva } from '../data/mock'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 import { Buscador } from './Buscador'
-import { IconArrowRight, IconPause, IconPlay } from './Icons'
+import { IconArrowRight } from './Icons'
 import { Imagen } from './Imagen'
 
 const UMBRAL_ARRASTRE = 48 // px para cambiar de diapositiva al soltar
@@ -22,14 +22,12 @@ type Props = {
  * Portada del inicio. En móvil, solo el banner rectangular; en web, texto y buscador a la
  * izquierda y la foto cuadrada a la derecha. Las fotos pasan una tras otra: avanza solo, se
  * desliza con el dedo, el ratón o el trackpad, y responde a los puntos y al teclado. Se pausa
- * al pasar el ratón, con foco dentro, fuera de pantalla, con «reducir movimiento» o con el
- * botón de pausa (WCAG 2.2.2).
+ * al pasar el ratón, con foco dentro, fuera de pantalla o con «reducir movimiento».
  */
 export function BannerInicio({ diapositivas, categorias, intervalo = 4500 }: Readonly<Props>) {
   const n = diapositivas.length
   // `paso` es cuánto se movió en el último cambio: sirve para saber cuáles dan la vuelta
   const [{ activa, paso }, setEstado] = useState({ activa: 0, paso: 0 })
-  const [pausaManual, setPausaManual] = useState(false)
   const [ratonEncima, setRatonEncima] = useState(false)
   const [focoDentro, setFocoDentro] = useState(false)
   const [visible, setVisible] = useState(true)
@@ -43,7 +41,7 @@ export function BannerInicio({ diapositivas, categorias, intervalo = 4500 }: Rea
   const carrusel = useRef<HTMLElement>(null)
   const seguirFoco = useRef(false)
 
-  const autoplay = n > 1 && !pausaManual && !ratonEncima && !focoDentro && visible && !reducido && arrastre === 0
+  const autoplay = n > 1 && !ratonEncima && !focoDentro && visible && !reducido && arrastre === 0
 
   /** Posición de la diapositiva `i` respecto a la activa `a`, dando la vuelta */
   const desfase = (i: number, a: number) => {
@@ -190,7 +188,6 @@ export function BannerInicio({ diapositivas, categorias, intervalo = 4500 }: Rea
     >
       {/* Columna de texto: solo web */}
       <div className="portada__texto">
-        <span className="sello">Compra · Vende · Negocia</span>
         {/* Todos los mensajes ocupan la misma celda: el alto no salta al cambiar */}
         <div className="portada__mensajes">
           {diapositivas.map((d, i) => (
@@ -210,7 +207,7 @@ export function BannerInicio({ diapositivas, categorias, intervalo = 4500 }: Rea
         </Buscador>
 
         {/* Cinta de categorías: la lista va dos veces para que el giro no tenga costura */}
-        <nav className={`portada__cinta${pausaManual ? ' portada__cinta--pausa' : ''}`} aria-label="Categorías rápidas">
+        <nav className="portada__cinta" aria-label="Categorías rápidas">
           <div className="portada__pista">
             {[false, true].map((copia) => (
               <ul key={String(copia)} aria-hidden={copia || undefined}>
@@ -303,17 +300,6 @@ export function BannerInicio({ diapositivas, categorias, intervalo = 4500 }: Rea
           </div>
         )}
 
-        {n > 1 && !reducido && (
-          <button
-            type="button"
-            className="banner__pausa"
-            aria-label={pausaManual ? 'Reanudar el carrusel' : 'Pausar el carrusel'}
-            aria-pressed={pausaManual}
-            onClick={() => setPausaManual((v) => !v)}
-          >
-            <span>{pausaManual ? <IconPlay /> : <IconPause />}</span>
-          </button>
-        )}
       </section>
     </div>
   )

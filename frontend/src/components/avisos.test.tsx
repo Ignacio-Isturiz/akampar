@@ -137,6 +137,21 @@ describe('MisPublicaciones con una oculta', () => {
     expect(screen.queryByText('Detalle público')).toBeNull()
   })
 
+  it('la basura pide confirmación antes de eliminar', () => {
+    montar([tarjeta({})])
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar publicación' }))
+    expect(screen.queryByRole('button', { name: 'Pausar' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.getByRole('button', { name: 'Pausar' })).toBeTruthy()
+  })
+
+  it('una vendida solo se puede eliminar', () => {
+    montar([tarjeta({ situacion: 'vendida' })])
+    expect(screen.queryByRole('link', { name: 'Editar «Bicicleta»' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Marcar vendida' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Eliminar publicación' })).toBeTruthy()
+  })
+
   it('una publicación activa sigue llevando a su página', () => {
     montar([tarjeta({})])
     expect(screen.queryByRole('button', { name: '¿Por qué se ocultó?' })).toBeNull()

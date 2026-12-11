@@ -1,3 +1,4 @@
+import { Estado } from '../../components/Estado'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 import { IconArrowLeft } from '../../components/Icons'
@@ -9,9 +10,9 @@ import { IrAIngresar } from '../cuenta/MiCuenta'
 
 type Vista = 'compras' | 'ventas'
 
-const VISTAS: { id: Vista; label: string; items: Operacion[]; vacio: string }[] = [
-  { id: 'compras', label: 'Compras', items: COMPRAS, vacio: 'Aún no has comprado nada. Explora el equipo de tu zona.' },
-  { id: 'ventas', label: 'Ventas', items: VENTAS, vacio: 'Aún no has vendido nada. Publica tu primer equipo.' },
+const VISTAS: { id: Vista; label: string; items: Operacion[]; vacio: string; ir: string; boton: string; foto: 'binoculares' | 'camara' }[] = [
+  { id: 'compras', label: 'Compras', items: COMPRAS, vacio: 'Aún no has comprado nada. Explora el equipo de tu zona.', ir: '/buscar', boton: 'Explorar la tienda', foto: 'binoculares' as const },
+  { id: 'ventas', label: 'Ventas', items: VENTAS, vacio: 'Aún no has vendido nada. Publica tu primer equipo.', ir: '/publicar', boton: 'Vender un artículo', foto: 'camara' as const },
 ]
 
 function Fila({ o }: Readonly<{ o: Operacion }>) {
@@ -90,7 +91,11 @@ export function Operaciones() {
             ))}
           </ul>
         ) : (
-          <p className="operaciones__vacio">{actual.vacio}</p>
+          <Estado compacto foto={actual.foto} titulo={actual.vacio}>
+            <Link to={actual.ir} className="btn">
+              {actual.boton}
+            </Link>
+          </Estado>
         )}
       </div>
     </section>

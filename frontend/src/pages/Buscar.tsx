@@ -1,7 +1,11 @@
+import { Estado } from '../components/Estado'
+import { Falla } from '../components/Falla'
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Buscador } from '../components/Buscador'
-import { IconArrowLeft, IconArrowRight, IconClose, IconSearch } from '../components/Icons'
+import { Animado } from '../components/Animado'
+import { HojaModal } from '../components/HojaModal'
+import { IconArrowLeft, IconArrowRight, IconChevronDown, IconClose, IconGrid, IconSearch, IconSliders } from '../components/Icons'
 import { ListingCard, TarjetaEsqueleto } from '../components/ListingCard'
 import {
   CATEGORIAS_EJEMPLO,
@@ -136,38 +140,24 @@ function Interruptor({ texto, activo, onCambio }: Readonly<{ texto: string; acti
   )
 }
 
-function ErrorCarga({ onReintentar }: Readonly<{ onReintentar: () => void }>) {
-  return (
-    <div className="buscar__vacio" role="alert">
-      <h2>No pudimos cargar los resultados</h2>
-      <p>Revisa tu conexión e inténtalo de nuevo.</p>
-      <button type="button" className="btn" onClick={onReintentar}>
-        Reintentar
-      </button>
-    </div>
-  )
-}
-
 /** Sin zona no se muestra nada: lo publicado se ve por cercanía. */
 function NadaQueVer({ desde, filtrado, onLimpiar }: Readonly<{ desde: EstadoZona; filtrado: boolean; onLimpiar: () => void }>) {
   if (desde.zona) return <SinResultados filtrado={filtrado} onLimpiar={onLimpiar} />
   return (
-    <div className="buscar__vacio">
-      <h2>Elige tu zona para ver artículos cerca</h2>
-      <p>Te mostramos lo que está cerca de donde buscas.</p>
+    <Estado foto="brujula" titulo="Elige tu zona para ver artículos cerca" texto="Te mostramos lo que está cerca de donde buscas.">
       <ChipZona className="btn" />
-    </div>
+    </Estado>
   )
 }
 
 function SinResultados({ filtrado, onLimpiar }: Readonly<{ filtrado: boolean; onLimpiar: () => void }>) {
   return (
-    <div className="buscar__vacio">
-      <span aria-hidden>
-        <IconSearch />
-      </span>
-      <h2>{filtrado ? 'Sin resultados' : 'Aún no hay artículos cerca'}</h2>
-      <p>{filtrado ? 'Prueba quitando algún filtro o con otras palabras.' : 'Sé el primero en publicar tu equipo outdoor.'}</p>
+    <Estado
+      compacto
+      foto={filtrado ? 'binoculares' : 'fogata'}
+      titulo={filtrado ? 'Sin resultados' : 'Aún no hay artículos cerca'}
+      texto={filtrado ? 'Prueba quitando algún filtro o con otras palabras.' : 'Sé el primero en publicar tu equipo outdoor.'}
+    >
       {filtrado ? (
         <button type="button" className="btn" onClick={onLimpiar}>
           Limpiar filtros
@@ -180,7 +170,7 @@ function SinResultados({ filtrado, onLimpiar }: Readonly<{ filtrado: boolean; on
       <Link to="/" className="buscar__enlace">
         Volver al inicio
       </Link>
-    </div>
+    </Estado>
   )
 }
 
@@ -249,6 +239,176 @@ function FiltrosDeFicha({ filtros: f, facetas, cambiar }: Readonly<Pick<PropsPan
   )
 }
 
+function RangoPrecio({ filtros: f, cambiar }: Readonly<Pick<PropsPanel, 'filtros' | 'cambiar'>>) {
+  return (
+    <div className="filtro__precio">
+      <label>
+        <span className="sr-only">Precio mínimo</span>
+        <input type="text" inputMode="numeric" placeholder="Mín" value={f.min ?? ''} onChange={(e) => cambiar({ min: aNumero(e.target.value) })} />
+      </label>
+      <span aria-hidden>–</span>
+      <label>
+        <span className="sr-only">Precio máximo</span>
+        <input type="text" inputMode="numeric" placeholder="Máx" value={f.max ?? ''} onChange={(e) => cambiar({ max: aNumero(e.target.value) })} />
+      </label>
+    </div>
+  )
+}
+
+type PropsBarra = Pick<PropsPanel, 'filtros' | 'facetas' | 'categorias' | 'activos' | 'cantidad' | 'cambiar'> & {
+  q: string
+  orden: Orden
+  onOrden: (o: Orden) => void
+  onTodos: () => void
+}
+
+type Ficha = { id: string; texto: string; puesto: boolean; contenido: ReactNode; unaSola?: boolean }
+
+/** Las fichas de la barra: una por filtro, con lo elegido a la vista. */
+function fichasDe({ filtros: f, facetas, categorias, cambiar }: PropsBarra, cerrar: () => void): Ficha[] {
+  const conCuenta = (texto: string, n: number) => (n ? `${texto} · ${n}` : texto)
+  const categoria = categorias.find((c) => c.slug === f.categoria)
+  return [
+    {
+      id: 'categoria',
+      texto: categoria?.nombre ?? 'Categoría',
+      puesto: Boolean(categoria),
+      unaSola: true,
+      contenido: (
+        <Casillas
+          opciones={opcionesDeCategoria(facetas, categorias, f.categoria)}
+          marcadas={f.categoria ? [f.categoria] : []}
+          onCambio={(v) => {
+            cambiar({ categoria: f.categoria === v ? '' : v, subcategoria: '', atributos: {} })
+            cerrar()
+          }}
+        />
+      ),
+    },
+    ...(f.categoria && facetas?.subcategorias.length
+      ? [
+          {
+            id: 'subcategoria',
+            texto: facetas.subcategorias.find((o) => o.valor === f.subcategoria)?.texto ?? 'Tipo',
+            puesto: Boolean(f.subcategoria),
+            unaSola: true,
+            contenido: (
+              <Fichas
+                opciones={facetas.subcategorias}
+                marcadas={f.subcategoria ? [f.subcategoria] : []}
+                onCambio={(v) => {
+                  cambiar({ subcategoria: f.subcategoria === v ? '' : v })
+                  cerrar()
+                }}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(facetas?.atributos ?? []).map((a) => {
+      const marcadas = f.atributos[a.clave] ?? []
+      return {
+        id: a.clave,
+        texto: conCuenta(a.nombre, marcadas.length),
+        puesto: marcadas.length > 0,
+        contenido: <Fichas opciones={a.opciones} marcadas={marcadas} onCambio={(v) => cambiar({ atributos: { ...f.atributos, [a.clave]: alternar(marcadas, v) } })} />,
+      }
+    }),
+    { id: 'precio', texto: 'Precio', puesto: f.min !== null || f.max !== null, contenido: <RangoPrecio filtros={f} cambiar={cambiar} /> },
+    ...(facetas?.colores.length
+      ? [
+          {
+            id: 'color',
+            texto: conCuenta('Color', f.colores.length),
+            puesto: f.colores.length > 0,
+            contenido: <Colores opciones={facetas.colores} marcadas={f.colores} onCambio={(v) => cambiar({ colores: alternar(f.colores, v) })} />,
+          },
+        ]
+      : []),
+    {
+      id: 'estado',
+      texto: conCuenta('Estado', f.estados.length),
+      puesto: f.estados.length > 0,
+      contenido: <Fichas opciones={ESTADOS.map((e) => ({ valor: e, texto: e, cantidad: -1 }))} marcadas={f.estados} onCambio={(v) => cambiar({ estados: alternar(f.estados, v) })} />,
+    },
+  ]
+}
+
+/** Teléfono: cada filtro a un toque, en una fila que se desliza, y el orden en los cuatro cuadros. */
+export function BarraFiltros(props: Readonly<PropsBarra>) {
+  const { filtros, activos, cantidad, cambiar, q, orden, onOrden, onTodos } = props
+  const [abierta, setAbierta] = useState('')
+  const cerrar = () => setAbierta('')
+  const fichas = fichasDe(props, cerrar)
+  const ordenando = abierta === 'orden'
+  const ficha = fichas.find((x) => x.id === abierta)
+  const titulo = ordenando ? 'Ordenar por' : ficha?.texto.split(' · ')[0]
+
+  return (
+    <div className="barra-filtros">
+      <button type="button" className="barra-filtros__icono" aria-label="Todos los filtros" onClick={onTodos}>
+        <IconSliders />
+        {activos > 0 && <b>{activos}</b>}
+      </button>
+      <ul className="barra-filtros__fichas">
+        {fichas.map((x) => (
+          <li key={x.id}>
+            <button type="button" className="barra-filtros__ficha" data-puesto={x.puesto || undefined} aria-haspopup="dialog" onClick={() => setAbierta(x.id)}>
+              {x.texto} <IconChevronDown />
+            </button>
+          </li>
+        ))}
+        <li>
+          <button type="button" className="barra-filtros__ficha" data-puesto={filtros.ofertas || undefined} aria-pressed={filtros.ofertas} onClick={() => cambiar({ ofertas: !filtros.ofertas })}>
+            Acepta ofertas
+          </button>
+        </li>
+      </ul>
+      <button type="button" className="barra-filtros__icono" aria-label="Ordenar" aria-haspopup="dialog" onClick={() => setAbierta('orden')}>
+        <IconGrid />
+      </button>
+
+      {(ordenando || ficha) && (
+        <HojaModal tituloId="hoja-filtro-titulo" alCerrar={cerrar} clase="hoja-filtro">
+          <div className="hoja-filtro__cabeza">
+            <h2 id="hoja-filtro-titulo">{titulo}</h2>
+            <button type="button" className="hoja-filtro__cerrar" aria-label="Cerrar" onClick={cerrar}>
+              <IconClose />
+            </button>
+          </div>
+          <div className="hoja-filtro__cuerpo">
+            {ordenando ? (
+              <ul className="hoja-filtro__orden">
+                {ordenesPara(q).map((o) => (
+                  <li key={o.valor}>
+                    <button
+                      type="button"
+                      aria-pressed={o.valor === orden}
+                      onClick={() => {
+                        onOrden(o.valor)
+                        cerrar()
+                      }}
+                    >
+                      {o.texto}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              ficha?.contenido
+            )}
+            {ficha && !ficha.unaSola && (
+              <button type="button" className="btn hoja-filtro__ver" onClick={cerrar}>
+                Ver {cantidad} {cantidad === 1 ? 'resultado' : 'resultados'}
+              </button>
+            )}
+          </div>
+        </HojaModal>
+      )}
+    </div>
+  )
+}
+
 function PanelFiltros({ abierto, onCerrar, filtros: f, facetas, categorias, activos, cantidad, cambiar, onLimpiar }: Readonly<PropsPanel>) {
   return (
     <aside className={abierto ? 'buscar__filtros buscar__filtros--abierto' : 'buscar__filtros'} aria-label="Filtros">
@@ -288,17 +448,7 @@ function PanelFiltros({ abierto, onCerrar, filtros: f, facetas, categorias, acti
       </Grupo>
 
       <Grupo titulo="Precio (COP)">
-        <div className="filtro__precio">
-          <label>
-            <span className="sr-only">Precio mínimo</span>
-            <input type="text" inputMode="numeric" placeholder="Mín" value={f.min ?? ''} onChange={(e) => cambiar({ min: aNumero(e.target.value) })} />
-          </label>
-          <span aria-hidden>–</span>
-          <label>
-            <span className="sr-only">Precio máximo</span>
-            <input type="text" inputMode="numeric" placeholder="Máx" value={f.max ?? ''} onChange={(e) => cambiar({ max: aNumero(e.target.value) })} />
-          </label>
-        </div>
+        <RangoPrecio filtros={f} cambiar={cambiar} />
       </Grupo>
 
       <Grupo titulo="Estado">
@@ -359,24 +509,22 @@ interface PropsCabeza {
   titulo: string
   texto: string
   q: string
-  activos: number
   orden: Orden
   onOrden: (o: Orden) => void
-  onAbrir: () => void
 }
 
-function CabezaResultados({ titulo, texto, q, activos, orden, onOrden, onAbrir }: Readonly<PropsCabeza>) {
+function CabezaResultados({ titulo, texto, q, orden, onOrden }: Readonly<PropsCabeza>) {
   const idOrden = useId()
   return (
     <header className="buscar__cabeza">
       <div>
         <h1 id="buscar-titulo">{titulo}</h1>
-        <p aria-live="polite">{texto}</p>
+        <p aria-live="polite">
+          {texto.endsWith('…') && <IconSearch className="buscando-lupa" />}
+          <Animado>{texto}</Animado>
+        </p>
       </div>
       <div className="buscar__acciones">
-        <button type="button" className="buscar__abrir" onClick={onAbrir}>
-          Filtros{activos > 0 && <b>{activos}</b>}
-        </button>
         <label className="buscar__orden" htmlFor={idOrden}>
           <span className="sr-only">Ordenar por</span>
           <select id={idOrden} value={orden} onChange={(e) => onOrden(e.target.value as Orden)}>
@@ -520,10 +668,21 @@ export function Buscar() {
           titulo={q || nombreSub || nombreCategoria || 'Todo el equipo'}
           texto={textoDeCantidad(cargando, cantidad, desde)}
           q={q}
-          activos={activos}
           orden={orden}
           onOrden={(o) => ir({ ...busqueda, orden: o })}
-          onAbrir={() => setCajon(true)}
+        />
+
+        <BarraFiltros
+          filtros={filtros}
+          facetas={facetas}
+          categorias={categorias}
+          activos={activos}
+          cantidad={cantidad}
+          cambiar={cambiar}
+          q={q}
+          orden={orden}
+          onOrden={(o) => ir({ ...busqueda, orden: o })}
+          onTodos={() => setCajon(true)}
         />
 
         {datos?.correccion && <Correccion escrito={q} corregido={datos.correccion} onUsar={() => ir({ ...busqueda, q: datos.correccion ?? q })} />}
@@ -539,7 +698,7 @@ export function Buscar() {
           </div>
         )}
 
-        {fallo && <ErrorCarga onReintentar={reintentar} />}
+        {fallo && <Falla compacto titulo="No pudimos cargar los resultados" onReintentar={reintentar} />}
 
         {datos && resultados.length > 0 && (
           <>

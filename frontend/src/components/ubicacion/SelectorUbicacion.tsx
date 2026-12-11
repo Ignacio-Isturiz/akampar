@@ -1,3 +1,4 @@
+import { Animado } from '../Animado'
 import { useEffect, useId, useRef, useState, type SubmitEvent, type ReactNode } from 'react'
 import { enColombia, type Punto } from '../../data/lugares'
 import { comoActivarUbicacion, type Posicion } from '../../lib/posicion'
@@ -192,7 +193,7 @@ export function SelectorUbicacion(props: Readonly<Props>) {
         )}
         <p className="elegir-zona__aviso">
           <output>
-            {aviso}
+            <Animado>{aviso}</Animado>
           </output>
         </p>
 
@@ -231,7 +232,7 @@ export function SelectorUbicacion(props: Readonly<Props>) {
           {error}
         </p>
         <button type="button" className="btn" disabled={Boolean(falta) || ocupado} onClick={confirmar}>
-          {ocupado ? 'Enviando…' : accion}
+          <Animado>{ocupado ? 'Enviando…' : accion}</Animado>
         </button>
         {falta && <p className="selector__falta">{falta}</p>}
       </div>

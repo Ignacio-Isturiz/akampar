@@ -1,3 +1,4 @@
+import { Animado } from '../Animado'
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
 import { formatoPrecio } from '../../data/mock'
 import { useCarga } from '../../hooks/useCarga'
@@ -69,7 +70,7 @@ function HojaCodigo({ chatId, alCerrar }: Readonly<{ chatId: string; alCerrar: (
             </p>
           </>
         )}
-        {!datos && !fallo && <p><output>Generando el código…</output></p>}
+        {!datos && !fallo && <p><output><Animado>Generando el código…</Animado></output></p>}
         {fallo && (
           <>
             <p className="chat-hoja__error" role="alert">
@@ -153,7 +154,7 @@ function Recibir({ chatId, alConfirmar }: Readonly<{ chatId: string; alConfirmar
     <div className="chat-acuerdo__recibir">
       <p className="chat-acuerdo__nota">Revisa el artículo antes de confirmar: confirmar marca la venta como hecha.</p>
       <button type="button" className="btn btn--fogata" disabled={ocupado || escaneando} onClick={() => void escanear()}>
-        {ocupado ? 'Confirmando…' : 'Recibir: escanear código'}
+        <Animado>{ocupado ? 'Confirmando…' : 'Recibir: escanear código'}</Animado>
       </button>
       {error && (
         <p ref={aviso} className="chat-hoja__error" role="alert">

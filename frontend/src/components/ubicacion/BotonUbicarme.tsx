@@ -1,3 +1,4 @@
+import { Animado } from '../Animado'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { hayBotonPreciso, ubicarme, type Motivo, type Posicion, ErrorPosicion } from '../../lib/posicion'
 import { IconPin } from '../Icons'
@@ -50,14 +51,14 @@ export function BotonUbicarme({ texto, alUbicar, alFallar, precisa, className = 
         />
         {/* Android puede ocultar su botón sin avisar: siempre queda otra forma de ubicarse. */}
         <button type="button" className="boton-sistema__otro" disabled={buscando} onClick={() => void tocar()}>
-          {buscando ? 'Buscándote…' : 'Usar ubicación aproximada'}
+          <Animado>{buscando ? 'Buscándote…' : 'Usar ubicación aproximada'}</Animado>
         </button>
       </>
     )
   }
   return (
     <button type="button" className={className} disabled={buscando} onClick={() => void tocar()}>
-      <IconPin /> {buscando ? 'Buscándote…' : texto}
+      <IconPin className={buscando ? 'saltando' : undefined} /> <Animado>{buscando ? 'Buscándote…' : texto}</Animado>
     </button>
   )
 }

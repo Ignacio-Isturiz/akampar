@@ -1,3 +1,4 @@
+import { Animado } from './Animado'
 import { App } from '@capacitor/app'
 import { useEffect } from 'react'
 import { Link } from 'react-router'
@@ -45,7 +46,7 @@ export function PedirCelular() {
         />
         <AvisoError mensaje={f.errorGeneral} />
         <button type="submit" className="btn auth__enviar" disabled={f.enviando} aria-busy={f.enviando}>
-          {f.enviando ? 'Guardando…' : 'Continuar'}
+          <Animado>{f.enviando ? 'Guardando…' : 'Continuar'}</Animado>
         </button>
         <div className="pedir-celular__salidas">
           <button type="button" onClick={cerrar}>

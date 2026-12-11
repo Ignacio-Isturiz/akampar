@@ -2,9 +2,8 @@ import { useState } from 'react'
 import { IconPin } from '../../components/Icons'
 import { SelectorUbicacion } from '../../components/ubicacion/SelectorUbicacion'
 import { centroDe } from '../../data/lugares'
-import { mensajeDeError } from '../../lib/publicaciones'
 import { useSesion } from '../../lib/sesion'
-import { moverPublicaciones, type UbicacionExacta } from '../../lib/ubicacion'
+import type { UbicacionExacta } from '../../lib/ubicacion'
 import { MensajeError } from './MensajeError'
 
 const DE_VALOR = 1_000_000
@@ -50,28 +49,12 @@ export function CampoUbicacion({ valor, precio, error, onCambio }: Readonly<Prop
   )
 }
 
-/** Tras cambiar el lugar de una publicación: llevarlo también a las demás. */
-export function OfrecerLugarEnTodas({ lugar }: Readonly<{ lugar: UbicacionExacta }>) {
-  const [estado, setEstado] = useState<'oferta' | 'enviando' | 'hecho'>('oferta')
-  const [error, setError] = useState('')
-  const mover = () => {
-    setEstado('enviando')
-    setError('')
-    moverPublicaciones(lugar).then(
-      () => setEstado('hecho'),
-      (e: unknown) => {
-        setEstado('oferta')
-        setError(mensajeDeError(e))
-      },
-    )
-  }
-  if (estado === 'hecho') return <p><output>Listo: tus publicaciones quedan en {lugar.barrio ?? lugar.municipio}.</output></p>
+/** Al editar y mover el artículo: llevar el lugar también a las demás, al guardar. */
+export function LugarEnTodas({ marcado, onCambio }: Readonly<{ marcado: boolean; onCambio: (v: boolean) => void }>) {
   return (
-    <div>
-      <button type="button" className="btn btn--contorno" disabled={estado === 'enviando'} onClick={mover}>
-        Usar este lugar en todas mis publicaciones
-      </button>
-      {error && <p role="alert">{error}</p>}
-    </div>
+    <label className="publicar__en-todas">
+      <input type="checkbox" checked={marcado} onChange={(e) => onCambio(e.target.checked)} />
+      <span>Usar este lugar en todas mis publicaciones</span>
+    </label>
   )
 }

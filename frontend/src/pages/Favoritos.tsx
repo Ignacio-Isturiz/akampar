@@ -1,5 +1,6 @@
+import { Estado } from '../components/Estado'
+import { Falla } from '../components/Falla'
 import { Link } from 'react-router'
-import { IconHeart } from '../components/Icons'
 import { ListingCard, TarjetaEsqueleto } from '../components/ListingCard'
 import { useCarga } from '../hooks/useCarga'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -39,12 +40,7 @@ export function Favoritos() {
       )}
 
       {fallo && (
-        <div className="listado-aviso" role="alert">
-          <h2>No pudimos cargar tus favoritos</h2>
-          <button type="button" className="btn btn--contorno" onClick={reintentar}>
-            Reintentar
-          </button>
-        </div>
+        <Falla titulo="No pudimos cargar tus favoritos" onReintentar={reintentar} />
       )}
 
       {items.length > 0 && (
@@ -56,16 +52,11 @@ export function Favoritos() {
       )}
 
       {!cargando && !fallo && items.length === 0 && (
-        <div className="favoritos__vacio">
-          <span aria-hidden>
-            <IconHeart />
-          </span>
-          <h2>Aún no guardas nada</h2>
-          <p>Toca el corazón en cualquier publicación para tenerla a la mano.</p>
-          <Link to="/" className="btn">
+        <Estado foto="corazon" titulo="Aún no guardas nada" texto="Toca el corazón en cualquier publicación para tenerla a la mano.">
+          <Link to="/buscar" className="btn">
             Explorar equipo
           </Link>
-        </div>
+        </Estado>
       )}
     </section>
   )

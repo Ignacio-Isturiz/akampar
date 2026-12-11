@@ -1,4 +1,5 @@
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Animado } from '../../components/Animado'
+import { Link, Navigate, useNavigate } from 'react-router'
 import { AvisoLegalSocial, BotonesSociales, SeparadorO } from '../../components/auth/BotonesSociales'
 import { EnlaceExterno } from '../../components/EnlaceExterno'
 import { AvisoError, Campo, CampoContrasena, Casilla } from '../../components/auth/Campos'
@@ -10,7 +11,6 @@ import { URL_PRIVACIDAD, URL_TERMINOS, URL_TRATAMIENTO_DATOS } from '../../lib/l
 import { useSesion } from '../../lib/sesion'
 import { ciudadDeMiZona } from '../../lib/zona'
 import {
-  destinoSeguro,
   formatearTelefono,
   soloDigitosTelefono,
   validarContrasenaNueva,
@@ -47,13 +47,11 @@ export function Registro() {
   useDocumentTitle('Crear cuenta · Akampar')
   const { usuario } = useSesion()
   const navigate = useNavigate()
-  const [params] = useSearchParams()
-  const destino = destinoSeguro(params.get('volver'))
   const f = useFormulario<Valores>(INICIAL, validar)
   const { enCorreo, irACorreo } = usePasoCorreo()
   const soloCorreo = enCorreo || !SOCIAL_DISPONIBLE
 
-  if (usuario) return <Navigate to={destino} replace />
+  if (usuario) return <Navigate to="/" replace />
 
   const crear = f.enviar(async (v) => {
     const registroId = await registrar({
@@ -64,7 +62,7 @@ export function Registro() {
       contrasena: v.contrasena,
       aceptaTerminos: new Date().toISOString(),
     })
-    void navigate('/verificar-correo', { state: { correo: v.correo.trim(), registroId, volver: destino } })
+    void navigate('/verificar-correo', { state: { correo: v.correo.trim(), registroId } })
   })
 
   return (
@@ -163,14 +161,14 @@ export function Registro() {
 
         <button type="submit" className="btn auth__enviar" disabled={f.enviando} aria-busy={f.enviando}>
           {f.enviando && <span className="girando girando--claro" aria-hidden />}
-          {f.enviando ? 'Creando tu cuenta…' : 'Crear cuenta'}
+          <Animado>{f.enviando ? 'Creando tu cuenta…' : 'Crear cuenta'}</Animado>
         </button>
       </form>
 
       <p className="auth__pie auth__pie--cambio">
         ¿Ya tienes cuenta?{' '}
         <Link
-          to={destino !== '/' ? `/ingresar?volver=${encodeURIComponent(destino)}` : '/ingresar'}
+          to="/ingresar"
           replace
           className="enlace enlace--fuerte"
         >

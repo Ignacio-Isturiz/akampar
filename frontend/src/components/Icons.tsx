@@ -241,12 +241,6 @@ export const IconPause = (p: IconProps) => (
   </svg>
 )
 
-export const IconPlay = (p: IconProps) => (
-  <svg viewBox="0 0 24 24" aria-hidden focusable={false} {...p}>
-    <path d="M8 5.5v13l10.5-6.5Z" fill="currentColor" />
-  </svg>
-)
-
 export const IconChevronRight = (p: IconProps) => (
   <svg {...base(p)}>
     <path d="m9 5 7 7-7 7" />
@@ -325,6 +319,33 @@ export const IconLogin = (p: IconProps) => (
 export const IconTrash =(p: IconProps) => (
   <svg {...base(p)}>
     <path d="M4.5 7h15M10 11v6m4-6v6M6.5 7l.8 11.2A2 2 0 0 0 9.3 20h5.4a2 2 0 0 0 2-1.8L17.5 7M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2" />
+  </svg>
+)
+
+export const IconBag = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M6 8h12l1 12H5L6 8Z" />
+    <path d="M9 10V7a3 3 0 0 1 6 0v3" />
+  </svg>
+)
+
+export const IconSliders = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M4 8h9m4 0h3M4 16h3m4 0h9" />
+    <circle cx="15" cy="8" r="2" />
+    <circle cx="9" cy="16" r="2" />
+  </svg>
+)
+
+export const IconGrid = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z" />
+  </svg>
+)
+
+export const IconChevronDown = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="m6 9 6 6 6-6" />
   </svg>
 )
 
