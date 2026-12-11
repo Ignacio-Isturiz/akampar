@@ -261,6 +261,73 @@ div.bienvenida__seguir .btn {
   }
 }
 
+/* ---- Franja «Instalar» (navegador del celular o tablet) ---- */
+.franja-instalar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  /* Encima de la barra de navegación y de los botones fijos del detalle */
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  z-index: 39;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100% - 24px, 440px);
+  margin-inline: auto;
+  padding: 8px 4px 8px 14px;
+  border: 1px solid var(--linea);
+  border-radius: 20px;
+  background: var(--blanco);
+  box-shadow: 0 10px 28px -8px rgb(20 32 26 / 0.35);
+}
+
+.franja-instalar__texto {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--liquen);
+}
+
+.franja-instalar__texto strong {
+  display: block;
+  font-size: 15px;
+  color: var(--noche);
+}
+
+.franja-instalar .btn {
+  min-height: 44px;
+  padding-inline: 16px;
+}
+
+.franja-instalar__cerrar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--liquen);
+  font-size: 24px;
+  cursor: pointer;
+}
+
+/* Con las sugerencias del buscador abiertas, la franja las taparía */
+.app:has(.buscador-sugerente:focus-within) .franja-instalar {
+  display: none;
+}
+
+/* Para que la franja no tape el final de la página */
+.app:has(.franja-instalar) {
+  padding-bottom: 76px;
+}
+
+@media (min-width: 900px) {
+  .franja-instalar {
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bienvenida__puntos span {
     transition: none;

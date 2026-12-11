@@ -1,3 +1,4 @@
+import { AvisoInstalar } from '../components/AvisoInstalar'
 import { CategoryBand } from '../components/CategoryBand'
 import { DownloadCta } from '../components/DownloadCta'
 import { Footer } from '../components/Footer'
@@ -28,6 +29,7 @@ export function Home() {
         <DownloadCta />
       </main>
       <Footer />
+      <AvisoInstalar />
     </>
   )
 }

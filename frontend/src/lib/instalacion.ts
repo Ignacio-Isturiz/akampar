@@ -5,7 +5,8 @@ import { Capacitor } from '@capacitor/core'
  *
  * Chrome y Edge (Android y computador) avisan con `beforeinstallprompt` que se puede instalar;
  * el diálogo nativo solo se abre con un toque del usuario. Safari (iPhone) no permite instalar
- * por código: ahí no se muestra nada. En la app de las tiendas (Capacitor) tampoco.
+ * por código: la franja de instalación solo dice cómo agregarla desde Compartir. En la app de las
+ * tiendas (Capacitor) no se ofrece nada.
  */
 
 type EventoInstalar = Event & {
@@ -57,6 +58,41 @@ export function estaInstalada(ventana: Window = window): boolean {
 
 /** La landing manda aquí con `?instalar=1`. */
 export const pidioInstalar = (busqueda: string) => new URLSearchParams(busqueda).get('instalar') === '1'
+
+const esIOS = (navegador: Navigator) =>
+  /iPhone|iPad|iPod/.test(navegador.userAgent) ||
+  (/Macintosh/.test(navegador.userAgent) && navegador.maxTouchPoints > 1) // el iPad se presenta como Mac
+
+/** Celular o tablet. */
+export const esMovil = (navegador: Navigator = navigator) => esIOS(navegador) || /Android|Mobi/.test(navegador.userAgent)
+
+/** iPhone o iPad en un navegador con «Compartir». Los navegadores dentro de otras apps no dicen «Safari». */
+export const seAgregaDesdeCompartir = (navegador: Navigator = navigator) =>
+  esIOS(navegador) && /Safari\//.test(navegador.userAgent) && !/GSA\//.test(navegador.userAgent) // GSA: app de Google
+
+const CLAVE_FRANJA = 'akampar:franja-instalar'
+const SIETE_DIAS = 7 * 24 * 60 * 60 * 1000
+let cerradaEnEstaApertura = false // respaldo para cuando no hay almacenamiento
+
+/** La franja de instalación se cerró hace menos de siete días. */
+export function franjaPospuesta(): boolean {
+  if (cerradaEnEstaApertura) return true
+  try {
+    return Date.now() - Number(localStorage.getItem(CLAVE_FRANJA)) < SIETE_DIAS
+  } catch {
+    return false
+  }
+}
+
+export function posponerFranja(): void {
+  cerradaEnEstaApertura = true
+  try {
+    localStorage.setItem(CLAVE_FRANJA, String(Date.now()))
+  } catch {
+    // modo privado: se recuerda solo mientras siga abierta
+  }
+  avisar()
+}
 
 const CLAVE_BIENVENIDA = 'akampar:bienvenida'
 // Las pantallas de cuenta desmontan la app: sin esto, al volver de ellas la bienvenida saldría otra vez.
@@ -117,6 +153,7 @@ export function registrarServiceWorker(ventana: Window = window, produccion = im
 /** Solo para pruebas. */
 export function _reiniciar(): void {
   completadaEnEstaApertura = false
+  cerradaEnEstaApertura = false
   pendiente = null
   oyentes.clear()
 }
