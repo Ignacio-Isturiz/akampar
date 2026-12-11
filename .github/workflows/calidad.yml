@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          fetch-depth: 0 # gitleaks revisa todo el historial
+          fetch-depth: 0 # gitleaks y Sonar necesitan todo el historial
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
@@ -49,6 +49,18 @@ jobs:
       - run: pip install -r backend/requirements-dev.txt
       - id: gate
         run: node calidad/gate.mjs
+      # Solo en el repositorio conectado a SonarQube Cloud (los forks no reciben el secreto).
+      # En un PR falla si no se aprueba; en master solo actualiza el análisis, para que
+      # el gate de Sonar no interfiera con la reversión automática.
+      - name: SonarQube Cloud
+        if: >-
+          !cancelled() && github.repository == 'Ignacio-Isturiz/akampar' &&
+          (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: -Dsonar.qualitygate.wait=${{ github.event_name == 'pull_request' }}
       - name: Publicar el informe en el PR
         if: always() && github.event_name == 'pull_request'
         continue-on-error: true # los PR desde forks no pueden comentar

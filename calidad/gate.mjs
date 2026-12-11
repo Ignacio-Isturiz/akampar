@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Quality gate de AKAMPAR: la misma verificación en local y en GitHub Actions.
+// La duplicación y el análisis estático los hace SonarQube Cloud (sonar-project.properties).
 //
 //   node calidad/gate.mjs
 //
@@ -14,9 +15,7 @@ import { fileURLToPath } from 'node:url'
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..')
 const enCI = Boolean(process.env.CI)
 
-const JSCPD = 'jscpd@4'
 const GITLEAKS = 'zricethezav/gitleaks:v8.28.0'
-const SEMGREP = 'semgrep/semgrep:1.187.0'
 
 const venv = join(raiz, 'backend', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')
 const python = existsSync(venv) ? `"${venv}"` : 'python'
@@ -33,12 +32,7 @@ const ejecutar = (comando, carpeta = '.') => {
 }
 
 const hayDocker = ejecutar('docker info').ok
-const montar = (rutas) => rutas.map((r) => `-v "${raiz}/${r}:/src/${r}:ro"`).join(' ')
 const docker = (montajes, argumentos) => `docker run --rm ${montajes} -w /src ${argumentos}`
-
-// Semgrep solo recibe lo que analiza: montar todo el repositorio (node_modules incluido) lo atasca.
-const CODIGO = ['backend/app', 'frontend/src', 'landing/src', 'admin/src', '.github']
-const CONFIG = ['backend/Dockerfile', 'frontend/Dockerfile', 'landing/Dockerfile', 'frontend/nginx.conf', 'landing/nginx.conf', 'admin/Dockerfile', 'admin/nginx.conf']
 
 // `aviso: true` informa pero no bloquea. `docker: true` necesita Docker en marcha.
 const PASOS = [
@@ -51,8 +45,7 @@ const PASOS = [
   { area: 'Compilación', nombre: 'Tipos y build panel', carpeta: 'admin', comando: 'npm run build' },
   { area: 'Pruebas', nombre: 'Pruebas unitarias panel (cobertura ≥ 80 %)', carpeta: 'admin', comando: 'npm run test:cov' },
   { area: 'Pruebas', nombre: 'Pruebas unitarias frontend (cobertura ≥ 80 %)', carpeta: 'frontend', comando: 'npm run test:cov' },
-  { area: 'Pruebas', nombre: 'Pruebas unitarias backend (cobertura ≥ 80 %)', carpeta: 'backend', comando: `${python} -m pytest -q --cov` },
-  { area: 'Duplicación', nombre: 'Código duplicado ≤ 3 %', comando: `npx --yes ${JSCPD} frontend/src landing/src admin/src backend/app` },
+  { area: 'Pruebas', nombre: 'Pruebas unitarias backend (cobertura ≥ 80 %)', carpeta: 'backend', comando: `${python} -m pytest -q --cov --cov-report=term-missing --cov-report=xml` },
   { area: 'Vulnerabilidades', nombre: 'Dependencias de producción frontend (alta o crítica)', carpeta: 'frontend', comando: 'npm audit --omit=dev --audit-level=high' },
   { area: 'Vulnerabilidades', nombre: 'Dependencias de producción landing (alta o crítica)', carpeta: 'landing', comando: 'npm audit --omit=dev --audit-level=high' },
   { area: 'Vulnerabilidades', nombre: 'Dependencias de producción panel (alta o crítica)', carpeta: 'admin', comando: 'npm audit --omit=dev --audit-level=high' },
@@ -62,12 +55,6 @@ const PASOS = [
     nombre: 'Secretos en el historial (gitleaks)',
     docker: true,
     comando: docker(`-v "${raiz}:/src:ro"`, `-e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src ${GITLEAKS} git /src --redact --no-banner`),
-  },
-  {
-    area: 'Seguridad',
-    nombre: 'Análisis estático de seguridad (semgrep)',
-    docker: true,
-    comando: docker(montar([...CODIGO, ...CONFIG]), `${SEMGREP} semgrep scan --config p/default --error --metrics=off --disable-version-check`),
   },
   { area: 'Avisos', nombre: 'Dependencias de desarrollo frontend', carpeta: 'frontend', comando: 'npm audit --audit-level=high', aviso: true },
   { area: 'Avisos', nombre: 'Dependencias de desarrollo landing', carpeta: 'landing', comando: 'npm audit --audit-level=high', aviso: true },
@@ -117,7 +104,7 @@ const resultados = PASOS.map((paso) => {
 
 // Solo estas áreas dependen del propio cambio: una vulnerabilidad recién publicada o un fallo
 // de red no deben deshacer el trabajo de nadie en master.
-const REVIERTEN = ['Calidad', 'Compilación', 'Pruebas', 'Duplicación']
+const REVIERTEN = ['Calidad', 'Compilación', 'Pruebas']
 const revertir = resultados.some((r) => r.estado === 'falla' && REVIERTEN.includes(r.area))
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'revertir=' + revertir + String.fromCharCode(10))
 

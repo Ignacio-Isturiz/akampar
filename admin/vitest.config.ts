@@ -11,7 +11,7 @@ export default defineConfig({
       // La cobertura se exige sobre la lógica; las pantallas se verifican aparte.
       include: ['src/lib/**/*.ts'],
       exclude: ['src/**/*.test.ts'],
-      reporter: ['text', 'lcov'],
+      reporter: ['text', ['lcov', { projectRoot: '..' }]],
       thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
     },
   },
