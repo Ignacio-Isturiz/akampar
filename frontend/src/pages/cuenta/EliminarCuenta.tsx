@@ -19,6 +19,11 @@ const PALABRA = 'ELIMINAR'
  * Borrar la cuenta desde la app: lo exigen App Store (5.1.1 v) y Google Play.
  * Cuentas con correo confirman con su contraseña; las de Google/Apple, escribiendo ELIMINAR.
  */
+function errorDeConfirmacion(valor: string, conContrasena: boolean) {
+  if (conContrasena) return valor ? undefined : 'Escribe tu contraseña para confirmar.'
+  return valor.trim().toUpperCase() === PALABRA ? undefined : `Escribe ${PALABRA} para confirmar.`
+}
+
 export function EliminarCuenta() {
   useDocumentTitle('Eliminar cuenta · Akampar')
   const { usuario, cerrar } = useSesion()
@@ -27,13 +32,7 @@ export function EliminarCuenta() {
 
   const validar = useCallback(
     (v: Valores): Errores<Valores> => ({
-      confirmacion: conContrasena
-        ? v.confirmacion
-          ? undefined
-          : 'Escribe tu contraseña para confirmar.'
-        : v.confirmacion.trim().toUpperCase() === PALABRA
-          ? undefined
-          : `Escribe ${PALABRA} para confirmar.`,
+      confirmacion: errorDeConfirmacion(v.confirmacion, conContrasena),
       entiendo: v.entiendo ? undefined : 'Confirma que entiendes que no se puede deshacer.',
     }),
     [conContrasena],

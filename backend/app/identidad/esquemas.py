@@ -1,6 +1,5 @@
 """Contratos del API. Las reglas replican las de `frontend/src/lib/validacion.ts`."""
 
-import re
 from datetime import datetime
 from typing import Annotated, Literal
 
@@ -22,7 +21,8 @@ def _contrasena_fuerte(valor: str) -> str:
 
 
 def _nombre_valido(valor: str) -> str:
-    if not re.fullmatch(r"[^\W\d_](?:[^\W\d_]|[\s'.\-])*", valor):
+    letras_y_signos = all(c.isalpha() or c.isspace() or c in "'.-" for c in valor)
+    if not (valor[:1].isalpha() and letras_y_signos):
         raise ValueError("Usa solo letras y espacios.")
     return valor
 

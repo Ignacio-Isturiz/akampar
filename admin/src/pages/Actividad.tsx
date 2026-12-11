@@ -48,19 +48,19 @@ type FichasProps<T extends string> = {
   onElegir: (valor: T) => void
 }
 
-function Fichas<T extends string>({ nombre, opciones, elegida, onElegir }: FichasProps<T>) {
+function Fichas<T extends string>({ nombre, opciones, elegida, onElegir }: Readonly<FichasProps<T>>) {
   return (
-    <div className="fichas" role="group" aria-label={nombre}>
+    <fieldset className="fichas" aria-label={nombre}>
       {opciones.map(([valor, texto]) => (
         <button key={valor} type="button" className="ficha" aria-pressed={elegida === valor} onClick={() => onElegir(valor)}>
           {texto}
         </button>
       ))}
-    </div>
+    </fieldset>
   )
 }
 
-function Movimiento({ movimiento }: { movimiento: api.Movimiento }) {
+function Movimiento({ movimiento }: Readonly<{ movimiento: api.Movimiento }>) {
   const { quien, hizo, sobre, tipo } = frase(movimiento)
   return (
     <li className="movimiento">
@@ -75,7 +75,7 @@ function Movimiento({ movimiento }: { movimiento: api.Movimiento }) {
   )
 }
 
-function Dias({ movimientos }: { movimientos: api.Movimiento[] }) {
+function Dias({ movimientos }: Readonly<{ movimientos: api.Movimiento[] }>) {
   if (!movimientos.length) return <p className="tarjeta vacio">Aún no hay movimientos aquí.</p>
   return porDia(movimientos).map(([nombre, items]) => (
     <section key={nombre} className="dia">

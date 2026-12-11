@@ -68,7 +68,9 @@ export const estadoZona = () => estado
 
 function suscribir(oyente: () => void) {
   oyentes.add(oyente)
-  return () => void oyentes.delete(oyente)
+  return () => {
+    oyentes.delete(oyente)
+  }
 }
 
 export const useZona = () => useSyncExternalStore(suscribir, estadoZona)
@@ -118,7 +120,9 @@ export function distanciaKm(a: Punto, b: Punto): number {
 /** Nunca con más precisión que la de la zona pública: «Menos de 1 km», «~3 km», «~15 km». */
 export function textoDistancia(km: number): string {
   if (km < 1) return 'Menos de 1 km'
-  const paso = km < 10 ? 1 : km < 50 ? 5 : 10
+  let paso = 10
+  if (km < 10) paso = 1
+  else if (km < 50) paso = 5
   return `~${Math.round(km / paso) * paso} km`
 }
 

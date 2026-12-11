@@ -15,7 +15,7 @@ type Props = {
 }
 
 /** Tarjeta de publicación: foto real del vendedor, precio grande, estado y dónde está (zona aproximada). */
-export function ListingCard({ p, etiqueta, sinFavorito }: Props) {
+export function ListingCard({ p, etiqueta, sinFavorito }: Readonly<Props>) {
   const { zona } = useZonaActiva()
   return (
     <article className="producto">

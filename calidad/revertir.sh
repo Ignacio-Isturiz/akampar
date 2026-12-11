@@ -6,7 +6,7 @@ set -euo pipefail
 antes="$1"
 git fetch --quiet origin master
 actual="$(git rev-parse HEAD)"
-if [ "$(git rev-parse origin/master)" != "$actual" ]; then
+if [[ "$(git rev-parse origin/master)" != "$actual" ]]; then
   echo "::error::master avanzó mientras corría el gate: revisa y revierte a mano."
   exit 1
 fi

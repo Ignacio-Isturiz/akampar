@@ -27,7 +27,7 @@ describe('ingreso', () => {
     await api.conSesion('/usuarios')
     expect(llamada(2)[0]).toBe('/api/v1/admin/usuarios')
     expect(cabecera(2, 'Authorization')).toBe('Bearer t1')
-    expect(localStorage.length).toBe(0)
+    expect(localStorage).toHaveLength(0)
   })
 
   it('muestra el mensaje del servidor', async () => {

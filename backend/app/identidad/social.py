@@ -9,6 +9,7 @@ import jwt
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core import registro
 from app.core import security as seg
 from app.core.config import ajustes
 from app.core.errors import ErrorApi
@@ -122,7 +123,7 @@ def _llamar_apple(ruta: str, datos: dict[str, str]) -> httpx.Response | None:
         respuesta = httpx.post(f"{APPLE}/auth/{ruta}", data=datos, timeout=10)
         respuesta.raise_for_status()
     except httpx.HTTPError as error:
-        log.error("Apple no respondió a %s: %s", ruta, type(error).__name__)
+        registro.fallo(log, "Apple no respondió a %s: %s", error, ruta)
         return None
     return respuesta
 

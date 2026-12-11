@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { IconArrowLeft, IconInfo } from '../components/Icons'
 import { EsqueletoPagina } from '../components/Esqueletos'
@@ -39,7 +39,7 @@ export function Oferta() {
 }
 
 /** Solo se muestra el formulario si de verdad se puede ofertar. */
-function Ofertable({ p }: { p: Detalle }) {
+function Ofertable({ p }: Readonly<{ p: Detalle }>) {
   const { usuario } = useSesion()
   const motivo =
     (usuario?.id === p.vendedor.id && 'Es tu propia publicación.') ||
@@ -58,7 +58,7 @@ function Ofertable({ p }: { p: Detalle }) {
 }
 
 /** Monto con atajos de descuento y mensaje opcional. */
-function FormularioOferta({ p }: { p: Detalle }) {
+function FormularioOferta({ p }: Readonly<{ p: Detalle }>) {
   const navigate = useNavigate()
   const v = p.vendedor
   const [monto, setMonto] = useState(() => redondear(p.precio * 0.9))
@@ -72,7 +72,7 @@ function FormularioOferta({ p }: { p: Detalle }) {
   const invalido = errorDeMonto(monto, p.precio)
   const nota = invalido || (dif <= 0 ? 'Ofreces el precio publicado' : `${dif}% menos que el precio publicado`)
 
-  const enviar = async (e: FormEvent) => {
+  const enviar = async (e: SubmitEvent) => {
     e.preventDefault()
     if (invalido) return
     setEnviando(true)
@@ -81,8 +81,8 @@ function FormularioOferta({ p }: { p: Detalle }) {
       const id = await iniciarChat({ publicacionId: p.id, monto, texto: mensaje.trim() || undefined })
       if ((state as { desdeChat?: boolean } | null)?.desdeChat) void navigate(-1)
       else void navigate(`/chat/${id}`, { replace: true })
-    } catch (fallo) {
-      setError(mensajeDeError(fallo))
+    } catch (error_) {
+      setError(mensajeDeError(error_))
       setEnviando(false)
     }
   }
@@ -138,11 +138,13 @@ function FormularioOferta({ p }: { p: Detalle }) {
               onChange={(e) => setMonto(Number(e.target.value.replace(/\D/g, '').slice(0, 9)))}
             />
           </div>
-          <p id="oferta-nota" className={invalido ? 'oferta__nota oferta__nota--error' : 'oferta__nota'} role="status">
-            {nota}
+          <p id="oferta-nota" className={invalido ? 'oferta__nota oferta__nota--error' : 'oferta__nota'}>
+            <output>
+              {nota}
+            </output>
           </p>
 
-          <div className="oferta__atajos" role="group" aria-label="Atajos de descuento">
+          <fieldset className="oferta__atajos" aria-label="Atajos de descuento">
             {ATAJOS.map((a) => {
               const valor = redondear(p.precio * (1 - a / 100))
               return (
@@ -154,7 +156,7 @@ function FormularioOferta({ p }: { p: Detalle }) {
             <button type="button" aria-pressed={monto === p.precio} className={monto === p.precio ? 'activo' : ''} onClick={() => setMonto(p.precio)}>
               Precio completo
             </button>
-          </div>
+          </fieldset>
 
           <label htmlFor="oferta-mensaje" className="oferta__etiqueta">
             Mensaje (opcional)

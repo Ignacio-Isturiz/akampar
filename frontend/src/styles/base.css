@@ -101,6 +101,33 @@ p {
   margin: 0;
 }
 
+/* <output> anuncia los avisos a los lectores de pantalla; se comporta como un bloque. */
+output {
+  display: block;
+}
+
+/* Grupos de botones sin el marco que trae <fieldset>; `:where` deja ganar a sus clases. */
+fieldset:where(.perfil__gestion, .detalle__botones, .oferta__atajos, .chat-acuerdo__confirmar) {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* <dialog open> sin su posición ni tamaño propios: mandan los estilos de cada pantalla. */
+dialog:where(.bienvenida, .oferta-instalar, .visor__hoja) {
+  position: static;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+}
+
 :focus-visible {
   outline: 3px solid var(--fogata);
   outline-offset: 3px;

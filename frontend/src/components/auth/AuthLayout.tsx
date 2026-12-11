@@ -42,10 +42,10 @@ export function AuthLayout() {
 
   // Si se llegó directo (enlace, app recién abierta) no hay a dónde volver: ir al inicio.
   const volver = () => {
-    if (location.key !== 'default') navigate(-1)
+    if (location.key !== 'default') void navigate(-1)
     else if (pasoCorreo)
-      navigate(location.pathname, { replace: true }) // de «correo» a las opciones
-    else navigate('/')
+      void navigate(location.pathname, { replace: true }) // de «correo» a las opciones
+    else void navigate('/')
   }
 
   return (

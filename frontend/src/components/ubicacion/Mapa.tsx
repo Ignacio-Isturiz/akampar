@@ -23,7 +23,7 @@ export type PropsMapa = {
   alMover?: (centro: Punto, zoom: number) => void
 }
 
-export default function Mapa({ vista, etiqueta, circulo, marcador, fijo, alMover }: PropsMapa) {
+export default function Mapa({ vista, etiqueta, circulo, marcador, fijo, alMover }: Readonly<PropsMapa>) {
   const caja = useRef<HTMLDivElement>(null)
   const mapa = useRef<L.Map | null>(null)
   const mover = useEffectEvent((centro: L.LatLng, zoom: number) => alMover?.({ lat: centro.lat, lon: centro.lng }, zoom))
@@ -72,8 +72,10 @@ export default function Mapa({ vista, etiqueta, circulo, marcador, fijo, alMover
     if (marcador) {
       L.circleMarker([marcador.lat, marcador.lon], { ...verde, color: '#fff', fillOpacity: 1, radius: 9 }).addTo(capas)
     }
-    return () => void capas.remove()
+    return () => {
+      capas.remove()
+    }
   }, [circulo, marcador])
 
-  return <div ref={caja} className="mapa" role="region" aria-label={etiqueta} />
+  return <section ref={caja} className="mapa" aria-label={etiqueta} />
 }

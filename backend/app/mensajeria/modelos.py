@@ -7,7 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, FechaUTC
 from app.core.security import ahora
-from app.identidad.modelos import nuevo_id
+from app.identidad.modelos import USUARIOS_ID, nuevo_id
 
 
 class Conversacion(Base):
@@ -19,8 +19,8 @@ class Conversacion(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=nuevo_id)
     publicacion_id: Mapped[str | None] = mapped_column(ForeignKey("publicaciones.id", ondelete="SET NULL"), index=True)
     titulo: Mapped[str] = mapped_column(String(70))  # el de la publicación al empezar a hablar
-    comprador_id: Mapped[str] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
-    vendedor_id: Mapped[str] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    comprador_id: Mapped[str] = mapped_column(ForeignKey(USUARIOS_ID, ondelete="CASCADE"), index=True)
+    vendedor_id: Mapped[str] = mapped_column(ForeignKey(USUARIOS_ID, ondelete="CASCADE"), index=True)
     creada_en: Mapped[datetime] = mapped_column(FechaUTC, default=ahora)
     actualizada_en: Mapped[datetime] = mapped_column(FechaUTC, default=ahora)
     # Número del último mensaje que vio cada parte.
@@ -41,7 +41,7 @@ class Oferta(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=nuevo_id)
     conversacion_id: Mapped[str] = mapped_column(ForeignKey("conversaciones.id", ondelete="CASCADE"), index=True)
     publicacion_id: Mapped[str | None] = mapped_column(ForeignKey("publicaciones.id", ondelete="SET NULL"))
-    autor_id: Mapped[str] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    autor_id: Mapped[str] = mapped_column(ForeignKey(USUARIOS_ID, ondelete="CASCADE"), index=True)
     monto: Mapped[int] = mapped_column(BigInteger)
     precio_publicado: Mapped[int] = mapped_column(BigInteger)
     estado: Mapped[str] = mapped_column(String(15), default="pendiente")
@@ -58,7 +58,7 @@ class Mensaje(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     conversacion_id: Mapped[str] = mapped_column(ForeignKey("conversaciones.id", ondelete="CASCADE"))
-    autor_id: Mapped[str | None] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    autor_id: Mapped[str | None] = mapped_column(ForeignKey(USUARIOS_ID, ondelete="CASCADE"), index=True)
     tipo: Mapped[str] = mapped_column(String(10))
     texto: Mapped[str] = mapped_column(String(500), default="")
     oferta_id: Mapped[str | None] = mapped_column(ForeignKey("ofertas.id", ondelete="CASCADE"), index=True)
@@ -70,8 +70,8 @@ class Bloqueo(Base):
 
     __tablename__ = "bloqueos"
 
-    usuario_id: Mapped[str] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), primary_key=True)
+    usuario_id: Mapped[str] = mapped_column(ForeignKey(USUARIOS_ID, ondelete="CASCADE"), primary_key=True)
     bloqueado_id: Mapped[str] = mapped_column(
-        ForeignKey("usuarios.id", ondelete="CASCADE"), primary_key=True, index=True
+        ForeignKey(USUARIOS_ID, ondelete="CASCADE"), primary_key=True, index=True
     )
     creado_en: Mapped[datetime] = mapped_column(FechaUTC, default=ahora)

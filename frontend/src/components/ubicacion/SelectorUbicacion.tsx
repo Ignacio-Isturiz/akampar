@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type SubmitEvent, type ReactNode } from 'react'
 import { enColombia, type Punto } from '../../data/lugares'
 import { comoActivarUbicacion, type Posicion } from '../../lib/posicion'
 import { buscarLugares, nombrarPunto, type Lugar, type UbicacionExacta } from '../../lib/ubicacion'
@@ -30,6 +30,11 @@ type Props = {
 }
 
 /** Lo que impide confirmar el punto; vacío si ya se puede. */
+function zoomInicial(exacto: boolean | undefined, para: Props['para']) {
+  if (exacto) return 17
+  return para === 'zona' ? 16 : 13
+}
+
 function queFalta(centro: Punto & { zoom: number }, para: Props['para'], municipio: string, nombre: string): string {
   if (centro.zoom < ZOOM_PRECISO) {
     return para === 'zona' ? 'Busca tu barrio o acerca el mapa hasta donde estás.' : 'Acerca el mapa hasta ver las calles.'
@@ -40,11 +45,11 @@ function queFalta(centro: Punto & { zoom: number }, para: Props['para'], municip
   return ''
 }
 
-export function SelectorUbicacion(props: Props) {
+export function SelectorUbicacion(props: Readonly<Props>) {
   const { titulo, para, inicial, children, accion, ocupado, error, alConfirmar, alCerrar } = props
   const ids = useId()
   const [vista, setVista] = useState(() =>
-    inicial ? { lat: inicial.lat, lon: inicial.lon, zoom: inicial.exacto ? 17 : para === 'zona' ? 16 : 13 } : COLOMBIA,
+    inicial ? { lat: inicial.lat, lon: inicial.lon, zoom: zoomInicial(inicial.exacto, para) } : COLOMBIA,
   )
   const [centro, setCentro] = useState<Punto & { zoom: number }>(vista)
   const [barrio, setBarrio] = useState(inicial?.barrio ?? '')
@@ -90,7 +95,7 @@ export function SelectorUbicacion(props: Props) {
     setCentro({ lat: punto.lat, lon: punto.lon, zoom })
   }
 
-  const buscar = async (e: FormEvent) => {
+  const buscar = async (e: SubmitEvent) => {
     e.preventDefault()
     // Puede abrirse desde dentro del buscador de la cabecera: el envío no es para él.
     e.stopPropagation()
@@ -185,8 +190,10 @@ export function SelectorUbicacion(props: Props) {
             }
           />
         )}
-        <p className="elegir-zona__aviso" role="status">
-          {aviso}
+        <p className="elegir-zona__aviso">
+          <output>
+            {aviso}
+          </output>
         </p>
 
         <div className="selector__mapa">
@@ -199,8 +206,10 @@ export function SelectorUbicacion(props: Props) {
         </div>
 
         {para === 'zona' && (
-          <p className="selector__punto" role="status">
-            {direccionDe({ via, barrio, municipio }) || 'Mueve el mapa hasta donde estás'}
+          <p className="selector__punto">
+            <output>
+              {direccionDe({ via, barrio, municipio }) || 'Mueve el mapa hasta donde estás'}
+            </output>
           </p>
         )}
         {para === 'articulo' && (
@@ -232,7 +241,7 @@ export function SelectorUbicacion(props: Props) {
 
 type PropsCampo = { rotulo: string; value: string; maxLength: number; placeholder?: string; alCambiar: (v: string) => void }
 
-function Campo({ rotulo, alCambiar, ...resto }: PropsCampo) {
+function Campo({ rotulo, alCambiar, ...resto }: Readonly<PropsCampo>) {
   return (
     <label>
       <span>{rotulo}</span>

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import encontrar from '../assets/img/bienvenida-encontrar.webp'
 import negociar from '../assets/img/bienvenida-negociar.webp'
 import vender from '../assets/img/bienvenida-vender.webp'
+import { useEvento } from '../hooks/useEvento'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 import { cerrarConAtras } from '../lib/botonAtras'
 import { debeVerBienvenida, marcarBienvenida, vioBienvenida } from '../lib/instalacion'
@@ -35,11 +36,11 @@ const ANTERIOR = { ubicacion: 'presentacion', origen: 'ubicacion' } as const
  * Tres pantallas de presentación, la ubicación y de dónde llegó la persona. Cuándo salen lo decide
  * `debeVerBienvenida`; la pregunta del origen se hace una sola vez por instalación.
  */
-export function Bienvenida({ conSesion = false, alTerminar }: { conSesion?: boolean; alTerminar?: () => void }) {
+export function Bienvenida({ conSesion = false, alTerminar }: Readonly<{ conSesion?: boolean; alTerminar?: () => void }>) {
   const [visible, setVisible] = useState(() => debeVerBienvenida(conSesion))
   const [preguntarOrigen] = useState(() => !vioBienvenida())
   const [paso, setPaso] = useState<Paso>('presentacion')
-  const dialogo = useRef<HTMLDivElement>(null)
+  const dialogo = useRef<HTMLDialogElement>(null)
 
   // Foco dentro del diálogo en cada paso y la página de atrás quieta mientras se ve.
   useEffect(() => {
@@ -61,6 +62,9 @@ export function Bienvenida({ conSesion = false, alTerminar }: { conSesion?: bool
     }
   }, [visible])
 
+  // Escape solo se salta la presentación.
+  useEvento(dialogo, 'keydown', (e) => e.key === 'Escape' && paso === 'presentacion' && setPaso('ubicacion'))
+
   if (!visible) return null
 
   const terminar = () => {
@@ -72,14 +76,7 @@ export function Bienvenida({ conSesion = false, alTerminar }: { conSesion?: bool
   const alUbicacion = () => setPaso('ubicacion')
 
   return (
-    <div
-      ref={dialogo}
-      className="bienvenida"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Bienvenida a Akampar"
-      onKeyDown={(e) => e.key === 'Escape' && paso === 'presentacion' && alUbicacion()}
-    >
+    <dialog ref={dialogo} className="bienvenida" open aria-modal="true" aria-label="Bienvenida a Akampar">
       <div className="bienvenida__arriba">
         <Logo />
         {paso === 'presentacion' && (
@@ -91,11 +88,11 @@ export function Bienvenida({ conSesion = false, alTerminar }: { conSesion?: bool
       {paso === 'presentacion' && <Presentacion alTerminar={alUbicacion} />}
       {paso === 'ubicacion' && <PasoUbicacion alSeguir={() => (preguntarOrigen ? setPaso('origen') : terminar())} />}
       {paso === 'origen' && <PasoOrigen alSeguir={terminar} />}
-    </div>
+    </dialog>
   )
 }
 
-function Presentacion({ alTerminar }: { alTerminar: () => void }) {
+function Presentacion({ alTerminar }: Readonly<{ alTerminar: () => void }>) {
   const [actual, setActual] = useState(0)
   const pista = useRef<HTMLDivElement>(null)
   const quieto = usePrefersReducedMotion()

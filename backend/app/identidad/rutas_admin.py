@@ -22,7 +22,7 @@ def admin_actual(db: Db, authorization: Annotated[str, Header()] = "") -> Usuari
     esquema, _, token = authorization.partition(" ")
     datos = leer_token_acceso(token) if esquema.lower() == "bearer" else None
     sesion = db.get(Sesion, datos[1]) if datos else None
-    if not sesiones.vigente(sesion) or sesion.ambito != "admin":
+    if sesion is None or not sesiones.vigente(sesion) or sesion.ambito != "admin":
         raise ErrorApi(401, "Inicia sesión para continuar.", "no_autenticado")
     # El permiso se lee en cada petición: quitarlo tiene efecto inmediato.
     usuario = db.get(Usuario, datos[0])

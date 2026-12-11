@@ -15,7 +15,7 @@ type Resultado = { lugar: string } | { aviso: string } | null
  * para evitarlo (Apple 5.1.1(iv)); si la persona dice que no, después
  * escribe su dirección o la marca en el mapa.
  */
-export function PasoUbicacion({ alSeguir }: { alSeguir: () => void }) {
+export function PasoUbicacion({ alSeguir }: Readonly<{ alSeguir: () => void }>) {
   const [resultado, setResultado] = useState<Resultado>(null)
   const [pidiendo, setPidiendo] = useState(false)
   const seguir = useRef<HTMLButtonElement>(null)
@@ -47,9 +47,11 @@ export function PasoUbicacion({ alSeguir }: { alSeguir: () => void }) {
       <div className="bienvenida__paso">
         <IconPin className="bienvenida__icono" />
         <h2>{resultado && 'lugar' in resultado ? '¡Listo!' : 'Artículos cerca de ti'}</h2>
-        <p role="status">
-          {!resultado && 'Detectamos dónde estás para mostrarte lo que está cerca. Nadie más ve tu punto exacto.'}
-          {resultado && ('lugar' in resultado ? `Estás cerca de: ${resultado.lugar}` : resultado.aviso)}
+        <p>
+          <output>
+            {!resultado && 'Detectamos dónde estás para mostrarte lo que está cerca. Nadie más ve tu punto exacto.'}
+            {resultado && ('lugar' in resultado ? `Estás cerca de: ${resultado.lugar}` : resultado.aviso)}
+          </output>
         </p>
       </div>
       <div className="bienvenida__abajo">

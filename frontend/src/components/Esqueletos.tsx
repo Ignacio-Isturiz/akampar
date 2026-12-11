@@ -1,6 +1,6 @@
 /** Esqueletos de carga: se muestran mientras llega el código o los datos de una pantalla. */
 
-export function EsqueletoTarjetas({ cantidad = 4 }: { cantidad?: number }) {
+export function EsqueletoTarjetas({ cantidad = 4 }: Readonly<{ cantidad?: number }>) {
   return (
     <div className="esq-rejilla" aria-hidden>
       {Array.from({ length: cantidad }, (_, i) => (
@@ -17,24 +17,24 @@ export function EsqueletoTarjetas({ cantidad = 4 }: { cantidad?: number }) {
 /** Fallback de ruta (Suspense): cabecera de página + tarjetas. */
 export function EsqueletoPagina() {
   return (
-    <div className="contenedor esq-pagina" role="status" aria-busy="true" aria-label="Cargando">
+    <output className="contenedor esq-pagina" aria-busy="true" aria-label="Cargando">
       <div className="esq esq-titulo" aria-hidden />
       <div className="esq esq-bloque" aria-hidden />
       <EsqueletoTarjetas />
       <span className="sr-only">Cargando…</span>
-    </div>
+    </output>
   )
 }
 
 /** Fallback de las pantallas de cuenta: título y campos. */
 export function EsqueletoFormulario() {
   return (
-    <div className="esq-formulario" role="status" aria-busy="true" aria-label="Cargando">
+    <output className="esq-formulario" aria-busy="true" aria-label="Cargando">
       <div className="esq esq-titulo" aria-hidden />
       <div className="esq esq-campo" aria-hidden />
       <div className="esq esq-campo" aria-hidden />
       <div className="esq esq-campo" aria-hidden />
       <span className="sr-only">Cargando…</span>
-    </div>
+    </output>
   )
 }

@@ -89,9 +89,9 @@ function Faq() {
                 </span>
               </button>
             </h3>
-            <div id={`${id}-r${i}`} role="region" aria-labelledby={`${id}-p${i}`} className="faq__respuesta" hidden={!open}>
+            <section id={`${id}-r${i}`} aria-labelledby={`${id}-p${i}`} className="faq__respuesta" hidden={!open}>
               <p>{item.r}</p>
-            </div>
+            </section>
           </div>
         )
       })}

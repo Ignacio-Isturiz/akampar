@@ -84,6 +84,19 @@ dd {
   padding: 0;
 }
 
+/* <output> anuncia los avisos a los lectores de pantalla; se comporta como un bloque. */
+output {
+  display: block;
+}
+
+/* Grupos de botones sin el marco que trae <fieldset>; `:where` deja ganar a sus clases. */
+fieldset:where(.fichas) {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 ul {
   list-style: none;
 }

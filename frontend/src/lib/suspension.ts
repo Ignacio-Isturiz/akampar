@@ -25,5 +25,7 @@ export function avisarSiSuspendida(error: unknown): boolean {
 
 export function escucharSuspension(oyente: (s: Suspension) => void): () => void {
   oyentes.add(oyente)
-  return () => void oyentes.delete(oyente)
+  return () => {
+    oyentes.delete(oyente)
+  }
 }

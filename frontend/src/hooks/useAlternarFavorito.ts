@@ -8,7 +8,7 @@ export function useAlternarFavorito(id: string) {
   const navegar = useNavigate()
   const { pathname, search } = useLocation()
   const onClick = () => {
-    if (!alternar(id)) navegar(`/ingresar?volver=${encodeURIComponent(destinoSeguro(pathname + search))}`)
+    if (!alternar(id)) void navegar(`/ingresar?volver=${encodeURIComponent(destinoSeguro(pathname + search))}`)
   }
   return { activo: esFavorito(id), onClick }
 }

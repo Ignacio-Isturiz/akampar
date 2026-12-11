@@ -51,8 +51,8 @@ export function useAutorrelleno({ principal, borrador, categorias, cambiar }: Op
       setSugeridos((antes) => new Set([...antes, ...nuevos]))
       setMensaje(texto)
       setEstado('listo')
-    } catch (fallo) {
-      setMensaje(mensajeDeAutorrelleno(fallo))
+    } catch (error_) {
+      setMensaje(mensajeDeAutorrelleno(error_))
       setEstado('error')
     } finally {
       enCurso.current = false

@@ -8,7 +8,7 @@ import { distanciaKm, elegirZona, estadoZona } from './zona'
 
 const SIN_NOMBRE = 'Cerca de ti'
 /** Como se guardaba antes: se vuelve a nombrar. */
-const GENERICOS = ['Mi ubicación', SIN_NOMBRE]
+const GENERICOS = new Set(['Mi ubicación', SIN_NOMBRE])
 const CIUDAD_CERCA_KM = 25
 /** Con más error que esto no se sabe en qué calle está: se dice solo el barrio. */
 const PRECISION_CALLE_M = 150
@@ -60,5 +60,5 @@ export async function seguirPosicion({ lat, lon, precisionM }: Punto & { precisi
 /** Una zona guardada sin nombre real se nombra al mostrarla. */
 export function nombrarSiFalta(): void {
   const { propia } = estadoZona()
-  if (propia?.origen === 'gps' && GENERICOS.includes(propia.nombre)) void usarPosicion(propia)
+  if (propia?.origen === 'gps' && GENERICOS.has(propia.nombre)) void usarPosicion(propia)
 }

@@ -19,7 +19,7 @@ const DESLIZAR = 40
  * la columna derecha. En pantallas táctiles: deslizar cambia de foto. Tocar o hacer clic abre el
  * visor a pantalla completa. Devuelve dos hijos de la rejilla: la galería y el cuadro de zoom.
  */
-export function Galeria({ fotos, titulo, controles }: Props) {
+export function Galeria({ fotos, titulo, controles }: Readonly<Props>) {
   const [actual, setActual] = useState(0)
   const [visor, setVisor] = useState(false)
   const [zoom, setZoom] = useState<Lupa | null>(null)
@@ -58,7 +58,10 @@ export function Galeria({ fotos, titulo, controles }: Props) {
   }
 
   const abrir = () => {
-    if (deslizo.current) return void (deslizo.current = false)
+    if (deslizo.current) {
+      deslizo.current = false
+      return
+    }
     setZoom(null)
     setVisor(true)
   }

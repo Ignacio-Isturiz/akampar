@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useState, type SubmitEvent } from 'react'
 import type { Conversacion } from '../../lib/chat'
 import { mensajeDeError } from '../../lib/publicaciones'
 import { calificar, MAX_RESENA } from '../../lib/resenas'
@@ -11,7 +11,7 @@ type Props = { chat: Conversacion; alEnviar: () => void }
  * Después de la entrega: la hoja se abre sola cuando la venta se confirma con el chat a la vista y,
  * si se deja para luego, queda el aviso en el chat hasta que venza el plazo.
  */
-export function CalificarVenta({ chat, alEnviar }: Props) {
+export function CalificarVenta({ chat, alEnviar }: Readonly<Props>) {
   const estado = chat.resena?.estado
   const [previo, setPrevio] = useState(estado)
   const [abierta, setAbierta] = useState(false)
@@ -42,14 +42,14 @@ export function CalificarVenta({ chat, alEnviar }: Props) {
 
 type PropsHoja = { chatId: string; nombre: string; alCerrar: () => void; alEnviar: () => void }
 
-function Hoja({ chatId, nombre, alCerrar, alEnviar }: PropsHoja) {
+function Hoja({ chatId, nombre, alCerrar, alEnviar }: Readonly<PropsHoja>) {
   const ids = useId()
   const [estrellas, setEstrellas] = useState<number | null>(null)
   const [texto, setTexto] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
 
-  const enviar = async (e: FormEvent) => {
+  const enviar = async (e: SubmitEvent) => {
     e.preventDefault()
     if (estrellas === null) return
     setEnviando(true)
@@ -58,8 +58,8 @@ function Hoja({ chatId, nombre, alCerrar, alEnviar }: PropsHoja) {
       await calificar(chatId, estrellas, texto)
       alCerrar()
       alEnviar()
-    } catch (fallo) {
-      setError(mensajeDeError(fallo))
+    } catch (error_) {
+      setError(mensajeDeError(error_))
       setEnviando(false)
     }
   }

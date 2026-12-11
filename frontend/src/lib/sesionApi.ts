@@ -40,7 +40,9 @@ export const tipoCliente = () => (esApp() ? 'app' : 'web')
 /** Avisa cuando el servidor da la sesión por terminada. Devuelve cómo dejar de escuchar. */
 export function escucharExpiracion(aviso: () => void): () => void {
   alExpirar.add(aviso)
-  return () => void alExpirar.delete(aviso)
+  return () => {
+    alExpirar.delete(aviso)
+  }
 }
 
 export async function aplicarSesion({ usuario, token, tokenRenovacion }: RespuestaSesion): Promise<Usuario> {

@@ -34,6 +34,9 @@ CLAVE_FOTO = re.compile(r"^publicaciones/(?P<usuario>[0-9a-f-]{36})/[0-9a-f]{32}
 _NUMERO = re.compile(r"\d+([.,]\d+)?")
 
 
+FOTO_SIN_SUBIR = "Una foto no se subió bien. Vuelve a intentarlo."
+
+
 def _invalido(mensaje: str, codigo: str) -> ErrorApi:
     return ErrorApi(422, mensaje, codigo)
 
@@ -53,7 +56,7 @@ def recortar_foto(db: Session, usuario: Usuario, clave: str) -> esquemas.Recorte
         raise ErrorApi(503, "El recorte de fondo no está disponible por ahora.", "recorte")
     limites.consumir(db, (limites.RECORTAR, usuario.id))
     if not almacenamiento.existe(clave):
-        raise _invalido("Una foto no se subió bien. Vuelve a intentarlo.", "foto_no_subida")
+        raise _invalido(FOTO_SIN_SUBIR, "foto_no_subida")
     nueva = f"publicaciones/{usuario.id}/{uuid4().hex}.{recorte.FORMATO}"
     almacenamiento.guardar(nueva, recorte.quitar_fondo(almacenamiento.leer(clave)), f"image/{recorte.FORMATO}")
     return esquemas.Recorte(clave=nueva)
@@ -79,7 +82,7 @@ def autorrellenar(db: Session, usuario: Usuario, claves: list[str]) -> esquemas.
     claves = claves[: asistente.MAX_FOTOS]
     limites.consumir(db, (limites.AUTORRELLENAR, usuario.id))
     if not all(almacenamiento.existe(clave) for clave in claves):
-        raise _invalido("Una foto no se subió bien. Vuelve a intentarlo.", "foto_no_subida")
+        raise _invalido(FOTO_SIN_SUBIR, "foto_no_subida")
     tipos = {extension: tipo for tipo, extension in almacenamiento.TIPOS.items()}
     fotos = [(almacenamiento.leer(clave), tipos[clave.rsplit(".", 1)[1]]) for clave in claves]
     sugerencia = asistente.proponer(fotos, _catalogo_activo(db))
@@ -162,7 +165,7 @@ def _fotos_validas(db: Session, usuario: Usuario, claves: list[str]) -> None:
     if db.scalar(select(func.count()).select_from(Foto).where(Foto.clave.in_(claves))):
         raise _invalido("Una de las fotos ya está en otra publicación.", "foto_invalida")
     if not all(almacenamiento.existe(clave) for clave in claves):
-        raise _invalido("Una foto no se subió bien. Vuelve a intentarlo.", "foto_no_subida")
+        raise _invalido(FOTO_SIN_SUBIR, "foto_no_subida")
 
 
 def _exigir_lugar_permitido(u: UbicacionExacta) -> None:
@@ -257,7 +260,7 @@ def tarjetas(db: Session, filas: list[Publicacion]) -> list[esquemas.Tarjeta]:
     for publicacion_id, orden, clave in db.execute(consulta):
         (principales if orden == 1 else recortes)[publicacion_id] = clave
     consulta = select(Categoria.id, Categoria.slug).where(Categoria.id.in_({p.categoria_id for p in filas}))
-    slugs = {categoria_id: slug for categoria_id, slug in db.execute(consulta)}
+    slugs = dict(db.execute(consulta).all())
     reservadas = vigencia.reservadas(db, [p.id for p in filas])
     lugares = ubicaciones.de(db, [p.id for p in filas])
     return [

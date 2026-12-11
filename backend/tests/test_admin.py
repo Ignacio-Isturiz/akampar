@@ -79,7 +79,8 @@ def test_listar_buscar_y_paginar(cliente, buzon, panel):
         return cliente.get(f"{PANEL}/usuarios", params=filtro, headers=cabecera)
 
     pagina = listar(porPagina=1).json()
-    assert pagina["total"] == 2 and len(pagina["items"]) == 1
+    assert pagina["total"] == 2
+    assert len(pagina["items"]) == 1
     assert "hashContrasena" not in pagina["items"][0]
     assert [u["correo"] for u in listar(q="BETO").json()["items"]] == ["beto@correo.com"]
     assert listar(q="%").json()["total"] == 0

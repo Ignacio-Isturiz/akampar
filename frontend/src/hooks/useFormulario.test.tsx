@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import type { FormEvent } from 'react'
+import type { SubmitEvent } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useFormulario } from './useFormulario'
 
@@ -8,7 +8,7 @@ const validar = (v: Valores) => ({ nombre: v.nombre ? undefined : 'Escribe tu no
 const montar = () => renderHook(() => useFormulario<Valores>({ nombre: '', acepta: false }, validar))
 const evento = () => {
   const form = document.createElement('form')
-  return { preventDefault: vi.fn(), currentTarget: form } as unknown as FormEvent<HTMLFormElement>
+  return { preventDefault: vi.fn(), currentTarget: form } as unknown as SubmitEvent<HTMLFormElement>
 }
 
 describe('useFormulario', () => {

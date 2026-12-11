@@ -17,7 +17,7 @@ type Props = {
  * Explica una sanción del equipo (publicación oculta, cuenta suspendida): qué pasó, el motivo que
  * escribió el equipo y a dónde escribir si es un error. Es un `alertdialog`: hay que leerlo y cerrarlo.
  */
-export function AvisoSancion({ titulo, texto, motivo, soporte = CORREO_SOPORTE, alCerrar }: Props) {
+export function AvisoSancion({ titulo, texto, motivo, soporte = CORREO_SOPORTE, alCerrar }: Readonly<Props>) {
   const id = useId()
   return (
     <HojaModal tituloId={`${id}-titulo`} descripcionId={`${id}-texto`} alCerrar={alCerrar} rol="alertdialog">

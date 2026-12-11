@@ -24,7 +24,7 @@ import { AvatarChat, Compositor, ProductoAlLado, ProductoArriba } from './Piezas
 const CADA_MS = 4_000
 
 /** Un chat abierto. Se refresca solo mientras está a la vista. */
-export function Conversacion({ id }: { id: string }) {
+export function Conversacion({ id }: Readonly<{ id: string }>) {
   const { datos, error, refrescar } = useEnVivo(() => verChat(id), id, CADA_MS)
 
   if (datos) return <Abierto chat={datos} refrescar={refrescar} />
@@ -40,13 +40,13 @@ export function Conversacion({ id }: { id: string }) {
           <Link to="/chat">Volver a mensajes</Link>
         </div>
       ) : (
-        <p role="status">Abriendo la conversación…</p>
+        <p><output>Abriendo la conversación…</output></p>
       )}
     </section>
   )
 }
 
-function Abierto({ chat, refrescar }: { chat: Chat; refrescar: () => Promise<void> }) {
+function Abierto({ chat, refrescar }: Readonly<{ chat: Chat; refrescar: () => Promise<void> }>) {
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [contra, setContra] = useState<Oferta | null>(null)
@@ -129,7 +129,7 @@ function Abierto({ chat, refrescar }: { chat: Chat; refrescar: () => Promise<voi
 }
 
 /** Quién es la otra persona y el menú de seguridad (Apple y Google exigen reportar y bloquear). */
-function Cabecera({ chat, alBloquear }: { chat: Chat; alBloquear: (bloquear: boolean) => void }) {
+function Cabecera({ chat, alBloquear }: Readonly<{ chat: Chat; alBloquear: (bloquear: boolean) => void }>) {
   const [menu, setMenu] = useState(false)
   return (
     <header className="chat__cabecera">

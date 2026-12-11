@@ -36,7 +36,7 @@ export function Ingresar() {
       if (datoDeError(e, 'codigo') !== CORREO_NO_VERIFICADO) throw e
       // El servidor ya envió un código nuevo junto con este aviso.
       const registroId = datoDeError(e, 'registroId')
-      navigate('/verificar-correo', { state: { correo: correo.trim(), registroId, volver: destino } })
+      void navigate('/verificar-correo', { state: { correo: correo.trim(), registroId, volver: destino } })
     }
   })
 

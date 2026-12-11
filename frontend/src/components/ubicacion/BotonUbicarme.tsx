@@ -16,7 +16,7 @@ type Props = {
 }
 
 /** «Usar mi ubicación». El permiso se pide al tocarlo, nunca antes. */
-export function BotonUbicarme({ texto, alUbicar, alFallar, precisa, className = 'btn btn--contorno' }: Props) {
+export function BotonUbicarme({ texto, alUbicar, alFallar, precisa, className = 'btn btn--contorno' }: Readonly<Props>) {
   const [buscando, setBuscando] = useState(false)
   const [delSistema, setDelSistema] = useState(false)
 

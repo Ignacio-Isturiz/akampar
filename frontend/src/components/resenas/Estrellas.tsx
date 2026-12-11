@@ -4,7 +4,7 @@ import { IconStar } from '../Icons'
 const CINCO = [1, 2, 3, 4, 5]
 
 /** Dos filas iguales: la de color se recorta según la nota, así se ven las medias. */
-function Filas({ valor }: { valor: number }) {
+function Filas({ valor }: Readonly<{ valor: number }>) {
   return (
     <>
       <span className="estrellas__fila">
@@ -22,7 +22,7 @@ function Filas({ valor }: { valor: number }) {
 }
 
 /** Una nota ya puesta (o un promedio). */
-export function Estrellas({ valor }: { valor: number }) {
+export function Estrellas({ valor }: Readonly<{ valor: number }>) {
   return (
     <span className="estrellas" role="img" aria-label={textoEstrellas(valor)}>
       <Filas valor={valor} />
@@ -34,7 +34,7 @@ export function Estrellas({ valor }: { valor: number }) {
  * Elegir de 0 a 5 de media en media. Es un control deslizante invisible sobre las estrellas: se toca o
  * se arrastra, y con teclado o lector de pantalla se usa como cualquier deslizante.
  */
-export function SelectorEstrellas({ valor, alCambiar }: { valor: number | null; alCambiar: (valor: number) => void }) {
+export function SelectorEstrellas({ valor, alCambiar }: Readonly<{ valor: number | null; alCambiar: (valor: number) => void }>) {
   const elegir = (e: { currentTarget: HTMLInputElement }) => alCambiar(Number(e.currentTarget.value))
   return (
     <div className="estrellas-elegir">

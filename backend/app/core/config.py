@@ -39,6 +39,7 @@ class Ajustes:
     groq_clave: str = ""  # GROQ_API_KEY: autorrelleno de «Publicar» con IA
     groq_modelo: str = "qwen/qwen3.8-27b"  # GROQ_MODEL: debe aceptar imágenes y modo JSON
     url_panel: str = ""  # PANEL_URL: enlace a los reportes en los correos a los administradores
+    r2_region: str = "auto"  # R2_REGION: Cloudflare R2 usa siempre «auto»
     correo_soporte: str = "akampar@akampar.com"  # SUPPORT_EMAIL: a dónde escribir si una sanción es un error
     vapid_publica: str = ""  # VAPID_PUBLIC_KEY: notificaciones push (python -m app.notificaciones.claves)
     vapid_privada: str = ""  # VAPID_PRIVATE_KEY
@@ -101,6 +102,7 @@ def ajustes() -> Ajustes:
         groq_clave=os.getenv("GROQ_API_KEY", "").strip(),
         groq_modelo=os.getenv("GROQ_MODEL", "").strip() or "qwen/qwen3.8-27b",
         url_panel=os.getenv("PANEL_URL", "").strip().rstrip("/"),
+        r2_region=os.getenv("R2_REGION", "").strip() or "auto",
         correo_soporte=os.getenv("SUPPORT_EMAIL", "").strip() or "akampar@akampar.com",
         vapid_publica=os.getenv("VAPID_PUBLIC_KEY", "").strip(),
         vapid_privada=os.getenv("VAPID_PRIVATE_KEY", "").strip(),

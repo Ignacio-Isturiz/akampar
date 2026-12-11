@@ -7,10 +7,10 @@ type Comunes = { onGuardar: (p: Promise<api.Categoria[]>) => Promise<void>; onCe
 
 type NombreProps = { valor: string; ejemplo: string; ayuda: string; onCambio: (v: string) => void }
 
-function CampoNombre({ valor, ejemplo, ayuda, onCambio }: NombreProps) {
+function CampoNombre({ valor, ejemplo, ayuda, onCambio }: Readonly<NombreProps>) {
   return (
     <label className="campo">
-      Nombre
+      Nombre{' '}
       <input
         required
         minLength={2}
@@ -47,7 +47,7 @@ type AtributoProps = Comunes & { actual?: api.Atributo; categoria: api.Subcatego
 
 const VACIO: api.DatosAtributo = { nombre: '', tipo: 'texto', opciones: [], obligatorio: false, filtrable: false, activo: true }
 
-function Casilla({ texto, marcada, onCambio }: { texto: string; marcada: boolean; onCambio: (v: boolean) => void }) {
+function Casilla({ texto, marcada, onCambio }: Readonly<{ texto: string; marcada: boolean; onCambio: (v: boolean) => void }>) {
   return (
     <label className="casilla">
       <input type="checkbox" checked={marcada} onChange={(e) => onCambio(e.target.checked)} />
@@ -78,7 +78,7 @@ export function DialogoAtributo({ actual, categoria, onGuardar, onCerrar }: Atri
         ayuda="El dato que se le pedirá al vendedor. Por ejemplo: Marca, Talla, Material o Color."
       />
       <label className="campo">
-        Tipo
+        Tipo{' '}
         <select value={datos.tipo} onChange={(e) => cambiar({ tipo: e.target.value as api.Tipo })}>
           {Object.entries(api.TIPOS).map(([valor, nombre]) => (
             <option key={valor} value={valor}>
@@ -90,7 +90,7 @@ export function DialogoAtributo({ actual, categoria, onGuardar, onCerrar }: Atri
       </label>
       {datos.tipo === 'lista' && (
         <label className="campo">
-          Opciones
+          Opciones{' '}
           <textarea
             required
             rows={3}

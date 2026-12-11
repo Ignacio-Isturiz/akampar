@@ -11,11 +11,12 @@ type ConLugar = Pick<Detalle, 'ciudad' | 'barrio' | 'zona'>
 function distancia(d: ConLugar, desde: ZonaBusqueda | null): string {
   if (!desde || !d.zona) return ''
   const km = textoDistancia(distanciaKm(desde, d.zona)).toLowerCase()
-  return ` · a ${km} ${desde.origen === 'gps' ? 'de ti' : `desde ${desde.nombre}`}`
+  const referencia = desde.origen === 'gps' ? 'de ti' : `desde ${desde.nombre}`
+  return ` · a ${km} ${referencia}`
 }
 
 /** «Laureles, Medellín · a ~3 km de ti». */
-export function LineaDeZona({ d }: { d: ConLugar }) {
+export function LineaDeZona({ d }: Readonly<{ d: ConLugar }>) {
   const { zona } = useZonaActiva()
   const lugar = [d.barrio, nombreCiudad(d.ciudad)].filter(Boolean).join(', ')
   return (
@@ -28,7 +29,7 @@ export function LineaDeZona({ d }: { d: ConLugar }) {
 }
 
 /** Dónde se entrega: solo la zona aproximada, como un círculo. El punto exacto nunca llega al teléfono. */
-export function ZonaDeEntrega({ d, propia }: { d: ConLugar; propia: boolean }) {
+export function ZonaDeEntrega({ d, propia }: Readonly<{ d: ConLugar; propia: boolean }>) {
   const { zona } = useZonaActiva()
   const { lat, lon, radioM } = d.zona ?? {}
   const circulo = useMemo(

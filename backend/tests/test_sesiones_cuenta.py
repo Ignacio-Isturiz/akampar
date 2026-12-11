@@ -27,7 +27,8 @@ def test_la_web_usa_cookie_httponly_y_exige_cabecera(cliente, buzon):
 
     assert respuesta.json()["tokenRenovacion"] is None
     cookie = respuesta.headers["set-cookie"].lower()
-    assert "httponly" in cookie and "samesite=strict" in cookie
+    assert "httponly" in cookie
+    assert "samesite=strict" in cookie
     assert cliente.post(f"{AUTH}/renovar", json={}).json()["codigo"] == "csrf"
     assert cliente.post(f"{AUTH}/renovar", json={}, headers=WEB).status_code == 200
     assert cliente.post(f"{AUTH}/salir", json={}, headers=WEB).status_code == 204

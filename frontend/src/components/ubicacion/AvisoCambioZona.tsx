@@ -20,7 +20,7 @@ export function AvisoCambioZona() {
   if (!posicion || !propia) return null
   const cerrar = () => setPosicion(null)
   return (
-    <div className="aviso-explorando" role="status">
+    <output className="aviso-explorando">
       <span>Estás lejos de {propia.nombre}</span>
       <button
         type="button"
@@ -40,6 +40,6 @@ export function AvisoCambioZona() {
       >
         Seguir allí
       </button>
-    </div>
+    </output>
   )
 }

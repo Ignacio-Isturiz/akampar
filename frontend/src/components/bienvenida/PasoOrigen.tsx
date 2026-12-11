@@ -1,7 +1,7 @@
 import { CANALES, enviarOrigen, type Canal } from '../../lib/origen'
 
 /** Opcional: la app no la necesita para funcionar y Apple no admite exigirla. */
-export function PasoOrigen({ alSeguir }: { alSeguir: () => void }) {
+export function PasoOrigen({ alSeguir }: Readonly<{ alSeguir: () => void }>) {
   const responder = (canal: Canal) => {
     // Si no hay conexión se pierde la respuesta: no vale la pena detener a nadie por ella.
     enviarOrigen(canal).catch(() => {})

@@ -5,7 +5,7 @@ import { IconPin } from '../Icons'
 import { ElegirZona } from './ElegirZona'
 
 /** Dónde se está buscando; al tocarlo se cambia. */
-export function ChipZona({ className = 'chip-zona' }: { className?: string }) {
+export function ChipZona({ className = 'chip-zona' }: Readonly<{ className?: string }>) {
   const { zona } = useZonaActiva()
   const [abierto, setAbierto] = useState(false)
   useEffect(nombrarSiFalta, [])

@@ -23,12 +23,12 @@ export class ErrorPosicion extends Error {
 
 const ESPERA = 10_000
 // GeolocationPositionError.PERMISSION_DENIED en la web; en la app, los códigos del plugin.
-const NEGADOS: unknown[] = [1, 'OS-PLUG-GLOC-0003', 'OS-PLUG-GLOC-0008', 'OS-PLUG-GLOC-0009']
+const NEGADOS = new Set<unknown>([1, 'OS-PLUG-GLOC-0003', 'OS-PLUG-GLOC-0008', 'OS-PLUG-GLOC-0009'])
 
 function comoError(error: unknown): ErrorPosicion {
   if (error instanceof ErrorPosicion) return error
   const codigo = (error as { code?: unknown } | null)?.code
-  return new ErrorPosicion(NEGADOS.includes(codigo) ? 'negado' : 'sin_senal')
+  return new ErrorPosicion(NEGADOS.has(codigo) ? 'negado' : 'sin_senal')
 }
 
 const concedido = (estado: { location: string; coarseLocation: string }) =>

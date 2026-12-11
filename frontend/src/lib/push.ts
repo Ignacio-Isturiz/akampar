@@ -39,8 +39,8 @@ const clavePublica = () => api<{ clave: string | null }>('/api/v1/push/clave').t
 /** base64url → bytes, el formato que pide `pushManager.subscribe`. */
 function bytesDe(base64: string): Uint8Array<ArrayBuffer> {
   const relleno = '='.repeat((4 - (base64.length % 4)) % 4)
-  const texto = atob((base64 + relleno).replace(/-/g, '+').replace(/_/g, '/'))
-  return Uint8Array.from(texto, (c) => c.charCodeAt(0))
+  const texto = atob((base64 + relleno).replaceAll('-', '+').replaceAll('_', '/'))
+  return Uint8Array.from(texto, (c) => c.codePointAt(0) ?? 0)
 }
 
 function mismaClave(guardada: ArrayBuffer | null | undefined, bytes: Uint8Array): boolean {

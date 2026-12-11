@@ -9,7 +9,7 @@ export function ActividadPropia() {
   const [pagina, setPagina] = useState(1)
   const { datos, cargando, fallo, reintentar } = useCarga(() => miActividad(pagina), `actividad|${pagina}`)
 
-  if (cargando) return <p role="status">Cargando tu actividad…</p>
+  if (cargando) return <p><output>Cargando tu actividad…</output></p>
   if (fallo || !datos) {
     return (
       <div className="listado-aviso" role="alert">

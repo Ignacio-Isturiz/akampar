@@ -9,7 +9,9 @@
  *   (o `.env.mobile.local` para tu IP) y se usa con `npm run build:mobile`.
  */
 
-const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
+import { sinBarraFinal } from './url'
+
+const API_URL = sinBarraFinal(import.meta.env.VITE_API_URL ?? '')
 
 export class ApiError extends Error {
   readonly status: number
@@ -25,7 +27,8 @@ export class ApiError extends Error {
 
 /** Construye la URL final. `path` debe empezar por `/api/`. */
 export function apiUrl(path: string): string {
-  return `${API_URL}${path.startsWith('/') ? path : `/${path}`}`
+  const ruta = path.startsWith('/') ? path : `/${path}`
+  return `${API_URL}${ruta}`
 }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -37,7 +40,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(apiUrl(path), { ...init, headers })
   const isJson = response.headers.get('Content-Type')?.includes('application/json') ?? false
   // Un 204 no trae cuerpo, aunque anuncie JSON.
-  const body: unknown = response.status === 204 ? undefined : isJson ? await response.json() : await response.text()
+  const leer = () => (isJson ? response.json() : response.text())
+  const body: unknown = response.status === 204 ? undefined : await leer()
 
   if (!response.ok) {
     const detail =

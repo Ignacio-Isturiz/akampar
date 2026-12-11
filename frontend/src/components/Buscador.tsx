@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useState, type SubmitEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { formatoPrecio } from '../data/mock'
 import { useSugerencias } from '../hooks/useSugerencias'
@@ -18,7 +18,7 @@ type Props = {
   children?: ReactNode
 }
 
-function Opcion({ o, escrito }: { o: OpcionSugerida; escrito: string }) {
+function Opcion({ o, escrito }: Readonly<{ o: OpcionSugerida; escrito: string }>) {
   if (o.tipo === 'publicacion') {
     return (
       <>
@@ -84,7 +84,7 @@ function grupos(opciones: OpcionSugerida[]) {
  * Buscador con sugerencias en vivo (combobox accesible). Funciona con dedo, ratón y teclado:
  * flechas para recorrer, Enter para elegir y Escape para cerrar. Lo sugerido sale de lo publicado.
  */
-export function Buscador({ className, inicial = '', placeholder, etiqueta, id, claseIcono, children }: Props) {
+export function Buscador({ className, inicial = '', placeholder, etiqueta, id, claseIcono, children }: Readonly<Props>) {
   const navigate = useNavigate()
   const lista = useId()
   const [q, setQ] = useState(inicial)
@@ -105,7 +105,7 @@ export function Buscador({ className, inicial = '', placeholder, etiqueta, id, c
     void navigate(destino)
   }
 
-  const enviar = (e: FormEvent) => {
+  const enviar = (e: SubmitEvent) => {
     e.preventDefault()
     ir(elegida ? elegida.destino : destinoDeBusqueda(q))
   }
@@ -170,11 +170,13 @@ export function Buscador({ className, inicial = '', placeholder, etiqueta, id, c
                 key={o.id}
                 id={o.id}
                 role="option"
+                tabIndex={-1}
                 aria-selected={i === activa}
                 className={`sugerencias__opcion sugerencias__opcion--${o.tipo}`}
                 // Antes del blur del campo: si no, la lista se cierra antes de recibir el toque.
                 onPointerDown={(e) => e.preventDefault()}
                 onClick={() => ir(o.destino)}
+                onKeyDown={(e) => e.key === 'Enter' && ir(o.destino)}
               >
                 <Opcion o={o} escrito={q} />
               </div>

@@ -14,7 +14,8 @@ export function Imagen({ prioridad, className, onLoad, onError, ...resto }: Prop
   return (
     <img
       {...resto}
-      className={`imagen${lista ? ' imagen--lista' : ''}${className ? ` ${className}` : ''}`}
+      alt={resto.alt ?? ''}
+      className={['imagen', lista && 'imagen--lista', className].filter(Boolean).join(' ')}
       loading={prioridad ? 'eager' : (resto.loading ?? 'lazy')}
       fetchPriority={prioridad ? 'high' : 'auto'}
       decoding="async"

@@ -155,14 +155,16 @@ def test_produccion_no_registra_codigos(entorno, caplog):
 def test_produccion_exige_secretos_y_smtp(entorno):
     entorno.setenv("APP_ENV", "production")
     entorno.delenv("JWT_SECRET", raising=False)
+    sin_secretos = ajustes()
     with pytest.raises(RuntimeError, match="JWT_SECRET"):
-        ajustes().validar()
+        sin_secretos.validar()
 
     entorno.setenv("JWT_SECRET", "a" * 40)
     entorno.setenv("CODE_SECRET", "b" * 40)
     ajustes.cache_clear()
+    sin_smtp = ajustes()
     with pytest.raises(RuntimeError, match="SMTP"):
-        ajustes().validar()
+        sin_smtp.validar()
 
 
 def test_arranque_y_cabeceras_de_seguridad():

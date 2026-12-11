@@ -113,7 +113,7 @@ export function MiPerfil() {
         </aside>
 
         <section className="perfil__contenido" aria-label="Actividad">
-          <div className="perfil__pestanas" role="tablist" aria-label="Mi actividad" onKeyDown={onKeyDown}>
+          <div className="perfil__pestanas" role="tablist" tabIndex={-1} aria-label="Mi actividad" onKeyDown={onKeyDown}>
             {TABS.map((t, i) => (
               <button
                 key={t.id}
@@ -138,7 +138,7 @@ export function MiPerfil() {
           <div id="panel-perfil" role="tabpanel" aria-labelledby={`tab-${pestana}`} className="perfil__panel" key={pestana}>
             {pestana === 'publicaciones' && (
               <>
-                {cargando && <p role="status">Cargando tus publicaciones…</p>}
+                {cargando && <p><output>Cargando tus publicaciones…</output></p>}
                 {fallo && (
                   <div className="listado-aviso" role="alert">
                     <p>No pudimos cargar tus publicaciones.</p>

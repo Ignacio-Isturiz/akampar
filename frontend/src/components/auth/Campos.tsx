@@ -11,8 +11,26 @@ type Marco = {
   ok?: boolean
 }
 
-const describir = (id: string, error?: string, ayuda?: ReactNode, extra?: string) =>
-  [error ? `${id}-error` : ayuda ? `${id}-ayuda` : null, extra].filter(Boolean).join(' ') || undefined
+function Mensaje({ id, error, ayuda }: Readonly<{ id: string; error?: string; ayuda?: ReactNode }>) {
+  if (error) {
+    return (
+      <p id={`${id}-error`} className="campo__error">
+        <IconAlert /> {error}
+      </p>
+    )
+  }
+  if (!ayuda) return null
+  return (
+    <p id={`${id}-ayuda`} className="campo__ayuda">
+      {ayuda}
+    </p>
+  )
+}
+
+function describir(id: string, error?: string, ayuda?: ReactNode, extra?: string) {
+  const deAyuda = ayuda ? `${id}-ayuda` : null
+  return [error ? `${id}-error` : deAyuda, extra].filter(Boolean).join(' ') || undefined
+}
 
 /** Etiqueta + control + mensaje (error en vivo para lectores de pantalla). */
 function CampoMarco({ id, etiqueta, error, ayuda, ok, children }: Marco & { children: ReactNode }) {
@@ -23,15 +41,7 @@ function CampoMarco({ id, etiqueta, error, ayuda, ok, children }: Marco & { chil
       </label>
       <div className="campo__control">{children}</div>
       <div className="campo__mensaje" aria-live="polite">
-        {error ? (
-          <p id={`${id}-error`} className="campo__error">
-            <IconAlert /> {error}
-          </p>
-        ) : ayuda ? (
-          <p id={`${id}-ayuda`} className="campo__ayuda">
-            {ayuda}
-          </p>
-        ) : null}
+        <Mensaje id={id} error={error} ayuda={ayuda} />
       </div>
     </div>
   )
@@ -149,11 +159,13 @@ export function CampoCiudad({ id, etiqueta, texto, valor, onCambio, onSalir, err
             key={o.valor}
             id={`${id}-op-${i}`}
             role="option"
+            tabIndex={-1}
             aria-selected={i === activa}
             className={`sugerencias__item${i === activa ? ' sugerencias__item--activa' : ''}${o.propia ? ' sugerencias__item--propia' : ''}`}
             // mousedown sin perder el foco del input; el clic elige
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => elegir(o)}
+            onKeyDown={(e) => e.key === 'Enter' && elegir(o)}
             onMouseEnter={() => setActiva(i)}
           >
             <IconPin />
@@ -235,7 +247,7 @@ type CodigoProps = {
  * Código de 6 dígitos: un único input (autocompletado del SMS/correo en iOS y Android con
  * `one-time-code`, pegar funciona) dibujado como 6 casillas.
  */
-export function CampoCodigo({ id, etiqueta, valor, onCambio, error, deshabilitado }: CodigoProps) {
+export function CampoCodigo({ id, etiqueta, valor, onCambio, error, deshabilitado }: Readonly<CodigoProps>) {
   const [foco, setFoco] = useState(false)
   return (
     <div className={`campo codigo${error ? ' campo--error' : ''}`}>
@@ -290,7 +302,7 @@ type CasillaProps = {
   children: ReactNode
 }
 
-export function Casilla({ id, marcada, onCambio, error, children }: CasillaProps) {
+export function Casilla({ id, marcada, onCambio, error, children }: Readonly<CasillaProps>) {
   return (
     <div className={`casilla${error ? ' casilla--error' : ''}`}>
       <input
@@ -320,7 +332,7 @@ export function Casilla({ id, marcada, onCambio, error, children }: CasillaProps
 }
 
 /** Error que no es de un campo (credenciales, conexión, servidor). */
-export function AvisoError({ mensaje, children }: { mensaje: string | null; children?: ReactNode }) {
+export function AvisoError({ mensaje, children }: Readonly<{ mensaje: string | null; children?: ReactNode }>) {
   return (
     <div aria-live="assertive" className="aviso-contenedor">
       {mensaje && (

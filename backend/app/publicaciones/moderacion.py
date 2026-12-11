@@ -22,6 +22,8 @@ from app.publicaciones.modelos import Foto, Publicacion, Reporte
 from app.resenas.modelos import Resena
 from app.ubicacion.modelos import Encuentro
 
+RUTA_PERFIL = "/perfil"
+
 
 def publicacion(db: Session, publicacion_id: str) -> Publicacion:
     p = db.get(Publicacion, publicacion_id)
@@ -103,7 +105,7 @@ def editar(
     claves = _quitar_fotos(db, p, datos.quitar_fotos) if datos.quitar_fotos else []
     auditoria.anotar(db, admin.id, "editar_publicacion", p.id)
     texto = f"El equipo de Akampar hizo cambios en «{p.titulo}» para que cumpla las normas."
-    notificar(db, tareas, p.vendedor_id, "moderacion", "Editamos tu publicación", texto, "/perfil")
+    notificar(db, tareas, p.vendedor_id, "moderacion", "Editamos tu publicación", texto, RUTA_PERFIL)
     db.commit()
     almacenamiento.borrar(claves)
 
@@ -239,7 +241,7 @@ def ocultar(
     auditoria.anotar(db, admin.id, "ocultar_publicacion", p.id)
     if avisar:
         texto = f"Ya nadie ve «{p.titulo}». Motivo: {motivo}"
-        notificar(db, tareas, p.vendedor_id, "moderacion", "Ocultamos tu publicación", texto, "/perfil")
+        notificar(db, tareas, p.vendedor_id, "moderacion", "Ocultamos tu publicación", texto, RUTA_PERFIL)
         vendedor = db.get(Usuario, p.vendedor_id)
         avisos.publicacion_oculta(db, tareas, vendedor.correo, p.titulo, motivo)
 
@@ -254,7 +256,7 @@ def mostrar(db: Session, admin: Usuario, p: Publicacion, tareas: BackgroundTasks
     auditoria.anotar(db, admin.id, "mostrar_publicacion", p.id)
     if sin_revisar:
         texto = f"Quitamos la ocultación de «{p.titulo}»; falta revisarla antes de publicarla."
-        notificar(db, tareas, p.vendedor_id, "moderacion", "Tu publicación está en revisión", texto, "/perfil")
+        notificar(db, tareas, p.vendedor_id, "moderacion", "Tu publicación está en revisión", texto, RUTA_PERFIL)
     else:
         texto = f"«{p.titulo}» vuelve a estar publicada."
         destino = f"/publicacion/{p.id}"
@@ -302,13 +304,20 @@ def _ocultar_comentario(
         notificar(db, tareas, resena.autor_id, "moderacion", "Ocultamos un comentario tuyo", texto)
 
 
+def _afectado(reporte: Reporte, p: Publicacion | None, resena: Resena | None) -> str | None:
+    """A quién recae la sanción: quien publicó, quien escribió la reseña o la persona reportada."""
+    if p:
+        return p.vendedor_id
+    return resena.autor_id if resena else reporte.reportado_id
+
+
 def resolver(db: Session, admin: Usuario, reporte_id: str, datos: esquemas.Resolucion, tareas: BackgroundTasks) -> None:
     """Ocultar resuelve todos los reportes pendientes de la publicación; suspender, además, los de la persona."""
     reporte = _validar(db.get(Reporte, reporte_id), datos)
     marca = {"resuelto_en": ahora(), "resolucion": _RESULTADO[datos.accion], "resuelto_por": admin.id}
     p = db.get(Publicacion, reporte.publicacion_id) if reporte.publicacion_id else None
     resena = db.get(Resena, reporte.resena_id) if reporte.resena_id else None
-    afectado_id = p.vendedor_id if p else resena.autor_id if resena else reporte.reportado_id
+    afectado_id = _afectado(reporte, p, resena)
     alcance = [Reporte.id == reporte.id]
     if resena and datos.accion != "descartar":
         alcance.append(Reporte.resena_id == resena.id)

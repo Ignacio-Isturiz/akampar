@@ -88,6 +88,7 @@
 .auth__contenido {
   width: min(100%, 440px);
   margin-inline: auto;
+  animation: auth-entrar 0.45s ease backwards; /* backwards: sin transform al terminar (no ancla los fixed) */
 }
 
 .auth__logo {
@@ -200,10 +201,6 @@
 
 /* Entrada del contenido en el sentido del cambio: el registro llega desde la derecha, el
    login desde la izquierda y los demás pasos desde abajo. */
-.auth__contenido {
-  animation: auth-entrar 0.45s ease backwards; /* backwards: sin transform al terminar (no ancla los fixed) */
-}
-
 .auth--registro .auth__contenido {
   animation-name: auth-desde-derecha;
 }
@@ -331,6 +328,9 @@
 
   .auth__contenido {
     flex: none;
+    margin-block: auto;
+    padding-bottom: 12px;
+    animation-delay: 0.22s;
   }
 
   .auth__foto,
@@ -424,12 +424,6 @@
   .auth--registro .auth__panel {
     left: 0;
     right: 50%;
-  }
-
-  .auth__contenido {
-    margin-block: auto;
-    padding-bottom: 12px;
-    animation-delay: 0.22s;
   }
 
   .auth__titulo {

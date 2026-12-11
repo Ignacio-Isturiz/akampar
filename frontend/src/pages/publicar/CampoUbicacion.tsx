@@ -17,7 +17,7 @@ type Props = {
 }
 
 /** Dónde está el artículo: obligatorio, porque con él lo encuentran quienes están cerca. */
-export function CampoUbicacion({ valor, precio, error, onCambio }: Props) {
+export function CampoUbicacion({ valor, precio, error, onCambio }: Readonly<Props>) {
   const { usuario } = useSesion()
   const [abierto, setAbierto] = useState(false)
   return (
@@ -51,7 +51,7 @@ export function CampoUbicacion({ valor, precio, error, onCambio }: Props) {
 }
 
 /** Tras cambiar el lugar de una publicación: llevarlo también a las demás. */
-export function OfrecerLugarEnTodas({ lugar }: { lugar: UbicacionExacta }) {
+export function OfrecerLugarEnTodas({ lugar }: Readonly<{ lugar: UbicacionExacta }>) {
   const [estado, setEstado] = useState<'oferta' | 'enviando' | 'hecho'>('oferta')
   const [error, setError] = useState('')
   const mover = () => {
@@ -65,7 +65,7 @@ export function OfrecerLugarEnTodas({ lugar }: { lugar: UbicacionExacta }) {
       },
     )
   }
-  if (estado === 'hecho') return <p role="status">Listo: tus publicaciones quedan en {lugar.barrio ?? lugar.municipio}.</p>
+  if (estado === 'hecho') return <p><output>Listo: tus publicaciones quedan en {lugar.barrio ?? lugar.municipio}.</output></p>
   return (
     <div>
       <button type="button" className="btn btn--contorno" disabled={estado === 'enviando'} onClick={mover}>

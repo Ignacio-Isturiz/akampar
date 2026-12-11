@@ -1,4 +1,4 @@
-export function Paginacion({ pagina, total, onCambio }: { pagina: number; total: number; onCambio: (p: number) => void }) {
+export function Paginacion({ pagina, total, onCambio }: Readonly<{ pagina: number; total: number; onCambio: (p: number) => void }>) {
   if (total <= 1 && pagina === 1) return null
   return (
     <nav className="paginas" aria-label="Páginas">

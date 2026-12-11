@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
 import { formatoPrecio } from '../../data/mock'
 import { useCarga } from '../../hooks/useCarga'
 import { codigoDeQr, codigoEntrega, confirmarEntrega, contenidoQr, tiempoRestante, type Conversacion, type Oferta } from '../../lib/chat'
@@ -11,7 +11,7 @@ import { EscanerWeb } from './EscanerWeb'
 type Props = { chat: Conversacion; acuerdo: Oferta; alCambiar: () => void; alCancelar: () => void }
 
 /** La franja del acuerdo vigente: cuánto queda y cómo confirmar la entrega según quién soy. */
-export function Acuerdo({ chat, acuerdo, alCambiar, alCancelar }: Props) {
+export function Acuerdo({ chat, acuerdo, alCambiar, alCancelar }: Readonly<Props>) {
   const [cancelando, setCancelando] = useState(false)
   return (
     <section className="chat-acuerdo" aria-label="Acuerdo de entrega">
@@ -21,7 +21,7 @@ export function Acuerdo({ chat, acuerdo, alCambiar, alCancelar }: Props) {
       </p>
       {chat.soy === 'vendedor' ? <Entregar chatId={chat.id} /> : <Recibir chatId={chat.id} alConfirmar={alCambiar} />}
       {cancelando ? (
-        <div className="chat-acuerdo__confirmar" role="group" aria-label="Confirmar cancelación">
+        <fieldset className="chat-acuerdo__confirmar" aria-label="Confirmar cancelación">
           <span>¿Cancelar el acuerdo?</span>
           <button type="button" className="burbuja__boton" onClick={alCancelar}>
             Sí, cancelar
@@ -29,7 +29,7 @@ export function Acuerdo({ chat, acuerdo, alCambiar, alCancelar }: Props) {
           <button type="button" className="burbuja__boton" onClick={() => setCancelando(false)}>
             No
           </button>
-        </div>
+        </fieldset>
       ) : (
         <button type="button" className="chat-acuerdo__enlace" onClick={() => setCancelando(true)}>
           Cancelar acuerdo
@@ -40,7 +40,7 @@ export function Acuerdo({ chat, acuerdo, alCambiar, alCancelar }: Props) {
 }
 
 /** Quien vende muestra el código cuando se encuentran. */
-function Entregar({ chatId }: { chatId: string }) {
+function Entregar({ chatId }: Readonly<{ chatId: string }>) {
   const [abierto, setAbierto] = useState(false)
   return (
     <>
@@ -52,7 +52,7 @@ function Entregar({ chatId }: { chatId: string }) {
   )
 }
 
-function HojaCodigo({ chatId, alCerrar }: { chatId: string; alCerrar: () => void }) {
+function HojaCodigo({ chatId, alCerrar }: Readonly<{ chatId: string; alCerrar: () => void }>) {
   const titulo = useId()
   const { datos, fallo, error, reintentar } = useCarga(() => codigoEntrega(chatId), chatId)
   return (
@@ -69,7 +69,7 @@ function HojaCodigo({ chatId, alCerrar }: { chatId: string; alCerrar: () => void
             </p>
           </>
         )}
-        {!datos && !fallo && <p role="status">Generando el código…</p>}
+        {!datos && !fallo && <p><output>Generando el código…</output></p>}
         {fallo && (
           <>
             <p className="chat-hoja__error" role="alert">
@@ -89,7 +89,7 @@ function HojaCodigo({ chatId, alCerrar }: { chatId: string; alCerrar: () => void
 }
 
 /** Quien compra escanea el QR del vendedor, o escribe los 6 números. */
-function Recibir({ chatId, alConfirmar }: { chatId: string; alConfirmar: () => void }) {
+function Recibir({ chatId, alConfirmar }: Readonly<{ chatId: string; alConfirmar: () => void }>) {
   const [escribiendo, setEscribiendo] = useState(false)
   const [codigo, setCodigo] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -110,8 +110,8 @@ function Recibir({ chatId, alConfirmar }: { chatId: string; alConfirmar: () => v
     try {
       await confirmarEntrega(chatId, valor)
       alConfirmar()
-    } catch (fallo) {
-      setError(mensajeDeError(fallo))
+    } catch (error_) {
+      setError(mensajeDeError(error_))
     } finally {
       setOcupado(false)
     }
@@ -144,7 +144,7 @@ function Recibir({ chatId, alConfirmar }: { chatId: string; alConfirmar: () => v
     }
   }
 
-  const alEnviar = (e: FormEvent) => {
+  const alEnviar = (e: SubmitEvent) => {
     e.preventDefault()
     void confirmar(codigo)
   }

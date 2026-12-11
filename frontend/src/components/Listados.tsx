@@ -83,7 +83,7 @@ export function Listados() {
         )}
 
         {bloques.map((bloque, i) => (
-          <div key={i}>
+          <div key={bloque[0].id}>
             {i > 0 && <BannerPromo banner={BANNER_ANCHO} variante="ancho" />}
             <div className="zona__lista">
               {bloque.map((p) => (

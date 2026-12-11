@@ -52,7 +52,9 @@ export const estadoCatalogo = () => estado
 
 export function suscribirCatalogo(aviso: () => void): () => void {
   oyentes.add(aviso)
-  return () => void oyentes.delete(aviso)
+  return () => {
+    oyentes.delete(aviso)
+  }
 }
 
 function publicar(nuevo: EstadoCatalogo) {

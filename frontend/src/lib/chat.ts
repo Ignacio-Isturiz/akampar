@@ -85,7 +85,9 @@ const oyentes = new Set<() => void>()
 /** Algo cambió en mis chats (para el punto de «Mensajes»). Devuelve cómo dejar de escuchar. */
 export function alCambiarChats(oyente: () => void): () => void {
   oyentes.add(oyente)
-  return () => void oyentes.delete(oyente)
+  return () => {
+    oyentes.delete(oyente)
+  }
 }
 
 const avisar = () => oyentes.forEach((oyente) => oyente())

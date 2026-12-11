@@ -12,7 +12,7 @@ const CIFRAS = [
 
 type Props = { arbol: api.Categoria[]; onNueva: () => void; onAbrir: (r: api.Renglon) => void }
 
-export function Cifras({ arbol, onNueva, onAbrir }: Props) {
+export function Cifras({ arbol, onNueva, onAbrir }: Readonly<Props>) {
   const [abierta, setAbierta] = useState<(typeof CIFRAS)[number] | null>(null)
   const total = api.resumen(arbol)
   return (
@@ -49,7 +49,7 @@ export function Cifras({ arbol, onNueva, onAbrir }: Props) {
 
 type RenglonesProps = { renglones: api.Renglon[]; vacio: string; onAbrir: (r: api.Renglon) => void }
 
-function Renglones({ renglones, vacio, onAbrir }: RenglonesProps) {
+function Renglones({ renglones, vacio, onAbrir }: Readonly<RenglonesProps>) {
   if (!renglones.length) return <p className="vacio">{vacio}</p>
   return (
     <>

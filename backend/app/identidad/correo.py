@@ -9,6 +9,7 @@ from email.message import EmailMessage
 from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
 
+from app.core import registro
 from app.core.config import ajustes
 from app.core.errors import ErrorApi
 from app.identidad import limites
@@ -61,12 +62,16 @@ def enviar(destino: str, mensaje: Mensaje) -> None:
     correo.set_content(mensaje.texto)
     try:
         with smtplib.SMTP(cfg.smtp_host, cfg.smtp_puerto, timeout=20) as smtp:
-            smtp.starttls(context=ssl.create_default_context())
+            contexto = ssl.create_default_context()
+            # Explícito: sin certificado válido para ese servidor no se envían credenciales.
+            contexto.check_hostname = True
+            contexto.verify_mode = ssl.CERT_REQUIRED
+            smtp.starttls(context=contexto)
             smtp.login(cfg.smtp_usuario, cfg.smtp_contrasena)
             smtp.send_message(correo)
     except (OSError, smtplib.SMTPException) as error:
         # Sin dirección ni contenido en el registro: son datos personales.
-        log.error("No se pudo enviar un correo: %s", type(error).__name__)
+        registro.fallo(log, "No se pudo enviar un correo: %s", error)
 
 
 def reservar(db: Session) -> None:

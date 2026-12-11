@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { useCuentaAtras } from '../../hooks/useCuentaAtras'
 import { mensajeDeError } from '../../lib/auth'
 import { validarCodigo } from '../../lib/validacion'
@@ -15,7 +15,7 @@ type Props = {
 }
 
 /** Escribir el código de 6 dígitos: se envía solo al completarlo y permite reenviarlo. */
-export function PasoCodigo({ onReenviar, textoBoton, onVerificar }: Props) {
+export function PasoCodigo({ onReenviar, textoBoton, onVerificar }: Readonly<Props>) {
   const formRef = useRef<HTMLFormElement>(null)
   const [codigo, setCodigo] = useState('')
   const [error, setError] = useState<string>()
@@ -28,7 +28,7 @@ export function PasoCodigo({ onReenviar, textoBoton, onVerificar }: Props) {
     if (codigo.length === 6) formRef.current?.requestSubmit()
   }, [codigo])
 
-  const enviar = async (e: FormEvent) => {
+  const enviar = async (e: SubmitEvent) => {
     e.preventDefault()
     if (enviando) return
     const problema = validarCodigo(codigo)

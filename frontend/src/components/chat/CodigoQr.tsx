@@ -1,7 +1,7 @@
 import qrcode from 'qrcode-generator'
 
 /** Un QR dibujado como SVG, nítido a cualquier tamaño. Lleva margen blanco para que la cámara lo lea. */
-export function CodigoQr({ contenido, etiqueta }: { contenido: string; etiqueta: string }) {
+export function CodigoQr({ contenido, etiqueta }: Readonly<{ contenido: string; etiqueta: string }>) {
   const qr = qrcode(0, 'M')
   qr.addData(contenido)
   qr.make()

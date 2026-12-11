@@ -3,7 +3,7 @@ import { useEnvio } from '../hooks/useEnvio'
 import { useModal } from '../hooks/useModal'
 
 /** Logotipo: el mismo de la app (cumbre sobre la «A»). */
-export function Logo({ claro = false }: { claro?: boolean }) {
+export function Logo({ claro = false }: Readonly<{ claro?: boolean }>) {
   return (
     <span className={claro ? 'logo logo--claro' : 'logo'}>
       <svg className="logo__cumbre" viewBox="0 0 40 16" aria-hidden focusable={false}>
@@ -34,7 +34,7 @@ type DialogoProps = {
 }
 
 /** Ventana con formulario sobre `<dialog>`: foco atrapado y Escape sin código propio. */
-export function Dialogo({ titulo, accion, peligro, onCerrar, onGuardar, children }: DialogoProps) {
+export function Dialogo({ titulo, accion, peligro, onCerrar, onGuardar, children }: Readonly<DialogoProps>) {
   const ref = useModal()
   const id = useId()
   const { ocupado, error, enviar } = useEnvio(async () => {
@@ -61,7 +61,7 @@ export function Dialogo({ titulo, accion, peligro, onCerrar, onGuardar, children
 }
 
 /** Ventana solo para consultar: sin formulario. */
-export function Consulta({ titulo, onCerrar, children }: Pick<DialogoProps, 'titulo' | 'onCerrar' | 'children'>) {
+export function Consulta({ titulo, onCerrar, children }: Readonly<Pick<DialogoProps, 'titulo' | 'onCerrar' | 'children'>>) {
   const ref = useModal()
   const id = useId()
   return (

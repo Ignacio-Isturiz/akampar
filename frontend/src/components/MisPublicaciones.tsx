@@ -29,7 +29,7 @@ const SANCIONES = {
 const sancionDe = (p: Mia) => (p.situacion === 'oculta' || p.situacion === 'rechazada' ? SANCIONES[p.situacion] : null)
 
 /** Mis publicaciones con sus acciones: editar, pausar, reactivar, marcar vendida y eliminar. */
-export function MisPublicaciones({ filas, alCambiar }: { filas: Mia[]; alCambiar: () => void }) {
+export function MisPublicaciones({ filas, alCambiar }: Readonly<{ filas: Mia[]; alCambiar: () => void }>) {
   const [ocupada, setOcupada] = useState<string | null>(null)
   const [confirmar, setConfirmar] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -43,8 +43,8 @@ export function MisPublicaciones({ filas, alCambiar }: { filas: Mia[]; alCambiar
       await accion()
       setConfirmar(null)
       alCambiar()
-    } catch (fallo) {
-      setError(mensajeDeError(fallo))
+    } catch (error_) {
+      setError(mensajeDeError(error_))
     } finally {
       setOcupada(null)
     }
@@ -94,14 +94,14 @@ export function MisPublicaciones({ filas, alCambiar }: { filas: Mia[]; alCambiar
                 <Gestion p={p} ocupada={ocupada === p.id} ejecutar={ejecutar} />
               )}
             {confirmar === p.id ? (
-              <div className="perfil__gestion" role="group" aria-label="Confirmar eliminación">
+              <fieldset className="perfil__gestion" aria-label="Confirmar eliminación">
                 <button type="button" className="btn btn--fogata" disabled={ocupada === p.id} onClick={() => void ejecutar(p.id, () => eliminarPublicacion(p.id))}>
                   Sí, eliminar
                 </button>
                 <button type="button" className="btn btn--contorno" onClick={() => setConfirmar(null)}>
                   Cancelar
                 </button>
-              </div>
+              </fieldset>
             ) : (
               <button type="button" className="perfil__eliminar" onClick={() => setConfirmar(p.id)}>
                 Eliminar publicación
@@ -126,7 +126,7 @@ export function MisPublicaciones({ filas, alCambiar }: { filas: Mia[]; alCambiar
 type PropsGestion = { p: Mia; ocupada: boolean; ejecutar: (id: string, accion: () => Promise<void>) => Promise<void> }
 
 /** En revisión solo se puede editar; pausar o vender es para lo ya aprobado. */
-function Gestion({ p, ocupada, ejecutar }: PropsGestion) {
+function Gestion({ p, ocupada, ejecutar }: Readonly<PropsGestion>) {
   const cambiar = (situacion: 'activa' | 'pausada' | 'vendida') => void ejecutar(p.id, () => cambiarSituacion(p.id, situacion))
   return (
     <div className="perfil__gestion">

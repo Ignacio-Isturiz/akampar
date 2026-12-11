@@ -47,7 +47,7 @@ const aNumero = (s: string) => {
   return s.trim() && Number.isFinite(n) ? n : null
 }
 
-function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
+function Grupo({ titulo, children }: Readonly<{ titulo: string; children: ReactNode }>) {
   return (
     <fieldset className="filtro">
       <legend className="filtro__titulo">{titulo}</legend>
@@ -61,7 +61,7 @@ const Cantidad = ({ n }: { n?: number }) => (n === undefined ? null : <span clas
 type ListaProps = { opciones: OpcionFaceta[]; marcadas: string[]; onCambio: (v: string) => void }
 
 /** Casillas de una sola elección (categoría) con cuántas publicaciones hay en cada una. */
-function Casillas({ opciones, marcadas, onCambio }: ListaProps) {
+function Casillas({ opciones, marcadas, onCambio }: Readonly<ListaProps>) {
   return (
     <ul className="filtro__lista">
       {opciones.map((o) => (
@@ -78,7 +78,7 @@ function Casillas({ opciones, marcadas, onCambio }: ListaProps) {
 }
 
 /** Fichas de varias elecciones. Las listas largas muestran las más comunes y «Ver todas». */
-function Fichas({ opciones, marcadas, onCambio }: ListaProps) {
+function Fichas({ opciones, marcadas, onCambio }: Readonly<ListaProps>) {
   const [todas, setTodas] = useState(false)
   const visibles = todas ? opciones : opciones.filter((o, i) => i < VISIBLES || marcadas.includes(o.valor))
   return (
@@ -100,7 +100,7 @@ function Fichas({ opciones, marcadas, onCambio }: ListaProps) {
   )
 }
 
-function Colores({ opciones, marcadas, onCambio }: ListaProps) {
+function Colores({ opciones, marcadas, onCambio }: Readonly<ListaProps>) {
   return (
     <div className="filtro__colores">
       {opciones.map((o) => {
@@ -126,7 +126,7 @@ function Colores({ opciones, marcadas, onCambio }: ListaProps) {
   )
 }
 
-function Interruptor({ texto, activo, onCambio }: { texto: string; activo: boolean; onCambio: (v: boolean) => void }) {
+function Interruptor({ texto, activo, onCambio }: Readonly<{ texto: string; activo: boolean; onCambio: (v: boolean) => void }>) {
   return (
     <label className="interruptor">
       <span>{texto}</span>
@@ -136,7 +136,7 @@ function Interruptor({ texto, activo, onCambio }: { texto: string; activo: boole
   )
 }
 
-function ErrorCarga({ onReintentar }: { onReintentar: () => void }) {
+function ErrorCarga({ onReintentar }: Readonly<{ onReintentar: () => void }>) {
   return (
     <div className="buscar__vacio" role="alert">
       <h2>No pudimos cargar los resultados</h2>
@@ -149,7 +149,7 @@ function ErrorCarga({ onReintentar }: { onReintentar: () => void }) {
 }
 
 /** Sin zona no se muestra nada: lo publicado se ve por cercanía. */
-function NadaQueVer({ desde, filtrado, onLimpiar }: { desde: EstadoZona; filtrado: boolean; onLimpiar: () => void }) {
+function NadaQueVer({ desde, filtrado, onLimpiar }: Readonly<{ desde: EstadoZona; filtrado: boolean; onLimpiar: () => void }>) {
   if (desde.zona) return <SinResultados filtrado={filtrado} onLimpiar={onLimpiar} />
   return (
     <div className="buscar__vacio">
@@ -160,7 +160,7 @@ function NadaQueVer({ desde, filtrado, onLimpiar }: { desde: EstadoZona; filtrad
   )
 }
 
-function SinResultados({ filtrado, onLimpiar }: { filtrado: boolean; onLimpiar: () => void }) {
+function SinResultados({ filtrado, onLimpiar }: Readonly<{ filtrado: boolean; onLimpiar: () => void }>) {
   return (
     <div className="buscar__vacio">
       <span aria-hidden>
@@ -184,7 +184,7 @@ function SinResultados({ filtrado, onLimpiar }: { filtrado: boolean; onLimpiar: 
   )
 }
 
-function Paginacion({ pagina, total, onIr }: { pagina: number; total: number; onIr: (n: number) => void }) {
+function Paginacion({ pagina, total, onIr }: Readonly<{ pagina: number; total: number; onIr: (n: number) => void }>) {
   if (total <= 1) return null
   return (
     <nav className="paginacion buscar__paginacion" aria-label="Páginas de resultados">
@@ -229,7 +229,7 @@ interface PropsPanel {
   onLimpiar: () => void
 }
 
-function FiltrosDeFicha({ filtros: f, facetas, cambiar }: Pick<PropsPanel, 'filtros' | 'facetas' | 'cambiar'>) {
+function FiltrosDeFicha({ filtros: f, facetas, cambiar }: Readonly<Pick<PropsPanel, 'filtros' | 'facetas' | 'cambiar'>>) {
   return (
     <>
       {facetas?.atributos.map((a) => {
@@ -249,7 +249,7 @@ function FiltrosDeFicha({ filtros: f, facetas, cambiar }: Pick<PropsPanel, 'filt
   )
 }
 
-function PanelFiltros({ abierto, onCerrar, filtros: f, facetas, categorias, activos, cantidad, cambiar, onLimpiar }: PropsPanel) {
+function PanelFiltros({ abierto, onCerrar, filtros: f, facetas, categorias, activos, cantidad, cambiar, onLimpiar }: Readonly<PropsPanel>) {
   return (
     <aside className={abierto ? 'buscar__filtros buscar__filtros--abierto' : 'buscar__filtros'} aria-label="Filtros">
       <div className="buscar__filtros-cabeza">
@@ -291,12 +291,12 @@ function PanelFiltros({ abierto, onCerrar, filtros: f, facetas, categorias, acti
         <div className="filtro__precio">
           <label>
             <span className="sr-only">Precio mínimo</span>
-            <input type="text" inputMode="numeric" placeholder="Mín" value={f.min === null ? '' : f.min} onChange={(e) => cambiar({ min: aNumero(e.target.value) })} />
+            <input type="text" inputMode="numeric" placeholder="Mín" value={f.min ?? ''} onChange={(e) => cambiar({ min: aNumero(e.target.value) })} />
           </label>
           <span aria-hidden>–</span>
           <label>
             <span className="sr-only">Precio máximo</span>
-            <input type="text" inputMode="numeric" placeholder="Máx" value={f.max === null ? '' : f.max} onChange={(e) => cambiar({ max: aNumero(e.target.value) })} />
+            <input type="text" inputMode="numeric" placeholder="Máx" value={f.max ?? ''} onChange={(e) => cambiar({ max: aNumero(e.target.value) })} />
           </label>
         </div>
       </Grupo>
@@ -365,7 +365,7 @@ interface PropsCabeza {
   onAbrir: () => void
 }
 
-function CabezaResultados({ titulo, texto, q, activos, orden, onOrden, onAbrir }: PropsCabeza) {
+function CabezaResultados({ titulo, texto, q, activos, orden, onOrden, onAbrir }: Readonly<PropsCabeza>) {
   const idOrden = useId()
   return (
     <header className="buscar__cabeza">
@@ -392,18 +392,20 @@ function CabezaResultados({ titulo, texto, q, activos, orden, onOrden, onAbrir }
   )
 }
 
-function Correccion({ escrito, corregido, onUsar }: { escrito: string; corregido: string; onUsar: () => void }) {
+function Correccion({ escrito, corregido, onUsar }: Readonly<{ escrito: string; corregido: string; onUsar: () => void }>) {
   return (
-    <p className="buscar__correccion" role="status">
-      No encontramos «{escrito}». Te mostramos resultados de <b>«{corregido}»</b>.{' '}
-      <button type="button" className="buscar__enlace" onClick={onUsar}>
-        Buscar «{corregido}»
-      </button>
+    <p className="buscar__correccion">
+      <output>
+        No encontramos «{escrito}». Te mostramos resultados de <b>«{corregido}»</b>.{' '}
+        <button type="button" className="buscar__enlace" onClick={onUsar}>
+          Buscar «{corregido}»
+        </button>
+      </output>
     </p>
   )
 }
 
-function FiltrosActivos({ filtros, nombres, cambiar }: { filtros: Opciones; nombres: (grupo: string, valor: string) => string; cambiar: (f: Opciones) => void }) {
+function FiltrosActivos({ filtros, nombres, cambiar }: Readonly<{ filtros: Opciones; nombres: (grupo: string, valor: string) => string; cambiar: (f: Opciones) => void }>) {
   const fichas = fichasActivas(filtros, nombres)
   if (!fichas.length) return null
   return (
@@ -419,7 +421,10 @@ function FiltrosActivos({ filtros, nombres, cambiar }: { filtros: Opciones; nomb
   )
 }
 
-const etiquetaDe = (a: Tarjeta) => (a.reservada ? 'Reservado' : a.negociable ? 'Negociable' : undefined)
+function etiquetaDe(a: Tarjeta) {
+  if (a.reservada) return 'Reservado'
+  return a.negociable ? 'Negociable' : undefined
+}
 
 function textoDeCantidad(cargando: boolean, cantidad: number, { zona }: EstadoZona) {
   if (cargando) return 'Buscando…'

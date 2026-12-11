@@ -64,7 +64,7 @@ export function Registro() {
       contrasena: v.contrasena,
       aceptaTerminos: new Date().toISOString(),
     })
-    navigate('/verificar-correo', { state: { correo: v.correo.trim(), registroId, volver: destino } })
+    void navigate('/verificar-correo', { state: { correo: v.correo.trim(), registroId, volver: destino } })
   })
 
   return (

@@ -41,7 +41,7 @@ export function HowItWorks() {
           Simple de principio a fin
         </h2>
 
-        <div className="pestanas" role="tablist" aria-label="Elige qué quieres hacer" onKeyDown={onKeyDown}>
+        <div className="pestanas" role="tablist" tabIndex={-1} aria-label="Elige qué quieres hacer" onKeyDown={onKeyDown}>
           {MODOS.map((m, i) => (
             <button
               key={m.id}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Aviso, Logo } from '../components/Base'
 import { Paisaje } from '../components/Iconos'
 import { useEnvio } from '../hooks/useEnvio'
@@ -6,7 +6,7 @@ import { iniciarIngreso, verificarCodigo, type Administrador } from '../lib/api'
 
 type Props = { onEntrar: (quien: Administrador) => void }
 
-export function Ingresar({ onEntrar }: Props) {
+export function Ingresar({ onEntrar }: Readonly<Props>) {
   const [desafio, setDesafio] = useState('')
   const [correo, setCorreo] = useState('')
 
@@ -29,7 +29,7 @@ export function Ingresar({ onEntrar }: Props) {
 
 type ClaveProps = { correo: string; onCorreo: (v: string) => void; onDesafio: (id: string) => void }
 
-function PasoClave({ correo, onCorreo, onDesafio }: ClaveProps) {
+function PasoClave({ correo, onCorreo, onDesafio }: Readonly<ClaveProps>) {
   const [contrasena, setContrasena] = useState('')
   const { ocupado, error, enviar } = useEnvio(async () => onDesafio(await iniciarIngreso(correo.trim(), contrasena)))
   return (
@@ -37,11 +37,11 @@ function PasoClave({ correo, onCorreo, onDesafio }: ClaveProps) {
       <h1>Ingresa al panel</h1>
       <p className="nota">Acceso exclusivo para el equipo de Akampar.</p>
       <label className="campo">
-        Correo
+        Correo{' '}
         <input type="email" autoComplete="username" required value={correo} onChange={(e) => onCorreo(e.target.value)} />
       </label>
       <label className="campo">
-        Contraseña
+        Contraseña{' '}
         <input
           type="password"
           autoComplete="current-password"
@@ -62,6 +62,10 @@ type CodigoProps = Props & { correo: string; desafio: string; onVolver: () => vo
 
 function PasoCodigo({ correo, desafio, onEntrar, onVolver }: CodigoProps) {
   const [codigo, setCodigo] = useState('')
+  const campo = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    campo.current?.focus()
+  }, [])
   const { ocupado, error, enviar } = useEnvio(async () => onEntrar(await verificarCodigo(desafio, codigo)))
   return (
     <form onSubmit={enviar}>
@@ -70,7 +74,7 @@ function PasoCodigo({ correo, desafio, onEntrar, onVolver }: CodigoProps) {
         Enviamos un código de 6 dígitos a <strong>{correo}</strong>. Vence en 10 minutos.
       </p>
       <label className="campo">
-        Código
+        Código{' '}
         <input
           className="campo__codigo"
           inputMode="numeric"
@@ -78,7 +82,7 @@ function PasoCodigo({ correo, desafio, onEntrar, onVolver }: CodigoProps) {
           pattern="[0-9]{6}"
           maxLength={6}
           required
-          autoFocus
+          ref={campo}
           value={codigo}
           onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))}
         />

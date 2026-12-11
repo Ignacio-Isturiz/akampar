@@ -95,7 +95,7 @@ export function Categorias() {
 
 type VentanaProps = { edicion: Edicion; onGuardar: (p: Promise<api.Categoria[]>) => Promise<void>; onCerrar: () => void }
 
-function Ventana({ edicion, ...comunes }: VentanaProps) {
+function Ventana({ edicion, ...comunes }: Readonly<VentanaProps>) {
   switch (edicion.que) {
     case 'categoria':
       return <DialogoCategoria actual={edicion.actual} padre={edicion.padre} {...comunes} />

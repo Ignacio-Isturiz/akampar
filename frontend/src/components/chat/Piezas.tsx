@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Link } from 'react-router'
 import { formatoPrecio } from '../../data/mock'
 import { MAX_MENSAJE, type ProductoChat, type SituacionProducto } from '../../lib/chat'
@@ -8,7 +8,7 @@ import { Imagen } from '../Imagen'
 /** Para que, al enviar la oferta, se vuelva al chat en vez de apilarlo dos veces en el historial. */
 const DESDE_CHAT = { desdeChat: true }
 
-export function AvatarChat({ foto, className = '' }: { foto: string | null; className?: string }) {
+export function AvatarChat({ foto, className = '' }: Readonly<{ foto: string | null; className?: string }>) {
   return (
     <span className={`chat-avatar ${className}`}>
       {foto ? <Imagen src={foto} alt="" width={56} height={56} /> : <IconUser />}
@@ -23,7 +23,7 @@ const SITUACION: Record<SituacionProducto, string> = {
   no_disponible: 'No disponible',
 }
 
-function Ficha({ producto }: { producto: ProductoChat }) {
+function Ficha({ producto }: Readonly<{ producto: ProductoChat }>) {
   return (
     <>
       <span className="chat__producto-foto producto__foto--verde" aria-hidden>
@@ -39,7 +39,7 @@ function Ficha({ producto }: { producto: ProductoChat }) {
 }
 
 /** El artículo del que se habla, sobre la conversación (móvil y pantallas medianas). */
-export function ProductoArriba({ producto }: { producto: ProductoChat }) {
+export function ProductoArriba({ producto }: Readonly<{ producto: ProductoChat }>) {
   if (!producto.id) {
     return (
       <div className="chat__producto">
@@ -55,7 +55,7 @@ export function ProductoArriba({ producto }: { producto: ProductoChat }) {
 }
 
 /** La columna del artículo en pantallas anchas. */
-export function ProductoAlLado({ producto, puedeOfertar }: { producto: ProductoChat; puedeOfertar: boolean }) {
+export function ProductoAlLado({ producto, puedeOfertar }: Readonly<{ producto: ProductoChat; puedeOfertar: boolean }>) {
   return (
     <aside className="chat__aside" aria-label="Producto de la conversación">
       <div className="chat__aside-foto producto__foto--verde" aria-hidden>
@@ -88,7 +88,7 @@ type PropsCompositor = {
   ofertarEn?: string | null
 }
 
-export function Compositor({ alEnviar, ofertarEn }: PropsCompositor) {
+export function Compositor({ alEnviar, ofertarEn }: Readonly<PropsCompositor>) {
   const [texto, setTexto] = useState('')
   const [enviando, setEnviando] = useState(false)
 
@@ -101,7 +101,7 @@ export function Compositor({ alEnviar, ofertarEn }: PropsCompositor) {
     return salio
   }
 
-  const alMandar = async (e: FormEvent) => {
+  const alMandar = async (e: SubmitEvent) => {
     e.preventDefault()
     const enviado = texto
     // Lo escrito mientras se enviaba se conserva.

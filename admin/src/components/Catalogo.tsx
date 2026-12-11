@@ -36,7 +36,7 @@ function Asa({ nombre, apagada, ...eventos }: AsaProps) {
 
 type BotonesProps = { nombre: string; onEditar: () => void; onEliminar: () => void }
 
-function Botones({ nombre, onEditar, onEliminar }: BotonesProps) {
+function Botones({ nombre, onEditar, onEliminar }: Readonly<BotonesProps>) {
   return (
     <span className="botones">
       <button type="button" className="redondo" aria-label={`Editar ${nombre}`} title="Editar" onClick={onEditar}>
@@ -56,7 +56,7 @@ function Botones({ nombre, onEditar, onEliminar }: BotonesProps) {
 }
 
 /** La etiqueta es el interruptor: un toque activa o desactiva. */
-function Estado({ categoria, aplicar }: { categoria: api.Subcategoria; aplicar: Acciones['aplicar'] }) {
+function Estado({ categoria, aplicar }: Readonly<{ categoria: api.Subcategoria; aplicar: Acciones['aplicar'] }>) {
   const [ocupado, setOcupado] = useState(false)
   const alternar = async () => {
     setOcupado(true)
@@ -87,7 +87,7 @@ type IndiceProps = {
   aplicar: Acciones['aplicar']
 }
 
-export function Indice({ arbol, elegida, onElegir, aplicar }: IndiceProps) {
+export function Indice({ arbol, elegida, onElegir, aplicar }: Readonly<IndiceProps>) {
   const [texto, setTexto] = useState('')
   const orden = useArrastre(arbol, (c, posicion) => aplicar(api.editarCategoria(c, { orden: posicion })))
   const resultados = api.filtrar(orden.visibles, texto)
@@ -164,7 +164,7 @@ export function Ficha({ categoria, abierta, onEditar, aplicar }: FichaProps) {
   )
 }
 
-function Agregar({ texto, onClick }: { texto: string; onClick: () => void }) {
+function Agregar({ texto, onClick }: Readonly<{ texto: string; onClick: () => void }>) {
   return (
     <button type="button" className="agregar" onClick={onClick}>
       <IconoMas /> {texto}

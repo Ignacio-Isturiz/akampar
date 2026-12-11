@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-function Icono({ children }: { children: ReactNode }) {
+function Icono({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <svg
       className="icono"

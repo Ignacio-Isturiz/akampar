@@ -34,7 +34,7 @@ const TITULOS: Record<Encuentro['estado'], string> = {
 const CONSEJO = 'No compartas tu dirección. Acuerden un lugar público.'
 
 /** El lugar y la hora para entregar en persona. La app nunca comparte dónde está el artículo. */
-export function PuntoEncuentro({ chatId, nombre, huella, alCambiar }: Props) {
+export function PuntoEncuentro({ chatId, nombre, huella, alCambiar }: Readonly<Props>) {
   const [estado, setEstado] = useState<EstadoEncuentro | null>(null)
   const [version, setVersion] = useState(0)
   const [proponiendo, setProponiendo] = useState(false)
@@ -129,7 +129,7 @@ function puntoDe(encuentro: Encuentro | null) {
   return vivo && encuentro.lat !== null && encuentro.lon !== null ? { lat: encuentro.lat, lon: encuentro.lon } : null
 }
 
-function Dato({ encuentro, nombre }: { encuentro: Encuentro; nombre: string }) {
+function Dato({ encuentro, nombre }: Readonly<{ encuentro: Encuentro; nombre: string }>) {
   return (
     <span className="encuentro__dato">
       <IconPin />
@@ -160,7 +160,7 @@ const textoProponer = (encuentro: Encuentro | null) => {
   return encuentro?.estado === 'aceptado' ? 'Cambiar' : 'Proponer otro'
 }
 
-function Acciones({ estado, nombre, ocupado, alAceptar, alProponer, alCopiar }: PropsAcciones) {
+function Acciones({ estado, nombre, ocupado, alAceptar, alProponer, alCopiar }: Readonly<PropsAcciones>) {
   const { encuentro, puedeProponer } = estado
   const punto = puntoDe(encuentro)
   return (
@@ -206,7 +206,7 @@ type PropsPropuesta = {
   alProponer: (datos: { lat: number; lon: number; nombre: string; cuando: string }) => void
 }
 
-function Propuesta({ estado, ocupado, error, alCerrar, alProponer }: PropsPropuesta) {
+function Propuesta({ estado, ocupado, error, alCerrar, alProponer }: Readonly<PropsPropuesta>) {
   const [cuando, setCuando] = useState(() => paraCampoFecha(horaSugerida(estado.limite)))
   const [desde] = useState(() => paraCampoFecha(new Date()))
   const enviar = ({ lat, lon, nombre }: Marcado) => alProponer({ lat, lon, nombre, cuando: new Date(cuando).toISOString() })

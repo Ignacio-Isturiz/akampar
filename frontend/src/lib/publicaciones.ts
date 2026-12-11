@@ -252,14 +252,18 @@ async function claves(fotos: { archivo?: File; clave?: string }[], alAvanzar: Av
   const subidasAhora = new Map<File, string>()
   let hechas = 0
   alAvanzar(0, nuevas.length)
-  for (let i = 0; i < nuevas.length; i += 3) {
+  // De tres en tres: cada tanda espera a la anterior.
+  const subirDesde = async (i: number): Promise<void> => {
+    if (i >= nuevas.length) return
     await Promise.all(
       nuevas.slice(i, i + 3).map(async ({ archivo }) => {
         subidasAhora.set(archivo as File, await subirFoto(archivo as File))
         alAvanzar(++hechas, nuevas.length)
       }),
     )
+    await subirDesde(i + 3)
   }
+  await subirDesde(0)
   return fotos.map((f) => f.clave ?? subidasAhora.get(f.archivo as File) ?? '')
 }
 
@@ -367,8 +371,10 @@ export const cambiarSituacion = (id: string, situacion: 'activa' | 'pausada' | '
 
 export const eliminarPublicacion = (id: string) => apiConSesion<void>(rutaMia(id), { method: 'DELETE' })
 
-export const miActividad = (pagina = 1) =>
-  apiConSesion<PaginaActividad>(`/api/v1/cuenta/actividad${pagina > 1 ? `?pagina=${pagina}` : ''}`)
+export const miActividad = (pagina = 1) => {
+  const consulta = pagina > 1 ? `?pagina=${pagina}` : ''
+  return apiConSesion<PaginaActividad>(`/api/v1/cuenta/actividad${consulta}`)
+}
 
 export type MotivoReporte = 'fraude' | 'prohibido' | 'falsificado' | 'enganoso' | 'ubicacion' | 'ofensivo' | 'spam' | 'otro'
 
