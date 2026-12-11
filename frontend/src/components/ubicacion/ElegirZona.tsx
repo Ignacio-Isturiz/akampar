@@ -1,3 +1,4 @@
+import { Animado } from '../Animado'
 import { useId, useState, type SubmitEvent } from 'react'
 import { enColombia, lugaresConocidos, type LugarConocido } from '../../data/lugares'
 import { comoActivarUbicacion, type Motivo } from '../../lib/posicion'
@@ -120,7 +121,7 @@ export function ElegirZona({ alCerrar }: Readonly<Props>) {
 
         <p className="elegir-zona__aviso">
           <output>
-            {buscando ? 'Buscando…' : aviso}
+            <Animado>{buscando ? 'Buscando…' : aviso}</Animado>
           </output>
         </p>
 

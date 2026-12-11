@@ -320,3 +320,25 @@ describe('editar una publicación', () => {
     expect(pub.ACCIONES.editar).toBe('Editaste')
   })
 })
+
+describe('exitoDe', () => {
+  it('cuenta si quedó en revisión, publicada o en pausa', () => {
+    expect(pub.exitoDe({ titulo: 'Bici' }, false).encabezado).toBe('¡Recibimos tu artículo!')
+    expect(pub.exitoDe({ titulo: 'Bici', situacion: 'revision' }, true).encabezado).toBe('Cambios en revisión')
+    expect(pub.exitoDe({ titulo: 'Bici', situacion: 'activa' }, true).texto).toContain('versión nueva')
+    expect(pub.exitoDe({ titulo: 'Bici', situacion: 'pausada' }, true).texto).toContain('en pausa')
+  })
+})
+
+describe('volverTrasEditar', () => {
+  it('vuelve a la pantalla de antes de entrar a editar', () => {
+    expect(pub.volverTrasEditar({ indice: 2, desdeDetalle: false }, 5, 'revision')).toBe(-4)
+    expect(pub.volverTrasEditar({ indice: 1, desdeDetalle: true }, 1, 'activa')).toBe(-1)
+  })
+
+  it('sin historial, o si la ficha ya no se ve, va a Mi perfil', () => {
+    expect(pub.volverTrasEditar({ indice: 0, desdeDetalle: false }, 3, 'activa')).toBe('/perfil')
+    expect(pub.volverTrasEditar({ desdeDetalle: false }, undefined)).toBe('/perfil')
+    expect(pub.volverTrasEditar({ indice: 2, desdeDetalle: true }, 3, 'revision')).toBe('/perfil')
+  })
+})

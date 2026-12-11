@@ -434,6 +434,42 @@
   font-weight: 700;
 }
 
+/* Cinco destinos en teléfonos angostos: todo un poco más justo, sin bajar de 44px de toque. */
+@media (max-width: 400px) {
+  .barra-inferior {
+    gap: 4px;
+    width: calc(100% - 12px);
+  }
+
+  .barra-inferior__pildora {
+    padding-inline: 3px;
+  }
+
+  .barra-inferior__item {
+    justify-content: center;
+    min-width: 44px;
+  }
+
+  .barra-inferior__icono {
+    width: 34px;
+    height: 34px;
+  }
+
+  .barra-inferior__item.active {
+    gap: 4px;
+    padding: 0 8px 0 3px;
+  }
+
+  .barra-inferior__item.active .barra-inferior__texto {
+    font-size: 13px;
+  }
+
+  .barra-inferior .barra-inferior__mas {
+    width: 48px;
+    height: 48px;
+  }
+}
+
 /* «+» publicar: botón redondo propio, fuera de la píldora */
 .barra-inferior__mas {
   flex: none;
@@ -2535,5 +2571,51 @@
   .reportar-modal,
   .reportar-modal__hoja {
     animation: none;
+  }
+}
+
+/* Vidrio líquido: deja ver lo de atrás, con brillo arriba y un borde que parece curvo. */
+.barra-inferior .barra-inferior__pildora {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.34));
+  -webkit-backdrop-filter: blur(14px) saturate(1.9);
+  backdrop-filter: blur(14px) saturate(1.9);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  box-shadow:
+    0 12px 32px -8px rgb(20 32 26 / 0.35),
+    0 0 0 0.5px rgb(20 32 26 / 0.12),
+    inset 0 1.5px 1px rgb(255 255 255 / 0.95),
+    inset 0 -8px 14px -10px rgb(255 255 255 / 0.9),
+    inset 0 -1px 1px rgb(20 32 26 / 0.08);
+}
+
+.barra-inferior .barra-inferior__item.active {
+  background: rgb(255 255 255 / 0.55);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.95),
+    inset 0 -1px 2px rgb(31 92 58 / 0.16),
+    0 2px 8px -2px rgb(20 32 26 / 0.18);
+}
+
+.barra-inferior .barra-inferior__mas {
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 55%),
+    rgb(214 79 18 / 0.78);
+  -webkit-backdrop-filter: blur(12px) saturate(1.8);
+  backdrop-filter: blur(12px) saturate(1.8);
+  border: 1px solid rgb(255 255 255 / 0.55);
+  box-shadow:
+    0 12px 26px -8px rgb(194 65 12 / 0.65),
+    inset 0 1.5px 1px rgb(255 255 255 / 0.7),
+    inset 0 -6px 12px -6px rgb(122 36 4 / 0.55);
+}
+
+/* Quien pide menos transparencia ve la barra sólida. */
+@media (prefers-reduced-transparency: reduce) {
+  .barra-inferior .barra-inferior__pildora {
+    background: var(--blanco);
+  }
+
+  .barra-inferior .barra-inferior__mas {
+    background: var(--fogata);
   }
 }

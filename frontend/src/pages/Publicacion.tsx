@@ -1,3 +1,4 @@
+import { Falla } from '../components/Falla'
 import { Link, useParams } from 'react-router'
 import { AccionesComprador, AccionesPropietario } from '../components/AccionesDetalle'
 import { BotonFavorito } from '../components/BotonFavorito'
@@ -15,7 +16,7 @@ import { ApiError } from '../lib/api'
 import { detallePublicacion, type Detalle } from '../lib/publicaciones'
 import { useSesion } from '../lib/sesion'
 import { formatoEstrellas } from '../lib/resenas'
-import { NoEncontrada } from './Pendiente'
+import { NoDisponible } from './Pendiente'
 
 
 /** Detalle del producto: las fotos reales que subió el vendedor, ficha y descripción. */
@@ -26,15 +27,11 @@ export function Publicacion() {
   useDocumentTitle(d ? `${d.titulo} · Akampar` : 'Publicación · Akampar')
 
   if (cargando) return <EsqueletoPagina />
-  if (fallo && error instanceof ApiError && error.status === 404) return <NoEncontrada />
+  if (fallo && error instanceof ApiError && error.status === 404) return <NoDisponible />
   if (fallo || !d) {
     return (
-      <section className="contenedor listado-aviso" role="alert">
-        <h1>No pudimos cargar la publicación</h1>
-        <p>Revisa tu conexión e inténtalo de nuevo.</p>
-        <button type="button" className="btn" onClick={reintentar}>
-          Reintentar
-        </button>
+      <section className="contenedor">
+        <Falla titulo="No pudimos cargar la publicación" nivel="h1" error={error} onReintentar={reintentar} />
       </section>
     )
   }

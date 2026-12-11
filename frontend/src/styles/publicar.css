@@ -678,41 +678,6 @@
 }
 
 /* ---------- Publicado ---------- */
-.publicar__exito {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  max-width: 440px;
-  margin: 0 auto;
-  padding: calc(40px + env(safe-area-inset-top)) 0 calc(24px + env(safe-area-inset-bottom));
-  text-align: center;
-}
-
-.publicar__exito > svg {
-  width: 72px;
-  height: 72px;
-  color: var(--bosque-claro);
-}
-
-.publicar__exito h1 {
-  margin: 0;
-  font-size: 26px;
-}
-
-.publicar__exito p {
-  margin: 0 0 8px;
-  color: var(--liquen);
-  line-height: 1.5;
-}
-
-.publicar__exito .btn {
-  width: 100%;
-  min-height: 52px;
-}
-
 /* ---------- Móvil: la vista previa lleva su propio botón abajo ---------- */
 @media (max-width: 899px) {
   .publicar__cabeza {
@@ -998,4 +963,20 @@
   font: inherit;
   font-weight: 700;
   color: var(--liquen);
+}
+
+.publicar__en-todas {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.publicar__en-todas input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--bosque);
 }

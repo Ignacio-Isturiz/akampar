@@ -1,3 +1,6 @@
+import { Estado } from '../components/Estado'
+import { Falla } from '../components/Falla'
+import { Animado } from '../components/Animado'
 import { useSyncExternalStore } from 'react'
 import { Link, useParams } from 'react-router'
 import { ChatNuevo } from '../components/chat/ChatNuevo'
@@ -48,18 +51,19 @@ type PropsLista = { chats: ResumenChat[] | null; activa?: string; fallo: boolean
 
 function Lista({ chats, activa, fallo, reintentar }: Readonly<PropsLista>) {
   if (!chats) {
-    if (!fallo) return <p><output>Cargando…</output></p>
+    if (!fallo) return <p><output><Animado>Cargando…</Animado></output></p>
     return (
-      <div role="alert">
-        <p>No pudimos cargar tus mensajes.</p>
-        <button type="button" className="btn" onClick={() => void reintentar()}>
-          Reintentar
-        </button>
-      </div>
+      <Falla compacto titulo="No pudimos cargar tus mensajes" onReintentar={reintentar} />
     )
   }
   if (!chats.length) {
-    return <p className="chat__vacio">Todavía no tienes mensajes. Escribe desde una publicación que te guste.</p>
+    return (
+      <Estado compacto foto="radio" titulo="Todavía no tienes mensajes" texto="Escribe desde una publicación que te guste.">
+        <Link to="/buscar" className="btn">
+          Explorar la tienda
+        </Link>
+      </Estado>
+    )
   }
   return (
     <ul>

@@ -1,3 +1,4 @@
+import { Animado } from '../Animado'
 import { Link, useLocation } from 'react-router'
 import { useCarga } from '../../hooks/useCarga'
 import { mesDe, resenasDe } from '../../lib/resenas'
@@ -40,7 +41,7 @@ function Lista({ usuarioId }: Readonly<{ usuarioId: string }>) {
       </div>
     )
   }
-  if (!datos) return <p><output>Cargando las reseñas…</output></p>
+  if (!datos) return <p><output><Animado>Cargando las reseñas…</Animado></output></p>
   return (
     <ul className="resenas__lista">
       {datos.map((r) => (

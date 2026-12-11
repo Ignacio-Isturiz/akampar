@@ -1,11 +1,12 @@
+import { Animado } from '../../components/Animado'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { AvisoError, CampoContrasena } from '../../components/auth/Campos'
-import { PantallaExito } from '../../components/auth/PantallaExito'
 import { IconArrowLeft } from '../../components/Icons'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useFormulario, type Errores } from '../../hooks/useFormulario'
 import { cambiarContrasena } from '../../lib/auth'
+import { mostrarExito } from '../../lib/exito'
 import { useSesion } from '../../lib/sesion'
 import { validarConfirmacion, validarContrasenaNueva } from '../../lib/validacion'
 import { IrAIngresar } from './MiCuenta'
@@ -29,8 +30,11 @@ export function CambiarContrasena() {
 
   const guardar = f.enviar(async (v) => {
     await cambiarContrasena(v.actual, v.nueva)
+    mostrarExito('Contraseña actualizada', 'Cerramos tu sesión en los demás dispositivos.')
     setListo(true)
   })
+
+  if (listo) return <Navigate to="/perfil/ajustes" replace />
 
   return (
     <section className="contenedor cuenta" aria-labelledby="cambiar-titulo">
@@ -38,19 +42,7 @@ export function CambiarContrasena() {
         <IconArrowLeft /> Ajustes
       </Link>
       <div className="cuenta__tarjeta cuenta__formulario">
-        {listo ? (
-          <PantallaExito
-            titulo="Contraseña actualizada"
-            acciones={
-              <Link to="/perfil/ajustes" className="btn auth__enviar">
-                Volver a Ajustes
-              </Link>
-            }
-          >
-            <p>La próxima vez que entres usa tu nueva contraseña. Cerramos tu sesión en los demás dispositivos.</p>
-          </PantallaExito>
-        ) : (
-          <>
+        <>
             <h1 id="cambiar-titulo" className="auth__titulo">
               Cambiar contraseña
             </h1>
@@ -94,14 +86,13 @@ export function CambiarContrasena() {
               <AvisoError mensaje={f.errorGeneral} />
               <button type="submit" className="btn auth__enviar" disabled={f.enviando} aria-busy={f.enviando}>
                 {f.enviando && <span className="girando girando--claro" aria-hidden />}
-                {f.enviando ? 'Guardando…' : 'Guardar contraseña'}
+                <Animado>{f.enviando ? 'Guardando…' : 'Guardar contraseña'}</Animado>
               </button>
               <Link to="/recuperar" state={{ correo: usuario.correo }} className="enlace formulario__centrado">
                 ¿No recuerdas la actual?
               </Link>
             </form>
-          </>
-        )}
+        </>
       </div>
     </section>
   )

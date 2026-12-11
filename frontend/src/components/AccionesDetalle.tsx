@@ -1,3 +1,4 @@
+import { Animado } from './Animado'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { compartir, enlacePublicacion } from '../lib/compartir'
@@ -121,7 +122,7 @@ export function AccionesPropietario({ id }: Readonly<Pick<Props, 'id'>>) {
         <fieldset className="detalle__botones detalle__botones--confirmar" aria-label="Confirmar">
           <p>{CONFIRMACION[confirmar].texto}</p>
           <button type="button" className="btn btn--fogata" disabled={ocupado} onClick={confirmado}>
-            {ocupado ? 'Un momento…' : CONFIRMACION[confirmar].boton}
+            <Animado>{ocupado ? 'Un momento…' : CONFIRMACION[confirmar].boton}</Animado>
           </button>
           <button type="button" className="btn btn--contorno" disabled={ocupado} onClick={() => setConfirmar(null)}>
             Cancelar
@@ -129,7 +130,7 @@ export function AccionesPropietario({ id }: Readonly<Pick<Props, 'id'>>) {
         </fieldset>
       ) : (
         <div className="detalle__botones">
-          <Link to={`/publicacion/${id}/editar`} className="btn">
+          <Link to={`/publicacion/${id}/editar`} state={{ desdeDetalle: true }} className="btn">
             Editar publicación
           </Link>
           <button type="button" className="btn btn--contorno" onClick={() => setConfirmar('vendida')}>

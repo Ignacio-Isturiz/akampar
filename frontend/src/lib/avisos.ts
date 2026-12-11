@@ -1,4 +1,4 @@
-/** Notificaciones de la persona: leerlas, marcarlas y enterarse de que llegó una nueva. */
+/** Notificaciones de la persona: leerlas, marcarlas, borrarlas y enterarse de que llegó una nueva. */
 import { apiConSesion } from './sesionApi'
 
 export type TipoAviso = 'aprobada' | 'rechazada' | 'moderacion' | 'reporte' | 'cuenta' | 'oferta'
@@ -34,6 +34,11 @@ export function alCambiarAvisos(oyente: () => void): () => void {
 /** Sin `ids` marca todas. */
 export async function marcarLeidas(ids?: string[]): Promise<void> {
   await apiConSesion<void>(`${RUTA}/leidas`, { method: 'POST', body: JSON.stringify({ ids }) })
+  oyentes.forEach((oyente) => oyente())
+}
+
+export async function eliminarAviso(id: string): Promise<void> {
+  await apiConSesion<void>(`${RUTA}/${encodeURIComponent(id)}`, { method: 'DELETE' })
   oyentes.forEach((oyente) => oyente())
 }
 

@@ -1,3 +1,6 @@
+import { Estado } from '../components/Estado'
+import { Falla } from '../components/Falla'
+import { Animado } from '../components/Animado'
 import { useState, type SubmitEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { IconArrowLeft, IconInfo } from '../components/Icons'
@@ -11,7 +14,7 @@ import { ApiError } from '../lib/api'
 import { errorDeMonto, iniciarChat } from '../lib/chat'
 import { detallePublicacion, mensajeDeError, type Detalle } from '../lib/publicaciones'
 import { useSesion } from '../lib/sesion'
-import { NoEncontrada } from './Pendiente'
+import { NoDisponible } from './Pendiente'
 
 const ATAJOS = [5, 10, 15]
 const puntos = (n: number) => (n ? new Intl.NumberFormat('es-CO').format(n) : '')
@@ -24,14 +27,11 @@ export function Oferta() {
   useDocumentTitle('Hacer oferta · Akampar')
 
   if (cargando) return <EsqueletoPagina />
-  if (fallo && error instanceof ApiError && error.status === 404) return <NoEncontrada />
+  if (fallo && error instanceof ApiError && error.status === 404) return <NoDisponible />
   if (fallo || !datos) {
     return (
-      <section className="contenedor listado-aviso" role="alert">
-        <h1>No pudimos cargar la publicación</h1>
-        <button type="button" className="btn" onClick={reintentar}>
-          Reintentar
-        </button>
+      <section className="contenedor">
+        <Falla titulo="No pudimos cargar la publicación" nivel="h1" error={error} onReintentar={reintentar} />
       </section>
     )
   }
@@ -47,12 +47,12 @@ function Ofertable({ p }: Readonly<{ p: Detalle }>) {
     (!p.negociable && 'Esta publicación no acepta ofertas.')
   if (!motivo) return <FormularioOferta p={p} />
   return (
-    <section className="contenedor listado-aviso">
-      <h1>No puedes ofertar</h1>
-      <p>{motivo}</p>
-      <Link to={`/publicacion/${p.id}`} className="btn">
-        Volver a la publicación
-      </Link>
+    <section className="contenedor">
+      <Estado nivel="h1" foto="candado" titulo="No puedes ofertar" texto={motivo}>
+        <Link to={`/publicacion/${p.id}`} className="btn">
+          Volver a la publicación
+        </Link>
+      </Estado>
     </section>
   )
 }
@@ -180,7 +180,7 @@ function FormularioOferta({ p }: Readonly<{ p: Detalle }>) {
           )}
 
           <button type="submit" className="btn btn--fogata oferta__enviar" disabled={enviando || Boolean(invalido)}>
-            {enviando ? 'Enviando…' : 'Enviar oferta'}
+            <Animado>{enviando ? 'Enviando…' : 'Enviar oferta'}</Animado>
           </button>
         </form>
       </div>

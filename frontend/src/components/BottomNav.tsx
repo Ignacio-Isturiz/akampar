@@ -1,9 +1,10 @@
 import { NavLink } from 'react-router'
 import { useChatsSinLeer } from '../hooks/useChatsSinLeer'
-import { IconHeart, IconHome, IconMessage, IconPlus, IconUserLine } from './Icons'
+import { IconBag, IconHeart, IconHome, IconMessage, IconPlus, IconUserLine } from './Icons'
 
 const ITEMS = [
   { to: '/', label: 'Inicio', Icono: IconHome, end: true },
+  { to: '/buscar', label: 'Tienda', Icono: IconBag },
   { to: '/chat', label: 'Chat', Icono: IconMessage, punto: true },
   { to: '/favoritos', label: 'Favoritos', Icono: IconHeart },
   { to: '/perfil', label: 'Perfil', Icono: IconUserLine },

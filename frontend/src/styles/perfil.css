@@ -494,12 +494,6 @@
   box-shadow: inset 0 0 0 1.5px var(--fogata);
 }
 
-.operaciones__vacio {
-  padding: 32px 16px;
-  color: var(--liquen);
-  text-align: center;
-}
-
 @media (min-width: 900px) {
   .operaciones {
     max-width: calc(760px + var(--gutter) * 2);
@@ -534,40 +528,6 @@
     aspect-ratio: 4 / 3;
     height: auto;
   }
-}
-
-.favoritos__vacio {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  max-width: 360px;
-  margin: 32px auto;
-  padding: 0 16px;
-  text-align: center;
-}
-
-.favoritos__vacio > span {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: var(--fondo);
-  box-shadow: var(--neo-hundido);
-  color: var(--fogata);
-}
-
-.favoritos__vacio svg {
-  width: 28px;
-  height: 28px;
-}
-
-.favoritos__vacio h2 {
-  font-size: 18px;
-}
-
-.favoritos__vacio p {
-  color: var(--liquen);
 }
 
 /* Gestión de mis publicaciones */
@@ -612,28 +572,34 @@
 
 .perfil__gestion {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   margin-top: 8px;
 }
 
 .perfil__gestion .btn {
   min-height: 44px;
-  padding-inline: 14px;
+  padding-inline: 10px;
   font-size: 14px;
+  white-space: nowrap;
 }
 
-.perfil__eliminar {
-  min-height: 44px;
-  margin-top: 4px;
+.perfil__cierre {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.perfil__gestion .perfil__eliminar {
+  flex: none;
+  width: 44px;
   padding: 0;
-  border: 0;
-  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--error);
   color: var(--error);
-  font: inherit;
-  font-size: 13px;
-  text-decoration: underline;
-  cursor: pointer;
+}
+
+.perfil__eliminar svg {
+  width: 20px;
+  height: 20px;
 }
 
 .perfil__vacio {
@@ -785,5 +751,20 @@
 
   .editar-perfil__botones {
     justify-content: flex-start;
+  }
+}
+
+/* Lo propio va en tarjetas anchas: las cuatro acciones caben en una sola fila. */
+.perfil__lista.perfil__lista--mias {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+}
+
+.perfil__lista--mias .producto__foto {
+  aspect-ratio: 16 / 10;
+}
+
+@media (max-width: 400px) {
+  .perfil__gestion .btn {
+    padding-inline: 8px;
   }
 }

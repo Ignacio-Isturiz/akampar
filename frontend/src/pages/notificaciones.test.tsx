@@ -52,6 +52,28 @@ describe('Notificaciones', () => {
     expect(screen.getByText('2 sin leer')).toBeTruthy()
   })
 
+  it('la X elimina la notificación sin abrirla y baja el contador', async () => {
+    const listar = vi.spyOn(avisos, 'listarAvisos').mockResolvedValue({ items: [aviso], total: 1, sinLeer: 1 })
+    const marcar = vi.spyOn(avisos, 'marcarLeidas').mockClear().mockResolvedValue()
+    const eliminar = vi.spyOn(avisos, 'eliminarAviso').mockResolvedValue()
+    await montar()
+    listar.mockResolvedValue({ items: [], total: 0, sinLeer: 0 })
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: `Eliminar notificación: ${aviso.titulo}` })))
+    expect(eliminar).toHaveBeenCalledWith('n1')
+    expect(marcar).not.toHaveBeenCalled()
+    expect(screen.queryByText(aviso.titulo)).toBeNull()
+    expect(screen.getByText('Estás al día')).toBeTruthy()
+  })
+
+  it('si no se puede eliminar, la notificación vuelve y lo dice', async () => {
+    vi.spyOn(avisos, 'listarAvisos').mockResolvedValue({ items: [aviso], total: 1, sinLeer: 1 })
+    vi.spyOn(avisos, 'eliminarAviso').mockRejectedValue(new Error('sin red'))
+    await montar()
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: `Eliminar notificación: ${aviso.titulo}` })))
+    expect(screen.getByText(aviso.titulo)).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toContain('No pudimos eliminar')
+  })
+
   it('si no carga, lo dice sin afirmar que está al día', async () => {
     vi.spyOn(avisos, 'listarAvisos').mockRejectedValue(new Error('sin red'))
     await montar()

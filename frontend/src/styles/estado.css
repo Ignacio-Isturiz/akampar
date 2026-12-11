@@ -1,0 +1,70 @@
+/* Pantallas vacías y de error: foto sobre un halo blanco, texto corto y la acción. */
+.estado {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 440px;
+  margin-inline: auto;
+  padding: 24px 16px 32px;
+  text-align: center;
+  animation: estado-entra 0.35s ease both;
+}
+
+.estado__foto {
+  box-sizing: content-box;
+  width: min(100%, 280px);
+  height: 220px;
+  padding: 12px 0;
+  object-fit: contain;
+  background: radial-gradient(ellipse closest-side, #fff 72%, rgb(255 255 255 / 0));
+}
+
+.estado--compacto {
+  padding-block: 12px 20px;
+}
+
+.estado--compacto .estado__foto {
+  height: 150px;
+}
+
+.estado .estado__titulo {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.estado .estado__texto {
+  margin: 0;
+  max-width: 32ch;
+  color: var(--liquen);
+  font-size: 15px;
+}
+
+.estado__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.estado__acciones .btn,
+.estado__acciones a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+
+@keyframes estado-entra {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .estado {
+    animation: none;
+  }
+}

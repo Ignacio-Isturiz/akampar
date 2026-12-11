@@ -50,6 +50,7 @@
   gap: 6px;
   min-height: 44px;
   padding: 0 14px;
+  border: 0;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 700;
@@ -87,12 +88,55 @@
   gap: 12px;
   width: 100%;
   min-height: 44px;
-  padding: 14px;
+  padding: 14px 48px 14px 14px;
+  border: 0;
   border-radius: 18px;
   text-align: left;
   background: var(--blanco);
   box-shadow: var(--neo);
   color: var(--noche);
+}
+
+/* La X va encima de la tarjeta (no dentro): un botón no puede contener otro. */
+.notif-fila {
+  position: relative;
+}
+
+.notif__eliminar {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--liquen);
+  cursor: pointer;
+}
+
+.notif__eliminar svg {
+  width: 18px;
+  height: 18px;
+}
+
+.notif__eliminar:active {
+  background: rgb(20 32 26 / 0.08);
+}
+
+@media (hover: hover) {
+  .notif__eliminar:hover {
+    background: rgb(20 32 26 / 0.08);
+    color: var(--noche);
+  }
+}
+
+.notificaciones__error {
+  color: var(--error);
+  font-size: 14px;
 }
 
 .notif--nueva {
@@ -149,36 +193,6 @@
   height: 9px;
   border-radius: 50%;
   background: var(--fogata);
-}
-
-.notificaciones__vacio {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  max-width: 360px;
-  margin: 32px auto;
-  padding: 0 16px;
-  text-align: center;
-}
-
-.notificaciones__vacio > span {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: var(--fondo);
-  box-shadow: var(--neo-hundido);
-  color: var(--bosque);
-}
-
-.notificaciones__vacio svg {
-  width: 28px;
-  height: 28px;
-}
-
-.notificaciones__vacio p {
-  color: var(--liquen);
 }
 
 /* Tarjeta para activar las notificaciones push (Notificaciones y al enviar una publicación). */

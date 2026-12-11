@@ -36,7 +36,6 @@ const PasoFotos = cargar(() => import('./pages/publicar/Pasos'), 'PasoFotos')
 const PasoInformacion = cargar(() => import('./pages/publicar/Pasos'), 'PasoInformacion')
 const PasoPrecio = cargar(() => import('./pages/publicar/Pasos'), 'PasoPrecio')
 const VistaPrevia = cargar(() => import('./pages/publicar/Pasos'), 'VistaPrevia')
-const Publicado = cargar(() => import('./pages/publicar/Pasos'), 'Publicado')
 
 // SPA con rutas en el cliente: funciona igual en web (nginx con fallback a index.html)
 // y en Capacitor (sirve index.html para cualquier ruta).
@@ -48,7 +47,6 @@ const PASOS_PUBLICAR = [
   { path: 'informacion', element: <PasoInformacion /> },
   { path: 'precio', element: <PasoPrecio /> },
   { path: 'vista-previa', element: <VistaPrevia /> },
-  { path: 'publicado', element: <Publicado /> },
 ]
 
 export const router = createBrowserRouter([

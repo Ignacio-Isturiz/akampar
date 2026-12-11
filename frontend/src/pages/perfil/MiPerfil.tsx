@@ -1,3 +1,6 @@
+import { Estado } from '../../components/Estado'
+import { Falla } from '../../components/Falla'
+import { Animado } from '../../components/Animado'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { ActividadPropia } from '../../components/ActividadPropia'
@@ -6,7 +9,6 @@ import { IconArrowLeft, IconCheck, IconChevronRight, IconStar } from '../../comp
 import { ListingCard } from '../../components/ListingCard'
 import { MisPublicaciones } from '../../components/MisPublicaciones'
 import portada from '../../assets/img/perfil-portada.webp'
-import { nombreCiudad } from '../../data/ciudades'
 import { useCarga } from '../../hooks/useCarga'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { misPublicaciones } from '../../lib/publicaciones'
@@ -41,7 +43,6 @@ export function MiPerfil() {
   const mias = datos ?? []
   const vendidas = mias.filter((p) => p.situacion === 'vendida')
   const publicadas = mias.filter((p) => p.situacion !== 'vendida')
-  const ciudad = nombreCiudad(usuario.ciudad)
   const TABS: { id: Pestana; label: string; total?: number }[] = [
     { id: 'publicaciones', label: 'Publicaciones', total: publicadas.length },
     { id: 'vendidos', label: 'Vendidos', total: vendidas.length },
@@ -72,7 +73,6 @@ export function MiPerfil() {
             <IconCheck className="perfil__avatar-ok" aria-label="Cuenta verificada" />
           </span>
           <h1>{usuario.nombre}</h1>
-          {ciudad && <p className="perfil__ciudad">{ciudad}</p>}
 
           <dl className="perfil__cifras">
             <div>
@@ -138,23 +138,16 @@ export function MiPerfil() {
           <div id="panel-perfil" role="tabpanel" aria-labelledby={`tab-${pestana}`} className="perfil__panel" key={pestana}>
             {pestana === 'publicaciones' && (
               <>
-                {cargando && <p><output>Cargando tus publicaciones…</output></p>}
+                {cargando && <p><output><Animado>Cargando tus publicaciones…</Animado></output></p>}
                 {fallo && (
-                  <div className="listado-aviso" role="alert">
-                    <p>No pudimos cargar tus publicaciones.</p>
-                    <button type="button" className="btn btn--contorno" onClick={reintentar}>
-                      Reintentar
-                    </button>
-                  </div>
+                  <Falla titulo="No pudimos cargar tus publicaciones" compacto onReintentar={reintentar} />
                 )}
                 {datos && publicadas.length === 0 && (
-                  <div className="listado-aviso">
-                    <h3>Aún no has publicado nada</h3>
-                    <p>Sube las fotos de tu equipo y empieza a vender.</p>
+                  <Estado compacto nivel="h3" foto="camara" titulo="Aún no has publicado nada" texto="Sube las fotos de tu equipo y empieza a vender.">
                     <Link to="/publicar" className="btn">
                       Vender un artículo
                     </Link>
-                  </div>
+                  </Estado>
                 )}
                 {publicadas.length > 0 && <MisPublicaciones filas={publicadas} alCambiar={reintentar} />}
               </>
@@ -162,7 +155,9 @@ export function MiPerfil() {
 
             {pestana === 'vendidos' && (
               <>
-                {datos && vendidas.length === 0 && <p className="perfil__vacio">Aquí aparecerá lo que marques como vendido.</p>}
+                {datos && vendidas.length === 0 && (
+                  <Estado compacto nivel="h3" foto="fogata" titulo="Aún no has vendido nada" texto="Aquí aparecerá lo que marques como vendido." />
+                )}
                 <ul className="perfil__lista perfil__lista--vendidos">
                   {vendidas.map((p) => (
                     <li key={p.id}>

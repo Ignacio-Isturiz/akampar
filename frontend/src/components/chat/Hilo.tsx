@@ -1,3 +1,4 @@
+import { Animado } from '../Animado'
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
 import { formatoPrecio } from '../../data/mock'
 import { diaDe, errorDeMonto, horaDe, rotuloOferta, textoEstado, type AccionOferta, type MensajeChat, type Oferta } from '../../lib/chat'
@@ -155,7 +156,7 @@ export function Contraoferta({ oferta, alEnviar, alCerrar }: Readonly<PropsContr
           </p>
         )}
         <button type="submit" className="btn btn--fogata" disabled={enviando}>
-          {enviando ? 'Enviando…' : 'Enviar contraoferta'}
+          <Animado>{enviando ? 'Enviando…' : 'Enviar contraoferta'}</Animado>
         </button>
         <button type="button" className="btn btn--contorno" onClick={alCerrar}>
           Cancelar

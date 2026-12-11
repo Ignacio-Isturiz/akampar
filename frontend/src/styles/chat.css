@@ -619,11 +619,6 @@
   color: var(--noche);
 }
 
-.chat__vacio {
-  padding: 0 10px;
-  color: var(--liquen);
-}
-
 .chat-fila__titulo {
   overflow: hidden;
   color: var(--bosque);

@@ -1,3 +1,4 @@
+import { Animado } from './Animado'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { reportarChat } from '../lib/chat'
@@ -212,7 +213,7 @@ export function Reportar({ objetivo, className, children }: Readonly<Props>) {
                     </p>
                   )}
                   <button type="submit" className="btn" disabled={enviando}>
-                    {enviando ? 'Enviando…' : 'Enviar reporte'}
+                    <Animado>{enviando ? 'Enviando…' : 'Enviar reporte'}</Animado>
                   </button>
                 </form>
               )}

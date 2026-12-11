@@ -180,3 +180,10 @@ describe('sincronizar, desactivar y soltar', () => {
     await expect(push.desactivarPush('u1')).resolves.toBe('apagado')
   })
 })
+
+describe('motivoDeFalloPush', () => {
+  it('distingue el servicio de avisos del navegador de un fallo de conexión', () => {
+    expect(push.motivoDeFalloPush(new DOMException('push service error', 'AbortError'))).toContain('Brave')
+    expect(push.motivoDeFalloPush(new Error('sin red'))).toContain('conexión')
+  })
+})

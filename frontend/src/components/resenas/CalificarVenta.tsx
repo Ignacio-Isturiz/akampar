@@ -1,3 +1,4 @@
+import { Animado } from '../Animado'
 import { useId, useState, type SubmitEvent } from 'react'
 import type { Conversacion } from '../../lib/chat'
 import { mensajeDeError } from '../../lib/publicaciones'
@@ -102,7 +103,7 @@ function Hoja({ chatId, nombre, alCerrar, alEnviar }: Readonly<PropsHoja>) {
           </p>
         )}
         <button type="submit" className="btn" disabled={enviando || estrellas === null}>
-          {enviando ? 'Enviando…' : 'Enviar calificación'}
+          <Animado>{enviando ? 'Enviando…' : 'Enviar calificación'}</Animado>
         </button>
         <button type="button" className="chat-acuerdo__enlace" onClick={alCerrar}>
           Ahora no

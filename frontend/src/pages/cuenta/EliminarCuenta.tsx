@@ -1,13 +1,14 @@
+import { Animado } from '../../components/Animado'
 import { useCallback, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { AvisoError, Campo, CampoContrasena, Casilla } from '../../components/auth/Campos'
-import { PantallaExito } from '../../components/auth/PantallaExito'
 import { IconArrowLeft, IconTrash } from '../../components/Icons'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useFormulario, type Errores } from '../../hooks/useFormulario'
 import { eliminarCuenta } from '../../lib/auth'
 import { borrarFavoritosLocales } from '../../lib/favoritos'
 import { URL_PRIVACIDAD } from '../../lib/legal'
+import { mostrarExito } from '../../lib/exito'
 import { useSesion } from '../../lib/sesion'
 import { IrAIngresar } from './MiCuenta'
 import { EnlaceExterno } from '../../components/EnlaceExterno'
@@ -39,32 +40,14 @@ export function EliminarCuenta() {
   )
   const f = useFormulario<Valores>({ confirmacion: '', entiendo: false }, validar)
 
-  // Primero el mensaje final: tras borrar ya no hay sesión y no debe saltar al login.
-  if (eliminada) {
-    return (
-      <section className="contenedor cuenta">
-        <div className="cuenta__tarjeta cuenta__formulario">
-          <PantallaExito
-            titulo="Tu cuenta fue eliminada"
-            acciones={
-              <Link to="/" replace className="btn auth__enviar">
-                Ir al inicio
-              </Link>
-            }
-          >
-            <p>
-              Borramos tu perfil y tus datos. Gracias por haber sido parte de Akampar; aquí estaremos si quieres volver.
-            </p>
-          </PantallaExito>
-        </div>
-      </section>
-    )
-  }
+  // Primero el inicio: tras borrar ya no hay sesión y no debe saltar al login.
+  if (eliminada) return <Navigate to="/" replace />
   if (!usuario) return <IrAIngresar />
 
   const borrar = f.enviar(async (v) => {
     await eliminarCuenta(conContrasena ? v.confirmacion : undefined)
     borrarFavoritosLocales(usuario.id)
+    mostrarExito('Tu cuenta fue eliminada', 'Borramos tu perfil y tus datos.')
     setEliminada(true)
     cerrar()
   })
@@ -132,7 +115,7 @@ export function EliminarCuenta() {
           <AvisoError mensaje={f.errorGeneral} />
           <button type="submit" className="btn btn--peligro auth__enviar" disabled={f.enviando} aria-busy={f.enviando}>
             {f.enviando && <span className="girando girando--claro" aria-hidden />}
-            {f.enviando ? 'Eliminando…' : 'Eliminar mi cuenta'}
+            <Animado>{f.enviando ? 'Eliminando…' : 'Eliminar mi cuenta'}</Animado>
           </button>
           <Link to="/perfil/ajustes" className="btn btn--contorno auth__enviar">
             Cancelar

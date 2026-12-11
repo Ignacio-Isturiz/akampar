@@ -25,6 +25,15 @@ describe('notificaciones', () => {
     expect(oyente).toHaveBeenCalledTimes(1)
   })
 
+  it('al eliminar una usa su ruta y avisa a la campana', async () => {
+    const oyente = vi.fn()
+    const dejar = avisos.alCambiarAvisos(oyente)
+    await avisos.eliminarAviso('a b')
+    expect(apiConSesion).toHaveBeenLastCalledWith('/api/v1/cuenta/notificaciones/a%20b', { method: 'DELETE' })
+    expect(oyente).toHaveBeenCalledTimes(1)
+    dejar()
+  })
+
   it('escucha al service worker solo cuando llega un aviso', () => {
     const sw = new EventTarget()
     vi.stubGlobal('navigator', { serviceWorker: sw })

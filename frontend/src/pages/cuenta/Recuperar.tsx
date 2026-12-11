@@ -1,12 +1,13 @@
+import { Animado } from '../../components/Animado'
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { AvisoError, Campo, CampoContrasena } from '../../components/auth/Campos'
-import { PantallaExito } from '../../components/auth/PantallaExito'
 import { PasoCodigo } from '../../components/auth/PasoCodigo'
 import { IconKey, IconLock, IconMail } from '../../components/Icons'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useFormulario, type Errores } from '../../hooks/useFormulario'
 import { restablecerContrasena, solicitarRecuperacion, verificarCodigoRecuperacion } from '../../lib/auth'
+import { mostrarExito } from '../../lib/exito'
 import { ocultarCorreo, validarConfirmacion, validarContrasenaNueva, validarCorreo } from '../../lib/validacion'
 
 type Estado = { correo?: string; token?: string } | null
@@ -63,7 +64,7 @@ export function RecuperarCorreo() {
         <AvisoError mensaje={f.errorGeneral} />
         <button type="submit" className="btn auth__enviar" disabled={f.enviando} aria-busy={f.enviando}>
           {f.enviando && <span className="girando girando--claro" aria-hidden />}
-          {f.enviando ? 'Enviando…' : 'Enviar código'}
+          <Animado>{f.enviando ? 'Enviando…' : 'Enviar código'}</Animado>
         </button>
       </form>
 
@@ -131,25 +132,13 @@ export function RecuperarNueva() {
   const f = useFormulario<ValoresNueva>({ contrasena: '', confirmacion: '' }, validarPaso3)
   const [listo, setListo] = useState(false)
 
-  if (listo) {
-    return (
-      <PantallaExito
-        titulo="Contraseña actualizada"
-        acciones={
-          <Link to="/ingresar" replace className="btn auth__enviar">
-            Iniciar sesión
-          </Link>
-        }
-      >
-        <p>Ya puedes entrar con tu nueva contraseña. Por seguridad, cerramos tu sesión en los demás dispositivos.</p>
-      </PantallaExito>
-    )
-  }
+  if (listo) return <Navigate to="/ingresar" replace />
   if (!estado?.token) return <Navigate to="/recuperar" replace />
   const token = estado.token
 
   const guardar = f.enviar(async ({ contrasena }) => {
     await restablecerContrasena(token, contrasena)
+    mostrarExito('Contraseña actualizada', 'Ya puedes entrar con tu nueva contraseña.')
     setListo(true)
   })
 
@@ -190,7 +179,7 @@ export function RecuperarNueva() {
         <AvisoError mensaje={f.errorGeneral} />
         <button type="submit" className="btn auth__enviar" disabled={f.enviando} aria-busy={f.enviando}>
           {f.enviando && <span className="girando girando--claro" aria-hidden />}
-          {f.enviando ? 'Guardando…' : 'Guardar contraseña'}
+          <Animado>{f.enviando ? 'Guardando…' : 'Guardar contraseña'}</Animado>
         </button>
       </form>
     </>

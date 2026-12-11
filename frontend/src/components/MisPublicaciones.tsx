@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { AvisoSancion } from './AvisoSancion'
 import { cambiarSituacion, eliminarPublicacion, mensajeDeError, type Mia } from '../lib/publicaciones'
+import { IconTrash } from './Icons'
 import { ListingCard } from './ListingCard'
 
 const ETIQUETA: Record<Mia['situacion'], string> = {
@@ -57,7 +58,7 @@ export function MisPublicaciones({ filas, alCambiar }: Readonly<{ filas: Mia[]; 
           {error}
         </p>
       )}
-      <ul className="perfil__lista">
+      <ul className="perfil__lista perfil__lista--mias">
         {filas.map((p) => {
           const sancion = sancionDe(p)
           // Solo lo visible tiene página pública: al tocar lo demás se explica o se abre para editar.
@@ -90,23 +91,18 @@ export function MisPublicaciones({ filas, alCambiar }: Readonly<{ filas: Mia[]; 
                   {sancion.pregunta}
                 </button>
               )}
-              {!sancion && p.situacion !== 'vendida' && (
-                <Gestion p={p} ocupada={ocupada === p.id} ejecutar={ejecutar} />
+              {confirmar === p.id ? (
+                <fieldset className="perfil__gestion" aria-label="Confirmar eliminación">
+                  <button type="button" className="btn btn--fogata" disabled={ocupada === p.id} onClick={() => void ejecutar(p.id, () => eliminarPublicacion(p.id))}>
+                    Sí, eliminar
+                  </button>
+                  <button type="button" className="btn btn--contorno" onClick={() => setConfirmar(null)}>
+                    Cancelar
+                  </button>
+                </fieldset>
+              ) : (
+                <Gestion p={p} ocupada={ocupada === p.id} ejecutar={ejecutar} alEliminar={() => setConfirmar(p.id)} />
               )}
-            {confirmar === p.id ? (
-              <fieldset className="perfil__gestion" aria-label="Confirmar eliminación">
-                <button type="button" className="btn btn--fogata" disabled={ocupada === p.id} onClick={() => void ejecutar(p.id, () => eliminarPublicacion(p.id))}>
-                  Sí, eliminar
-                </button>
-                <button type="button" className="btn btn--contorno" onClick={() => setConfirmar(null)}>
-                  Cancelar
-                </button>
-              </fieldset>
-            ) : (
-              <button type="button" className="perfil__eliminar" onClick={() => setConfirmar(p.id)}>
-                Eliminar publicación
-              </button>
-            )}
             </li>
           )
         })}
@@ -123,26 +119,43 @@ export function MisPublicaciones({ filas, alCambiar }: Readonly<{ filas: Mia[]; 
   )
 }
 
-type PropsGestion = { p: Mia; ocupada: boolean; ejecutar: (id: string, accion: () => Promise<void>) => Promise<void> }
+type PropsGestion = {
+  p: Mia
+  ocupada: boolean
+  ejecutar: (id: string, accion: () => Promise<void>) => Promise<void>
+  alEliminar: () => void
+}
 
-/** En revisión solo se puede editar; pausar o vender es para lo ya aprobado. */
-function Gestion({ p, ocupada, ejecutar }: Readonly<PropsGestion>) {
+/**
+ * Fila de acciones. En revisión solo se puede editar (pausar o vender es para lo ya aprobado);
+ * lo vendido o sancionado solo se puede eliminar. La basura nunca queda sola en su renglón.
+ */
+function Gestion({ p, ocupada, ejecutar, alEliminar }: Readonly<PropsGestion>) {
   const cambiar = (situacion: 'activa' | 'pausada' | 'vendida') => void ejecutar(p.id, () => cambiarSituacion(p.id, situacion))
+  const editable = !sancionDe(p) && p.situacion !== 'vendida'
+  const aprobada = editable && p.situacion !== 'revision'
   return (
     <div className="perfil__gestion">
-      <Link to={`/publicacion/${p.id}/editar`} className="btn" aria-label={`Editar «${p.titulo}»`}>
-        Editar
-      </Link>
-      {p.situacion !== 'revision' && (
-        <>
-          <button type="button" className="btn btn--contorno" disabled={ocupada} onClick={() => cambiar(p.situacion === 'activa' ? 'pausada' : 'activa')}>
-            {p.situacion === 'activa' ? 'Pausar' : 'Reactivar'}
-          </button>
+      {editable && (
+        <Link to={`/publicacion/${p.id}/editar`} className="btn" aria-label={`Editar «${p.titulo}»`}>
+          Editar
+        </Link>
+      )}
+      {aprobada && (
+        <button type="button" className="btn btn--contorno" disabled={ocupada} onClick={() => cambiar(p.situacion === 'activa' ? 'pausada' : 'activa')}>
+          {p.situacion === 'activa' ? 'Pausar' : 'Reactivar'}
+        </button>
+      )}
+      <div className="perfil__cierre">
+        {aprobada && (
           <button type="button" className="btn btn--contorno" disabled={ocupada} onClick={() => cambiar('vendida')}>
             Marcar vendida
           </button>
-        </>
-      )}
+        )}
+        <button type="button" className="btn btn--contorno perfil__eliminar" aria-label="Eliminar publicación" title="Eliminar publicación" disabled={ocupada} onClick={alEliminar}>
+          <IconTrash />
+        </button>
+      </div>
     </div>
   )
 }

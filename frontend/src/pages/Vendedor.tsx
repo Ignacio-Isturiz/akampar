@@ -1,3 +1,4 @@
+import { Falla } from '../components/Falla'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { Avatar } from '../components/Avatar'
 import { EsqueletoPagina } from '../components/Esqueletos'
@@ -34,12 +35,8 @@ export function Vendedor() {
   if (fallo && error instanceof ApiError && error.status === 404) return <NoEncontrada />
   if (fallo || !v) {
     return (
-      <section className="contenedor listado-aviso" role="alert">
-        <h1>No pudimos cargar este perfil</h1>
-        <p>Revisa tu conexión e inténtalo de nuevo.</p>
-        <button type="button" className="btn" onClick={reintentar}>
-          Reintentar
-        </button>
+      <section className="contenedor">
+        <Falla titulo="No pudimos cargar este perfil" nivel="h1" error={error} onReintentar={reintentar} />
       </section>
     )
   }
