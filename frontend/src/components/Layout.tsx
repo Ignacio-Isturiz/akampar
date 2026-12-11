@@ -8,6 +8,7 @@ import { AppHeader } from './AppHeader'
 import { Bienvenida } from './Bienvenida'
 import { BottomNav } from './BottomNav'
 import { EsqueletoPagina } from './Esqueletos'
+import { FranjaInstalar } from './FranjaInstalar'
 import { OfertaInstalar } from './OfertaInstalar'
 import { PedirCelular } from './PedirCelular'
 import { GuiaZona } from './ubicacion/GuiaZona'
@@ -42,6 +43,7 @@ export function Layout() {
       <BottomNav />
       <ScrollRestoration />
       <OfertaInstalar />
+      {!pantalla && <FranjaInstalar />}
       {!enBienvenida && <GuiaZona />}
     </div>
   )

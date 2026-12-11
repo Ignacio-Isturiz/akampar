@@ -2,7 +2,7 @@ import { App } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { useEffect, useId, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { alCambiarInstalacion, estaInstalada, pidioInstalar, sePuedeInstalar } from '../../lib/instalacion'
+import { alCambiarInstalacion, estaInstalada, pidioInstalar, seAgregaDesdeCompartir, sePuedeInstalar } from '../../lib/instalacion'
 import { useZona } from '../../lib/zona'
 import { HojaModal } from '../HojaModal'
 import { ElegirZona } from './ElegirZona'
@@ -27,7 +27,7 @@ export function GuiaZona() {
   const { pathname, search } = useLocation()
   const instalable = useSyncExternalStore(alCambiarInstalacion, sePuedeInstalar)
   // Quien llega a instalar ve primero esa oferta: la guía la taparía.
-  const ofreciendo = pidioInstalar(search) && instalable && !estaInstalada()
+  const ofreciendo = pidioInstalar(search) && (instalable || seAgregaDesdeCompartir()) && !estaInstalada()
   const { propia } = useZona()
   if (propia || ofreciendo || !DONDE.test(pathname)) return null
   return <Recorrido enInicio={pathname === '/'} />

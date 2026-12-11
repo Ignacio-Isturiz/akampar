@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as inst from '../lib/instalacion'
 import { Bienvenida } from './Bienvenida'
+import { FranjaInstalar } from './FranjaInstalar'
 import { OfertaInstalar } from './OfertaInstalar'
 import { ErrorPosicion } from '../lib/posicion'
 
@@ -137,5 +138,106 @@ describe('OfertaInstalar', () => {
     montar('/?instalar=1')
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('FranjaInstalar', () => {
+  const ANDROID = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36'
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/604.1'
+  const EN_OTRA_APP = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Instagram'
+  const ESCRITORIO = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130 Safari/537.36'
+  const con = (agente: string) => vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(agente)
+  const montar = (ruta = '/') =>
+    render(
+      <MemoryRouter initialEntries={[ruta]}>
+        <FranjaInstalar />
+      </MemoryRouter>,
+    )
+  const franja = () => screen.queryByRole('complementary', { name: 'Instalar Akampar' })
+  const permitirInstalar = (outcome: 'accepted' | 'dismissed') => {
+    const e = new Event('beforeinstallprompt', { cancelable: true }) as Event & Record<string, unknown>
+    e.prompt = vi.fn().mockResolvedValue(undefined)
+    e.userChoice = Promise.resolve({ outcome })
+    act(() => {
+      window.dispatchEvent(e)
+    })
+    return e
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+  })
+
+  it('en Android sale cuando se puede instalar y abre el diálogo nativo', async () => {
+    con(ANDROID)
+    inst.capturarInstalacion()
+    montar()
+    expect(franja()).toBeNull()
+    const e = permitirInstalar('accepted')
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Instalar' })))
+    expect(e.prompt).toHaveBeenCalledOnce()
+    expect(franja()).toBeNull()
+    expect(inst.franjaPospuesta()).toBe(false)
+  })
+
+  it('si no acepta o la cierra, vuelve a los siete días', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    con(ANDROID)
+    inst.capturarInstalacion()
+    const primera = montar()
+    permitirInstalar('dismissed')
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Instalar' })))
+    expect(inst.franjaPospuesta()).toBe(true)
+    primera.unmount()
+    inst._reiniciar() // otra visita
+    expect(inst.franjaPospuesta()).toBe(true)
+    vi.setSystemTime(Date.now() + 7 * 24 * 60 * 60 * 1000)
+    expect(inst.franjaPospuesta()).toBe(false)
+  })
+
+  it('en iPhone explica cómo agregarla y se puede cerrar', () => {
+    con(IPHONE)
+    montar()
+    expect(screen.getByText(/Agregar a inicio/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Instalar' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+    expect(franja()).toBeNull()
+  })
+
+  it('si en iPhone llega desde el botón de la landing sale aunque la hubiera cerrado', () => {
+    con(IPHONE)
+    inst.posponerFranja()
+    montar('/?instalar=1')
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+    expect(franja()).toBeNull()
+  })
+
+  it('no sale en computador, dentro de otra app ni ya instalada', () => {
+    inst.capturarInstalacion()
+    const APP_DE_GOOGLE = IPHONE.replace('Version/18.0', 'GSA/340.0')
+    for (const agente of [EN_OTRA_APP, APP_DE_GOOGLE, ESCRITORIO]) { // en iPhone nunca llega el aviso del navegador
+      con(agente)
+      const vista = montar()
+      if (agente === ESCRITORIO) permitirInstalar('accepted')
+      expect(franja()).toBeNull()
+      vista.unmount()
+    }
+    con(IPHONE)
+    instalada()
+    montar()
+    expect(franja()).toBeNull()
+  })
+
+  it('sin almacenamiento se recuerda mientras siga abierta', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('sin almacenamiento')
+    })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('sin almacenamiento')
+    })
+    expect(inst.franjaPospuesta()).toBe(false)
+    inst.posponerFranja()
+    expect(inst.franjaPospuesta()).toBe(true)
   })
 })

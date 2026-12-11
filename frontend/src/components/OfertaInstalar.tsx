@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { alCambiarInstalacion, estaInstalada, instalar, pidioInstalar, sePuedeInstalar } from '../lib/instalacion'
+import { alCambiarInstalacion, estaInstalada, instalar, pidioInstalar, posponerFranja, sePuedeInstalar } from '../lib/instalacion'
 import { Logo } from './Logo'
 
 /**
@@ -23,6 +23,7 @@ export function OfertaInstalar() {
   if (!visible) return null
 
   const cerrar = () => {
+    posponerFranja() // quien dice que no aquí no debe ver enseguida la franja
     const siguientes = new URLSearchParams(params)
     siguientes.delete('instalar')
     setParams(siguientes, { replace: true })
