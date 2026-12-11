@@ -48,7 +48,8 @@ jobs:
         working-directory: landing
       - run: npm ci --ignore-scripts
         working-directory: admin
-      - run: pip install --require-hashes --only-binary :all: --no-binary http-ece -r backend/requirements-dev.lock
+      - run: |
+          pip install --require-hashes --only-binary :all: --no-binary http-ece -r backend/requirements-dev.lock
       - id: gate
         run: node calidad/gate.mjs
       # Solo en el repositorio conectado a SonarQube Cloud (los forks no reciben el secreto).
